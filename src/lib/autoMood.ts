@@ -114,7 +114,7 @@ export function detectAutoMood(ctx: AutoMoodContext): AutoMoodResult {
   const parts = [timeName];
   if (weatherDesc) parts.push(weatherDesc);
 
-  const reason = `${parts.join(" + ")} → ${MOOD_LABELS[base.mood]} & ${FEELING_LABELS[base.feeling]} 음악 추천`;
+  const reason = `${parts.join(", ")} — ${MOOD_LABELS[base.mood]} & ${FEELING_LABELS[base.feeling]} 무드로 골라봤어`;
 
   return { ...base, reason };
 }

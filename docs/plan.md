@@ -73,3 +73,16 @@
 - 홈 페이지를 AI 무드 추천 중심으로 재구성
 - 최근 재생/장르 추천을 `/for-you` 페이지로 분리
 - NavigationMenu에 "나를 위한 추천" 링크 추가
+
+## Phase 8: UX 개선 ✅
+- 셔플/반복 설정 MongoDB 기기 간 동기화
+- Header 뒤로가기/앞으로가기 동작 연결
+- playId 카운터로 재생 트리거 분리 (자동 재생 방지)
+- 트랙 클릭 시 큐 회전, 추천 fetch 시 큐 미변경
+
+## Phase 9: Moody AI 캐릭터 + 퀴즈 추천 ✅
+- "AI" → "Moody" 캐릭터 브랜딩 (친근한 대화 느낌)
+- 5문항 퀴즈 추천 시스템 (하루/활동/에너지/분위기/새로움)
+- Gemini 2.0 Flash AI 연동 (퀴즈 분석 → mood/feeling/genres/comment)
+- AI 실패 시 규칙 기반 폴백 무중단 전환
+- 홈 3모드 탭: Moody 추천 / Moody에게 물어보기 / 직접 선택

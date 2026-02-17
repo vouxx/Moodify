@@ -5,19 +5,19 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import MoodSelector from "@/components/recommend/MoodSelector";
 import FeelingSelector from "@/components/recommend/FeelingSelector";
-import WeatherBadge from "@/components/recommend/WeatherBadge";
 import TrackList from "@/components/recommend/TrackList";
+import MoodyQuiz from "@/components/recommend/MoodyQuiz";
 import { usePlayer } from "@/lib/playerContext";
 import type { Mood, Feeling } from "@/lib/recommend";
 import type { WeatherData } from "@/lib/weather";
 import type { SpotifyTrack } from "@/lib/spotify";
 import SaveAsPlaylistButton from "@/components/playlist/SaveAsPlaylistButton";
 import { detectAutoMood } from "@/lib/autoMood";
-import { MdAutoAwesome, MdTune, MdArrowForward } from "react-icons/md";
+import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer } from "react-icons/md";
 
 export default function Home() {
   const { data: session, status } = useSession();
-  const { playTrack, loadQueue } = usePlayer();
+  const { playTrack } = usePlayer();
   const [mood, setMood] = useState<Mood | null>(null);
   const [feeling, setFeeling] = useState<Feeling | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
@@ -25,8 +25,9 @@ export default function Home() {
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
   const [tracksLoading, setTracksLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"auto" | "manual">("auto");
+  const [mode, setMode] = useState<"auto" | "manual" | "quiz">("auto");
   const [autoReason, setAutoReason] = useState("");
+  const [quizComment, setQuizComment] = useState("");
 
   // 날씨 자동 감지
   useEffect(() => {
@@ -109,13 +110,12 @@ export default function Home() {
       }
 
       setTracks(data.tracks);
-      loadQueue(data.tracks);
     } catch {
       setError("네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.");
     } finally {
       setTracksLoading(false);
     }
-  }, [session, mood, feeling, weather, loadQueue]);
+  }, [session, mood, feeling, weather]);
 
   const switchToManual = () => {
     setMode("manual");
@@ -124,12 +124,24 @@ export default function Home() {
     setTracks([]);
     setError(null);
     setAutoReason("");
+    setQuizComment("");
   };
 
   const switchToAuto = () => {
     setMode("auto");
     setTracks([]);
     setError(null);
+    setQuizComment("");
+  };
+
+  const switchToQuiz = () => {
+    setMode("quiz");
+    setMood(null);
+    setFeeling(null);
+    setTracks([]);
+    setError(null);
+    setAutoReason("");
+    setQuizComment("");
   };
 
   const hasSelection = mood || feeling || weather;
@@ -153,10 +165,10 @@ export default function Home() {
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold mb-3">Moodify</h1>
         <p className="text-lightgray mb-1">
-          AI가 분위기, 날씨, 기분을 분석해서
+          안녕, 나는 <span className="text-white font-semibold">Moody</span>야
         </p>
         <p className="text-lightgray mb-6">
-          딱 맞는 음악을 추천해드려요
+          너의 분위기에 딱 맞는 음악을 골라줄게
         </p>
         <p className="text-sm text-lightgray/60">
           오른쪽 상단에서 로그인해주세요
@@ -172,7 +184,9 @@ export default function Home() {
         <div className="flex items-start justify-between mb-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold mb-1">
-              {mode === "auto" ? "AI가 골라준 음악" : "직접 고르기"}
+              {mode === "auto" && "Moody가 골라준 음악"}
+              {mode === "manual" && "직접 고르기"}
+              {mode === "quiz" && "Moody에게 물어보기"}
             </h1>
             {mode === "auto" && autoReason && (
               <p className="text-sm text-lightgray">{autoReason}</p>
@@ -180,11 +194,17 @@ export default function Home() {
             {mode === "manual" && (
               <p className="text-sm text-lightgray">분위기와 기분을 선택해보세요</p>
             )}
+            {mode === "quiz" && !quizComment && tracks.length === 0 && (
+              <p className="text-sm text-lightgray">몇 가지만 물어볼게, 금방 끝나!</p>
+            )}
+            {mode === "quiz" && quizComment && (
+              <p className="text-sm text-lightgray">{quizComment}</p>
+            )}
           </div>
         </div>
 
         {/* 모드 전환 탭 */}
-        <div className="flex gap-2 mb-6">
+        <div className="flex gap-2 mb-6 flex-wrap">
           <button
             onClick={switchToAuto}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
@@ -194,7 +214,18 @@ export default function Home() {
             }`}
           >
             <MdAutoAwesome size={16} />
-            AI 자동 추천
+            Moody 추천
+          </button>
+          <button
+            onClick={switchToQuiz}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              mode === "quiz"
+                ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/20"
+                : "bg-[#282828] text-lightgray hover:bg-[#3a3a3a] hover:text-white"
+            }`}
+          >
+            <MdQuestionAnswer size={16} />
+            Moody에게 물어보기
           </button>
           <button
             onClick={switchToManual}
@@ -209,9 +240,20 @@ export default function Home() {
           </button>
         </div>
 
-        {/* 날씨 */}
-        <WeatherBadge weather={weather} loading={weatherLoading} />
       </div>
+
+      {/* 퀴즈 모드 */}
+      {mode === "quiz" && tracks.length === 0 && (
+        <MoodyQuiz
+          loading={tracksLoading}
+          onComplete={(result) => {
+            setMood(result.mood);
+            setFeeling(result.feeling);
+            setQuizComment(result.comment);
+            fetchRecommendations();
+          }}
+        />
+      )}
 
       {/* 수동 모드: 선택기 */}
       {mode === "manual" && (
@@ -249,15 +291,23 @@ export default function Home() {
         </div>
       )}
 
-      {/* 자동 모드: 새로고침 버튼 */}
-      {mode === "auto" && tracks.length > 0 && !tracksLoading && (
-        <div className="mb-4">
+      {/* 자동/퀴즈 모드: 다른 추천 받기 버튼 */}
+      {(mode === "auto" || mode === "quiz") && tracks.length > 0 && !tracksLoading && (
+        <div className="mb-4 flex gap-2">
           <button
             onClick={() => { setTracks([]); fetchRecommendations(); }}
             className="px-4 py-2 rounded-full text-sm text-lightgray hover:text-white border border-[#3a3a3a] hover:border-white/30 transition-all"
           >
             다른 추천 받기
           </button>
+          {mode === "quiz" && (
+            <button
+              onClick={switchToQuiz}
+              className="px-4 py-2 rounded-full text-sm text-lightgray hover:text-white border border-[#3a3a3a] hover:border-white/30 transition-all"
+            >
+              다시 물어보기
+            </button>
+          )}
         </div>
       )}
 

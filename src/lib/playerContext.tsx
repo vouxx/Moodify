@@ -87,6 +87,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const [queue, setQueue] = useState<SpotifyTrack[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const [playId, setPlayId] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -303,12 +304,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       return nextIdx;
     });
+    setPlayId((n) => n + 1);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repeat, shuffle, queue, currentIndex]);
 
-  // currentIndex 변경 또는 SDK 준비 시 Spotify API로 재생
+  // playId 변경 시 Spotify API로 재생 (playTrack/next/prev에서만 트리거)
   useEffect(() => {
-    if (currentIndex < 0 || !accessToken || !sdkReady || !deviceIdRef.current) return;
+    if (playId === 0 || currentIndex < 0 || !accessToken || !sdkReady || !deviceIdRef.current) return;
 
     const track = queue[currentIndex];
     if (!track) return;
@@ -327,7 +329,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         console.error("[SDK] Play failed:", res.status, res.statusText);
       }
     }).catch((err) => console.error("[SDK] Play error:", err));
-  }, [currentIndex, queue, accessToken, sdkReady]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playId, accessToken, sdkReady]);
 
   const loadQueue = useCallback((tracks: SpotifyTrack[]) => {
     setQueue(tracks);
@@ -336,18 +339,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const playTrack = useCallback(
     (track: SpotifyTrack, newQueue?: SpotifyTrack[]) => {
       if (newQueue) {
-        setQueue(newQueue);
+        // 클릭한 트랙부터 시작하도록 큐 회전: [13,14,...,20,1,2,...,12]
         const idx = newQueue.findIndex((t) => t.id === track.id);
-        setCurrentIndex(idx >= 0 ? idx : 0);
+        const rotated = idx > 0
+          ? [...newQueue.slice(idx), ...newQueue.slice(0, idx)]
+          : newQueue;
+        setQueue(rotated);
+        setCurrentIndex(0);
       } else {
         const idx = queue.findIndex((t) => t.id === track.id);
         if (idx >= 0) {
-          setCurrentIndex(idx);
+          setQueue((prev) => [...prev.slice(idx), ...prev.slice(0, idx)]);
+          setCurrentIndex(0);
         } else {
-          setQueue((prev) => [...prev, track]);
-          setCurrentIndex(queue.length);
+          setQueue((prev) => [track, ...prev]);
+          setCurrentIndex(0);
         }
       }
+      setPlayId((n) => n + 1);
     },
     [queue]
   );
@@ -376,6 +385,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       return nextIdx;
     });
+    setPlayId((n) => n + 1);
   }, [queue.length, shuffle, repeat]);
 
   const seek = useCallback((time: number) => {
@@ -391,6 +401,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
 
     setCurrentIndex((prevIdx) => (prevIdx > 0 ? prevIdx - 1 : prevIdx));
+    setPlayId((n) => n + 1);
   }, [progress, seek]);
 
   const volumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

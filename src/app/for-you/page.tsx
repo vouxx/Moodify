@@ -36,7 +36,7 @@ export default function ForYouPage() {
         </p>
       </div>
 
-      {/* AI 무드 추천 바로가기 카드 */}
+      {/* Moody 추천 바로가기 카드 */}
       <Link
         href="/"
         className="block mb-6 md:mb-8 p-5 rounded-xl bg-gradient-to-r from-purple-600/20 to-blue-600/20 border border-purple-500/20 hover:border-purple-500/40 transition-all group"
@@ -46,9 +46,9 @@ export default function ForYouPage() {
             <MdAutoAwesome size={20} className="text-white" />
           </div>
           <div className="min-w-0">
-            <p className="font-semibold group-hover:text-white transition-colors">AI 무드 추천</p>
+            <p className="font-semibold group-hover:text-white transition-colors">Moody 추천</p>
             <p className="text-xs text-lightgray">
-              날씨, 시간, 기분을 분석해서 딱 맞는 음악을 추천받아보세요
+              Moody가 날씨, 시간, 기분을 분석해서 골라준 음악
             </p>
           </div>
         </div>

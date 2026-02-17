@@ -204,14 +204,54 @@
 
 **빌드 확인**: `npm run build` 성공 (37개 라우트)
 
+## Phase 8: UX 개선 ✅
+
+### 2026-02-17 - 유저 설정 동기화 + 재생 로직 개선
+
+**수정 파일**:
+- `src/types/user.ts` - UserPreferences에 `shuffle`, `repeat` 필드 추가
+- `src/app/api/user/preferences/route.ts` - shuffle/repeat 읽기/쓰기 추가
+- `src/lib/playerContext.tsx` - MongoDB 설정 로드/저장, playId 트리거 방식, 큐 회전 로직
+- `src/layout/Header.tsx` - 뒤로가기/앞으로가기 `router.back()`/`router.forward()` 연결
+- `src/app/page.tsx` - 추천 fetch 시 `loadQueue` 호출 제거
+
+**주요 변경**:
+- 셔플/반복/볼륨/크로스페이드 설정을 MongoDB에 저장 → 기기 간 동기화
+- 재생 트리거를 `queue` 의존에서 `playId` 카운터로 분리 → 페이지 이동 시 자동 재생 방지
+- 트랙 클릭 시 큐 회전: 13번 클릭 → [13,14,...,20,1,...,12] 순서
+- 추천 결과 fetch 시 글로벌 큐 미변경 → 오른쪽 패널 기존 큐 유지
+- 설정 로드 완료 후 500ms 뒤 저장 활성화 (초기값 덮어쓰기 방지)
+
+## Phase 9: Moody AI 캐릭터 + 퀴즈 추천 ✅
+
+### 2026-02-17 - Moody 캐릭터 브랜딩 + 퀴즈 시스템 + Gemini AI
+
+**생성 파일**:
+- `src/lib/moodyQuiz.ts` - 퀴즈 질문 5개 정의, QuizAnswer 타입, 규칙 기반 mood/feeling 매핑, Moody 코멘트 생성
+- `src/components/recommend/MoodyQuiz.tsx` - 5단계 퀴즈 UI (진행바, 뒤로가기, 리셋, AI 분석 로딩)
+- `src/app/api/moody-analyze/route.ts` - Gemini 2.0 Flash API 호출, JSON 파싱, mood/feeling 유효성 검증
+
+**수정 파일**:
+- `src/app/page.tsx` - 3모드 탭 (auto/quiz/manual), MoodyQuiz 통합, 날씨 배지 제거, "Moody" 브랜딩
+- `src/app/for-you/page.tsx` - "AI 무드 추천" → "Moody 추천" 브랜딩 변경
+- `src/lib/autoMood.ts` - reason 텍스트를 Moody 캐릭터 말투로 변경
+- `.env` - GEMINI_API_KEY 추가
+
+**주요 변경**:
+- "AI"를 "Moody"라는 캐릭터로 의인화 — 사용자와 친근한 대화 느낌
+- 퀴즈 5문항: 하루 어땠어? → 지금 뭐 해? → 에너지 → 분위기 → 새로운/익숙한 곡
+- Gemini Flash로 퀴즈 분석 → mood/feeling/genres/comment JSON 응답
+- AI 실패 시 규칙 기반 폴백 자동 전환 (무중단)
+- 퀴즈 탭: amber/orange 그라데이션 스타일
+
 ---
 
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 7 완료 (홈 재구성) |
+| 1 | 현재 어느 단계인가? | Phase 9 완료 (Moody AI 캐릭터 + 퀴즈) |
 | 2 | 다음에 할 일은? | 사용자 요청에 따라 추가 기능 또는 개선 |
-| 3 | 목표는? | AI 무드 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | TW v4 @theme, Next.js 16 Turbopack, MongoDB lazy rejection, Spotify Search API 대체 |
-| 5 | 완료한 작업은? | Phase 1~7 전체 완료 (기반→API→UI→플레이어→마무리→10대기능→홈재구성) |
+| 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
+| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴 |
+| 5 | 완료한 작업은? | Phase 1~9 전체 완료 (기반→API→UI→플레이어→마무리→10대기능→홈재구성→UX개선→Moody AI) |

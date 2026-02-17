@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 7 완료 ✅
+## Current Phase: Phase 9 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -107,3 +107,22 @@
 - [x] `/for-you` 페이지 생성 (최근 재생 + 최근 기반 추천 + 장르 추천)
 - [x] NavigationMenu에 "나를 위한 추천" 링크 추가
 - [x] 빌드 성공 확인
+
+### Phase 8: UX 개선 ✅
+- [x] 셔플/반복 설정 기기 간 동기화 (MongoDB 저장/불러오기, 디바운스)
+- [x] Header 뒤로가기/앞으로가기 버튼 동작 연결 (router.back/forward)
+- [x] 재생 트리거 분리 (playId) — 페이지 이동 시 자동 재생 방지
+- [x] 트랙 클릭 시 큐 회전 (클릭한 트랙부터 시작, 이전 트랙은 맨 뒤로)
+- [x] 추천 fetch 시 글로벌 큐 미변경 — 트랙 클릭해야 큐/플레이어 교체
+
+### Phase 9: Moody AI 캐릭터 + 퀴즈 추천 ✅
+- [x] AI → "Moody" 캐릭터 브랜딩 (page.tsx, for-you/page.tsx, autoMood.ts)
+- [x] 홈 페이지 날씨 배지 제거
+- [x] 5문항 퀴즈 추천 시스템 ("Moody에게 물어보기" 탭)
+  - [x] 퀴즈 질문/답변 타입 + 규칙 기반 매핑 (`moodyQuiz.ts`)
+  - [x] 퀴즈 UI 컴포넌트 (`MoodyQuiz.tsx`) — 진행바, 뒤로가기, 리셋
+  - [x] 홈 페이지 3모드 탭 (Moody 추천 / Moody에게 물어보기 / 직접 선택)
+- [x] Gemini Flash AI 연동 (퀴즈 분석)
+  - [x] `/api/moody-analyze` API 라우트 — Gemini 2.0 Flash 호출
+  - [x] AI 실패 시 규칙 기반 폴백 자동 전환
+  - [x] `.env`에 GEMINI_API_KEY 추가 + Vercel 환경변수 배포
