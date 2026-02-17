@@ -1,8 +1,13 @@
 import type { RecommendationParams } from "./spotify";
 import type { WeatherCondition } from "./weather";
 
-export type Mood = "energetic" | "calm" | "happy" | "sad" | "romantic";
-export type Feeling = "joyful" | "melancholy" | "focused" | "relaxed" | "workout";
+export type Mood = "energetic" | "calm" | "happy" | "sad" | "romantic" | "dreamy" | "dark" | "groovy" | "epic" | "nostalgic";
+export type Feeling = "joyful" | "melancholy" | "focused" | "relaxed" | "workout" | "lonely" | "confident" | "sleepy" | "angry" | "adventurous";
+export type Situation = "studying" | "driving" | "cooking" | "dating" | "party" | "morning" | "latenight" | "cafe" | "travel" | "gaming";
+export type Genre = "pop" | "rock" | "hip-hop" | "r-n-b" | "jazz" | "classical" | "electronic" | "indie" | "metal" | "folk" | "acoustic" | "k-pop";
+export type Region = "korea" | "us-uk" | "japan" | "latin" | "france" | "africa";
+export type Decade = "2020s" | "2010s" | "2000s" | "90s" | "80s" | "70s" | "older";
+export type Tempo = "slow" | "medium" | "fast" | "very-fast";
 
 interface MoodProfile {
   label: string;
@@ -62,6 +67,41 @@ const MOOD_MAP: Record<Mood, MoodProfile> = {
     energy: 0.4,
     valence: 0.6,
     danceability: 0.5,
+  },
+  dreamy: {
+    label: "몽환적",
+    genres: ["dream-pop", "shoegaze", "ambient"],
+    energy: 0.3,
+    valence: 0.5,
+    danceability: 0.3,
+  },
+  dark: {
+    label: "다크",
+    genres: ["darkwave", "industrial", "post-punk"],
+    energy: 0.6,
+    valence: 0.2,
+    danceability: 0.4,
+  },
+  groovy: {
+    label: "그루비",
+    genres: ["funk", "disco", "groove"],
+    energy: 0.7,
+    valence: 0.8,
+    danceability: 0.9,
+  },
+  epic: {
+    label: "웅장한",
+    genres: ["soundtrack", "classical", "post-rock"],
+    energy: 0.7,
+    valence: 0.5,
+    danceability: 0.2,
+  },
+  nostalgic: {
+    label: "레트로",
+    genres: ["synth-pop", "new-wave", "80s"],
+    energy: 0.5,
+    valence: 0.6,
+    danceability: 0.6,
   },
 };
 
@@ -146,7 +186,199 @@ const FEELING_MAP: Record<Feeling, FeelingProfile> = {
     valence: 0.7,
     danceability: 0.9,
   },
+  lonely: {
+    label: "외로운",
+    genres: ["indie", "acoustic", "singer-songwriter"],
+    energy: 0.2,
+    valence: 0.2,
+    danceability: 0.2,
+  },
+  confident: {
+    label: "자신감",
+    genres: ["hip-hop", "trap", "rap"],
+    energy: 0.8,
+    valence: 0.7,
+    danceability: 0.7,
+  },
+  sleepy: {
+    label: "졸린",
+    genres: ["sleep", "ambient", "piano"],
+    energy: 0.1,
+    valence: 0.3,
+    danceability: 0.1,
+  },
+  angry: {
+    label: "화난",
+    genres: ["metal", "punk", "hardcore"],
+    energy: 0.9,
+    valence: 0.2,
+    danceability: 0.5,
+  },
+  adventurous: {
+    label: "설렘",
+    genres: ["world-music", "latin", "afrobeat"],
+    energy: 0.6,
+    valence: 0.7,
+    danceability: 0.7,
+  },
 };
+
+interface SituationProfile {
+  label: string;
+  genres: string[];
+  energy: number;
+  valence: number;
+  danceability: number;
+}
+
+const SITUATION_MAP: Record<Situation, SituationProfile> = {
+  studying: {
+    label: "공부·작업",
+    genres: ["study", "ambient", "lo-fi"],
+    energy: 0.3,
+    valence: 0.4,
+    danceability: 0.2,
+  },
+  driving: {
+    label: "드라이브",
+    genres: ["pop", "rock", "indie"],
+    energy: 0.7,
+    valence: 0.7,
+    danceability: 0.6,
+  },
+  cooking: {
+    label: "요리",
+    genres: ["jazz", "bossa-nova", "soul"],
+    energy: 0.5,
+    valence: 0.7,
+    danceability: 0.6,
+  },
+  dating: {
+    label: "데이트",
+    genres: ["r-n-b", "soul", "jazz"],
+    energy: 0.4,
+    valence: 0.7,
+    danceability: 0.5,
+  },
+  party: {
+    label: "파티",
+    genres: ["dance", "edm", "hip-hop"],
+    energy: 0.9,
+    valence: 0.8,
+    danceability: 0.9,
+  },
+  morning: {
+    label: "아침",
+    genres: ["acoustic", "folk", "indie-pop"],
+    energy: 0.4,
+    valence: 0.7,
+    danceability: 0.4,
+  },
+  latenight: {
+    label: "심야",
+    genres: ["chill", "trip-hop", "ambient"],
+    energy: 0.2,
+    valence: 0.3,
+    danceability: 0.3,
+  },
+  cafe: {
+    label: "카페",
+    genres: ["jazz", "acoustic", "indie"],
+    energy: 0.4,
+    valence: 0.6,
+    danceability: 0.4,
+  },
+  travel: {
+    label: "여행",
+    genres: ["world-music", "latin", "reggae"],
+    energy: 0.6,
+    valence: 0.8,
+    danceability: 0.7,
+  },
+  gaming: {
+    label: "게임",
+    genres: ["electronic", "dubstep", "drum-and-bass"],
+    energy: 0.8,
+    valence: 0.5,
+    danceability: 0.6,
+  },
+};
+
+const GENRE_MAP: Record<Genre, { label: string; genres: string[] }> = {
+  pop: { label: "팝", genres: ["pop"] },
+  rock: { label: "록", genres: ["rock"] },
+  "hip-hop": { label: "힙합", genres: ["hip-hop"] },
+  "r-n-b": { label: "R&B", genres: ["r-n-b"] },
+  jazz: { label: "재즈", genres: ["jazz"] },
+  classical: { label: "클래식", genres: ["classical"] },
+  electronic: { label: "일렉트로닉", genres: ["electronic"] },
+  indie: { label: "인디", genres: ["indie"] },
+  metal: { label: "메탈", genres: ["metal"] },
+  folk: { label: "포크", genres: ["folk"] },
+  acoustic: { label: "어쿠스틱", genres: ["acoustic"] },
+  "k-pop": { label: "K-Pop", genres: ["k-pop"] },
+};
+
+const REGION_MAP: Record<Region, { label: string; genres: string[] }> = {
+  korea: { label: "한국", genres: ["k-pop", "k-indie", "k-rap"] },
+  "us-uk": { label: "미국/영국", genres: ["pop", "rock", "hip-hop"] },
+  japan: { label: "일본", genres: ["j-pop", "j-rock", "anime"] },
+  latin: { label: "중남미", genres: ["latin", "reggaeton", "salsa"] },
+  france: { label: "프랑스", genres: ["french-pop", "chanson"] },
+  africa: { label: "아프리카", genres: ["afrobeat", "afro-pop"] },
+};
+
+const DECADE_MAP: Record<Decade, { label: string; yearRange: string }> = {
+  "2020s": { label: "2020년대", yearRange: "2020-2029" },
+  "2010s": { label: "2010년대", yearRange: "2010-2019" },
+  "2000s": { label: "2000년대", yearRange: "2000-2009" },
+  "90s": { label: "90년대", yearRange: "1990-1999" },
+  "80s": { label: "80년대", yearRange: "1980-1989" },
+  "70s": { label: "70년대", yearRange: "1970-1979" },
+  older: { label: "그 이전", yearRange: "1900-1969" },
+};
+
+const TEMPO_MAP: Record<Tempo, { label: string; tempo: number }> = {
+  slow: { label: "느린", tempo: 75 },
+  medium: { label: "보통", tempo: 105 },
+  fast: { label: "빠른", tempo: 135 },
+  "very-fast": { label: "아주 빠른", tempo: 170 },
+};
+
+export function getGenreOptions() {
+  return Object.entries(GENRE_MAP).map(([key, val]) => ({
+    id: key as Genre,
+    label: val.label,
+  }));
+}
+
+export function getRegionOptions() {
+  return Object.entries(REGION_MAP).map(([key, val]) => ({
+    id: key as Region,
+    label: val.label,
+  }));
+}
+
+export function getDecadeOptions() {
+  return Object.entries(DECADE_MAP).map(([key, val]) => ({
+    id: key as Decade,
+    label: val.label,
+  }));
+}
+
+export function getTempoOptions() {
+  return Object.entries(TEMPO_MAP).map(([key, val]) => ({
+    id: key as Tempo,
+    label: val.label,
+  }));
+}
+
+export function getSituationOptions() {
+  return Object.entries(SITUATION_MAP).map(([key, val]) => ({
+    id: key as Situation,
+    label: val.label,
+  }));
+}
 
 export function getMoodOptions() {
   return Object.entries(MOOD_MAP).map(([key, val]) => ({
@@ -170,26 +402,38 @@ export function buildRecommendationParams(options: {
   mood?: Mood;
   weather?: WeatherCondition;
   feeling?: Feeling;
+  situation?: Situation;
+  genre?: Genre;
+  region?: Region;
+  decade?: Decade;
+  tempo?: Tempo;
 }): RecommendationParams {
   const profiles: { genres: string[]; energy: number; valence: number; danceability?: number }[] = [];
 
   if (options.mood) profiles.push(MOOD_MAP[options.mood]);
   if (options.weather) profiles.push(WEATHER_MAP[options.weather]);
   if (options.feeling) profiles.push(FEELING_MAP[options.feeling]);
+  if (options.situation) profiles.push(SITUATION_MAP[options.situation]);
 
-  if (profiles.length === 0) {
+  // 장르/지역에서 추가 장르 수집
+  const extraGenres: string[] = [];
+  if (options.genre) extraGenres.push(...GENRE_MAP[options.genre].genres);
+  if (options.region) extraGenres.push(...REGION_MAP[options.region].genres);
+
+  if (profiles.length === 0 && extraGenres.length === 0) {
     return { seed_genres: ["pop"], limit: 20 };
   }
 
-  // 장르 합산 (중복 제거, 최대 5개)
-  const allGenres = Array.from(new Set(profiles.flatMap((p) => p.genres)));
+  // 장르 합산: 직접 선택 장르 우선, 프로필 장르 보충
+  const profileGenres = Array.from(new Set(profiles.flatMap((p) => p.genres)));
+  const allGenres = Array.from(new Set([...extraGenres, ...profileGenres]));
   const seed_genres = allGenres.slice(0, 5);
 
   // audio features 평균
   const avg = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
 
-  const target_energy = avg(profiles.map((p) => p.energy));
-  const target_valence = avg(profiles.map((p) => p.valence));
+  const target_energy = profiles.length > 0 ? avg(profiles.map((p) => p.energy)) : undefined;
+  const target_valence = profiles.length > 0 ? avg(profiles.map((p) => p.valence)) : undefined;
 
   const danceProfiles = profiles.filter((p) => p.danceability !== undefined);
   const target_danceability =
@@ -197,14 +441,22 @@ export function buildRecommendationParams(options: {
       ? avg(danceProfiles.map((p) => p.danceability!))
       : undefined;
 
+  // 연대 → year_range
+  const year_range = options.decade ? DECADE_MAP[options.decade].yearRange : undefined;
+
+  // 템포 → target_tempo
+  const target_tempo = options.tempo ? TEMPO_MAP[options.tempo].tempo : undefined;
+
   return {
     seed_genres,
-    target_energy: Math.round(target_energy * 100) / 100,
-    target_valence: Math.round(target_valence * 100) / 100,
+    target_energy: target_energy !== undefined ? Math.round(target_energy * 100) / 100 : undefined,
+    target_valence: target_valence !== undefined ? Math.round(target_valence * 100) / 100 : undefined,
     target_danceability:
       target_danceability !== undefined
         ? Math.round(target_danceability * 100) / 100
         : undefined,
+    target_tempo,
+    year_range,
     limit: 20,
   };
 }

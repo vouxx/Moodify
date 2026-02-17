@@ -10,8 +10,9 @@ const SYSTEM_PROMPT = `너는 "Moody"라는 이름의 음악 추천 AI 캐릭터
 
 반드시 아래 JSON 형식으로만 응답해. 다른 텍스트 없이 JSON만 출력해:
 {
-  "mood": "energetic" | "calm" | "happy" | "sad" | "romantic" 중 하나,
-  "feeling": "joyful" | "melancholy" | "focused" | "relaxed" | "workout" 중 하나,
+  "mood": "energetic" | "calm" | "happy" | "sad" | "romantic" | "dreamy" | "dark" | "groovy" | "epic" | "nostalgic" 중 하나,
+  "feeling": "joyful" | "melancholy" | "focused" | "relaxed" | "workout" | "lonely" | "confident" | "sleepy" | "angry" | "adventurous" 중 하나,
+  "situation": "studying" | "driving" | "cooking" | "dating" | "party" | "morning" | "latenight" | "cafe" | "travel" | "gaming" 중 하나 (선택),
   "genres": ["장르1", "장르2", "장르3"],
   "comment": "Moody가 사용자에게 하는 따뜻하고 친근한 한마디 (반말, 2문장 이내)"
 }
@@ -79,8 +80,8 @@ export async function POST(req: NextRequest) {
     const result = JSON.parse(jsonStr);
 
     // 유효성 검증
-    const validMoods = ["energetic", "calm", "happy", "sad", "romantic"];
-    const validFeelings = ["joyful", "melancholy", "focused", "relaxed", "workout"];
+    const validMoods = ["energetic", "calm", "happy", "sad", "romantic", "dreamy", "dark", "groovy", "epic", "nostalgic"];
+    const validFeelings = ["joyful", "melancholy", "focused", "relaxed", "workout", "lonely", "confident", "sleepy", "angry", "adventurous"];
 
     if (!validMoods.includes(result.mood)) result.mood = "calm";
     if (!validFeelings.includes(result.feeling)) result.feeling = "relaxed";

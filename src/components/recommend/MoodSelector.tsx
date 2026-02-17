@@ -8,6 +8,11 @@ const MOODS: { id: Mood; label: string; emoji: string; color: string }[] = [
   { id: "happy", label: "밝은", emoji: "☀️", color: "from-yellow-400 to-orange-500" },
   { id: "sad", label: "슬픈", emoji: "🌧️", color: "from-serenity to-[#7B9BC5]" },
   { id: "romantic", label: "로맨틱", emoji: "💜", color: "from-rose to-[#E8A0A0]" },
+  { id: "dreamy", label: "몽환적", emoji: "🌙", color: "from-purple-400 to-indigo-500" },
+  { id: "dark", label: "다크", emoji: "🖤", color: "from-gray-600 to-zinc-800" },
+  { id: "groovy", label: "그루비", emoji: "🕺", color: "from-fuchsia-500 to-pink-600" },
+  { id: "epic", label: "웅장한", emoji: "🎬", color: "from-amber-600 to-red-700" },
+  { id: "nostalgic", label: "레트로", emoji: "📼", color: "from-violet-400 to-purple-600" },
 ];
 
 interface Props {

@@ -5,11 +5,16 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import MoodSelector from "@/components/recommend/MoodSelector";
 import FeelingSelector from "@/components/recommend/FeelingSelector";
+import SituationSelector from "@/components/recommend/SituationSelector";
+import GenreSelector from "@/components/recommend/GenreSelector";
+import RegionSelector from "@/components/recommend/RegionSelector";
+import DecadeSelector from "@/components/recommend/DecadeSelector";
+import TempoSelector from "@/components/recommend/TempoSelector";
 import TrackList from "@/components/recommend/TrackList";
 import dynamic from "next/dynamic";
 const MoodyQuiz = dynamic(() => import("@/components/recommend/MoodyQuiz"));
 import { usePlayer } from "@/lib/playerContext";
-import type { Mood, Feeling } from "@/lib/recommend";
+import type { Mood, Feeling, Situation, Genre, Region, Decade, Tempo } from "@/lib/recommend";
 import type { WeatherData } from "@/lib/weather";
 import type { SpotifyTrack } from "@/lib/spotify";
 import SaveAsPlaylistButton from "@/components/playlist/SaveAsPlaylistButton";
@@ -25,6 +30,11 @@ export default function Home() {
   const { playTrack } = usePlayer();
   const [mood, setMood] = useState<Mood | null>(null);
   const [feeling, setFeeling] = useState<Feeling | null>(null);
+  const [situation, setSituation] = useState<Situation | null>(null);
+  const [genre, setGenre] = useState<Genre | null>(null);
+  const [region, setRegion] = useState<Region | null>(null);
+  const [decade, setDecade] = useState<Decade | null>(null);
+  const [tempo, setTempo] = useState<Tempo | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
@@ -113,7 +123,7 @@ export default function Home() {
 
   const fetchRecommendations = useCallback(async () => {
     if (!session) return;
-    if (!mood && !feeling && !weather) return;
+    if (!mood && !feeling && !weather && !situation && !genre && !region && !decade && !tempo) return;
 
     setTracksLoading(true);
     setError(null);
@@ -123,6 +133,11 @@ export default function Home() {
       if (mood) params.set("mood", mood);
       if (feeling) params.set("feeling", feeling);
       if (weather) params.set("weather", weather.condition);
+      if (situation) params.set("situation", situation);
+      if (genre) params.set("genre", genre);
+      if (region) params.set("region", region);
+      if (decade) params.set("decade", decade);
+      if (tempo) params.set("tempo", tempo);
 
       const res = await fetch(`/api/recommendations?${params}`);
 
@@ -149,12 +164,17 @@ export default function Home() {
     } finally {
       setTracksLoading(false);
     }
-  }, [session, mood, feeling, weather]);
+  }, [session, mood, feeling, weather, situation, genre, region, decade, tempo]);
 
   const goHome = () => {
     setMode("home");
     setMood(null);
     setFeeling(null);
+    setSituation(null);
+    setGenre(null);
+    setRegion(null);
+    setDecade(null);
+    setTempo(null);
     setTracks([]);
     setError(null);
     setAutoReason("");
@@ -186,6 +206,11 @@ export default function Home() {
     setMode("manual");
     setMood(null);
     setFeeling(null);
+    setSituation(null);
+    setGenre(null);
+    setRegion(null);
+    setDecade(null);
+    setTempo(null);
     setTracks([]);
     setError(null);
     setAutoReason("");
@@ -268,7 +293,7 @@ export default function Home() {
     analyzeAndRecommend(chatInput.trim());
   };
 
-  const hasSelection = mood || feeling || weather;
+  const hasSelection = mood || feeling || weather || situation || genre || region || decade || tempo;
 
   // 세션 로딩 중
   if (status === "loading") {
@@ -460,6 +485,11 @@ export default function Home() {
         <div className="space-y-5 md:space-y-6 mb-6">
           <MoodSelector selected={mood} onSelect={setMood} />
           <FeelingSelector selected={feeling} onSelect={setFeeling} />
+          <SituationSelector selected={situation} onSelect={setSituation} />
+          <GenreSelector selected={genre} onSelect={setGenre} />
+          <RegionSelector selected={region} onSelect={setRegion} />
+          <DecadeSelector selected={decade} onSelect={setDecade} />
+          <TempoSelector selected={tempo} onSelect={setTempo} />
 
           <div className="flex items-center gap-3">
             <button
@@ -474,11 +504,16 @@ export default function Home() {
               {tracksLoading ? "추천받는 중..." : "추천받기"}
             </button>
 
-            {(mood || feeling) && (
+            {(mood || feeling || situation || genre || region || decade || tempo) && (
               <button
                 onClick={() => {
                   setMood(null);
                   setFeeling(null);
+                  setSituation(null);
+                  setGenre(null);
+                  setRegion(null);
+                  setDecade(null);
+                  setTempo(null);
                   setTracks([]);
                   setError(null);
                 }}

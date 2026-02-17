@@ -81,6 +81,9 @@ export function quizToMoodFeeling(answers: QuizAnswer): {
   // 1. day → 기본 valence
   switch (answers.day) {
     case "best":
+      mood = "energetic";
+      feeling = "joyful";
+      break;
     case "good":
       mood = "happy";
       feeling = "joyful";
@@ -95,7 +98,7 @@ export function quizToMoodFeeling(answers: QuizAnswer): {
       break;
     case "worst":
       mood = "sad";
-      feeling = "melancholy";
+      feeling = "lonely";
       break;
   }
 
@@ -115,11 +118,12 @@ export function quizToMoodFeeling(answers: QuizAnswer): {
       genres.push("chill", "lo-fi", "acoustic");
       break;
     case "commute":
+      feeling = "adventurous";
       genres.push("pop", "indie", "alternative");
       break;
     case "sleep":
-      mood = "calm";
-      feeling = "relaxed";
+      mood = "dreamy";
+      feeling = "sleepy";
       genres.push("ambient", "sleep", "piano");
       break;
   }
@@ -143,14 +147,17 @@ export function quizToMoodFeeling(answers: QuizAnswer): {
       genres.push("pop", "indie-pop");
       break;
     case "dark":
-      if (mood === "happy") mood = "calm";
-      genres.push("dark-ambient", "trip-hop", "post-rock");
+      mood = "dark";
+      if (feeling === "joyful") feeling = "confident";
+      genres.push("darkwave", "trip-hop", "post-rock");
       break;
     case "sweet":
       mood = "romantic";
       genres.push("r-n-b", "soul", "jazz");
       break;
     case "cool":
+      if (mood === "energetic") mood = "groovy";
+      if (mood === "calm") mood = "nostalgic";
       genres.push("electronic", "synth-pop", "indie");
       break;
   }

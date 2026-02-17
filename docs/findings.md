@@ -168,6 +168,8 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-18 | 상세페이지 API 패턴 통일 | 플레이리스트 상세가 사이드바 패턴(`retry:true` 200)과 앨범 패턴(HTTP 에러 직접) 혼용 → 앨범 패턴으로 통일. 상세페이지 3종(앨범/아티스트/플레이리스트) 동일 구조 |
 | 2026-02-18 | 서버 Retry-After 존중 | 클라이언트 재시도만으로는 429 지속 → 서버에서 Spotify `Retry-After` 헤더(보통 1~2초) 대기 후 1회 재시도가 성공률 높음. `Math.min(retryAfter, 5)` cap으로 과도한 대기 방지 |
 | 2026-02-18 | Spotify 개발모드 403/400 | `artists/{id}/top-tracks` 403 Forbidden → Search API 폴백, `albums?limit=20` 400 Invalid limit → limit 파라미터 제거 |
+| 2026-02-18 | Spotify Search year 필터 | `year:2020-2029` 형식으로 연대별 검색 가능, genre 쿼리와 결합하여 `genre:pop year:2020-2029` 사용 |
+| 2026-02-18 | 직접 선택 7카테고리 구조 | 분위기(10)+기분(10)+상황(10)+장르(12)+국가(6)+연대(7)+템포(4) = 59개 선택지, 장르/국가는 seed_genres 우선 삽입, 연대는 year_range 검색 필터, 템포는 target_tempo BPM |
 | 2026-02-18 | CSS animation 충돌 | 같은 요소에 두 클래스가 각각 `animation` 설정 시 마지막이 덮어씀 → 별도 요소(span 중첩)로 분리 |
 | 2026-02-18 | MarqueeText overflow 감지 | `truncate` CSS가 scrollWidth 측정 방해 → hidden absolute span + getBoundingClientRect로 정확한 너비 측정 |
 | 2026-02-18 | MarqueeText hover+ResizeObserver 충돌 | hover 시 레이아웃 변경(시간/닫기 교체) → ResizeObserver 재계산 → overflow false 전환 → marquee 제거. 해결: overflow는 true→false 전환 금지 |

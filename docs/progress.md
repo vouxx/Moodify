@@ -476,14 +476,43 @@
 - 서버에서 429 시 Spotify `Retry-After` 헤더만큼 대기 후 1회 재시도 추가
 - 근본 원인: 이전 페이지에서 Spotify rate limit 이미 소진 → 추가 최적화 필요
 
+## Phase 17: 직접 선택 모드 카테고리 확장 ✅
+
+### 2026-02-18 - Mood/Feeling 확장 + Situation/Genre/Region/Decade/Tempo 추가
+
+**생성 파일**:
+- `src/components/recommend/SituationSelector.tsx` — 상황 셀렉터 (10개)
+- `src/components/recommend/GenreSelector.tsx` — 장르 셀렉터 (12개)
+- `src/components/recommend/RegionSelector.tsx` — 국가/지역 셀렉터 (6개)
+- `src/components/recommend/DecadeSelector.tsx` — 연대 셀렉터 (7개, year:YYYY-YYYY)
+- `src/components/recommend/TempoSelector.tsx` — 템포 셀렉터 (4개, BPM 매핑)
+
+**수정 파일**:
+- `src/lib/recommend.ts` — Genre/Region/Decade/Tempo 타입 + 프로필 맵 + buildRecommendationParams 확장 (genre→seed_genres 우선, region→장르태그, decade→year_range, tempo→target_tempo)
+- `src/lib/spotify.ts` — year_range를 검색 쿼리에 `year:YYYY-YYYY` 필터로 반영
+- `src/lib/autoMood.ts` — MOOD_LABELS/FEELING_LABELS에 확장된 10개 값 추가
+- `src/app/page.tsx` — 새 셀렉터 4개 임포트 + 상태 4개 추가 (genre, region, decade, tempo) + fetchRecommendations params 전달 + goHome/switchToManual/hasSelection/초기화 버튼 반영
+- `src/app/api/recommendations/route.ts` — genre/region/decade/tempo 파라미터 파싱 + 캐시키 포함 + buildRecommendationParams 전달
+- `src/app/api/moody-analyze/route.ts` — Gemini 프롬프트에 확장된 mood(10개)/feeling(10개) + situation 필드 추가, 유효성 검증 배열 확장
+- `src/lib/moodyQuiz.ts` — 퀴즈 답변→무드 매핑 확장 (dreamy/dark/groovy/nostalgic, lonely/sleepy/adventurous)
+- `src/components/recommend/MoodSelector.tsx` — 5→10 무드 (dreamy/dark/groovy/epic/nostalgic + emoji/color)
+- `src/components/recommend/FeelingSelector.tsx` — 5→10 기분 (lonely/confident/sleepy/angry/adventurous + emoji/color)
+
+**주요 변경**:
+- 직접 선택 모드: 2카테고리(분위기+기분) → 7카테고리(+상황+장르+국가+연대+템포)
+- 총 선택지: 10개 → 59개
+- 장르/국가 선택 시 seed_genres 앞에 삽입 (mood/feeling 장르보다 우선)
+- 연대 선택 시 Spotify 검색에 `year:2020-2029` 형식 필터 추가
+- 템포 선택 시 target_tempo BPM 값 설정
+
 ---
 
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 16 진행 중 (플레이리스트 상세페이지 429 안정화) |
+| 1 | 현재 어느 단계인가? | Phase 17 완료 (직접 선택 모드 카테고리 확장) |
 | 2 | 다음에 할 일은? | 앱 전체 API 호출량 근본 원인 조사 + 추가 최적화 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일 (retry 플래그 vs HTTP 에러), 서버 Retry-After 존중 패턴 |
-| 5 | 완료한 작업은? | Phase 1~15 완료, Phase 16 진행 중 (API 패턴 통일 + 서버 Retry-After 완료, 근본 원인 조사 남음) |
+| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위 (직접선택→프로필) |
+| 5 | 완료한 작업은? | Phase 1~17 완료 (Phase 16 근본 원인 조사 미완) |

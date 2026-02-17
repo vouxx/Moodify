@@ -57,6 +57,7 @@ export interface RecommendationParams {
   target_danceability?: number;
   target_tempo?: number;
   limit?: number;
+  year_range?: string; // e.g. "2020-2029"
 }
 
 /**
@@ -101,13 +102,16 @@ export async function getRecommendations(
     }
   }
 
+  // year filter (Spotify search supports year:YYYY-YYYY)
+  const yearFilter = params.year_range ? ` year:${params.year_range}` : "";
+
   // 1차: 장르 OR 결합 검색 (1번의 API 호출)
-  const genreQuery = genres.map((g) => `genre:${g}`).join(" OR ");
+  const genreQuery = genres.map((g) => `genre:${g}`).join(" OR ") + yearFilter;
   await search(genreQuery);
 
   // 2차: 부족하면 키워드 OR 결합 검색 (1번의 API 호출)
   if (trackMap.size < 5) {
-    const keywordQuery = genres.join(" OR ");
+    const keywordQuery = genres.join(" OR ") + yearFilter;
     await search(keywordQuery);
   }
 

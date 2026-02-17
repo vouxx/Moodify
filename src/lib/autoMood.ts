@@ -94,6 +94,11 @@ const MOOD_LABELS: Record<Mood, string> = {
   happy: "밝은",
   sad: "슬픈",
   romantic: "로맨틱",
+  dreamy: "몽환적",
+  dark: "다크",
+  groovy: "그루비",
+  epic: "웅장한",
+  nostalgic: "레트로",
 };
 
 const FEELING_LABELS: Record<Feeling, string> = {
@@ -102,6 +107,11 @@ const FEELING_LABELS: Record<Feeling, string> = {
   focused: "집중하는",
   relaxed: "릴랙스",
   workout: "운동하는",
+  lonely: "외로운",
+  confident: "자신감 넘치는",
+  sleepy: "졸린",
+  angry: "화난",
+  adventurous: "설레는",
 };
 
 export function detectAutoMood(ctx: AutoMoodContext): AutoMoodResult {

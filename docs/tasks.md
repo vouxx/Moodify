@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 16 진행 중 🔄
+## Current Phase: Phase 17 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -246,7 +246,7 @@
   - [x] albums/[id] 큐 제거 (직접 fetch)
   - [x] 캐시 추가: audio-features(10분), auto-recommend(3분), tracks/like(1분), search(30초), recommendations(3분)
 
-### Phase 16: 플레이리스트 상세페이지 429 안정화 🔄
+### Phase 16: 플레이리스트 상세페이지 429 안정화 ✅
 - [x] API 라우트 패턴 통일 — 앨범 상세페이지와 동일 구조로 변경
   - [x] `/api/playlists/[id]` 에러 처리: `200 + retry:true` → HTTP 에러 상태 코드 직접 반환
   - [x] 서버 캐시 TTL 3분 → 5분 통일
@@ -256,3 +256,15 @@
   - [x] 실패 시 간결한 텍스트 메시지
 - [x] 서버 Retry-After 존중 — 429 시 Spotify `Retry-After` 헤더(최대 5초 cap)만큼 대기 후 1회 재시도
 - [ ] 근본 원인 조사 — 앱 전체 API 호출량이 rate limit 초과, 추가 최적화 필요
+
+### Phase 17: 직접 선택 모드 카테고리 확장 ✅
+- [x] Mood 5→10 확장 (dreamy, dark, groovy, epic, nostalgic 추가)
+- [x] Feeling 5→10 확장 (lonely, confident, sleepy, angry, adventurous 추가)
+- [x] Situation 카테고리 추가 (10개: 공부, 드라이브, 요리, 데이트, 파티, 아침, 심야, 카페, 여행, 게임)
+- [x] Genre 카테고리 추가 (12개: 팝, 록, 힙합, R&B, 재즈, 클래식, 일렉트로닉, 인디, 메탈, 포크, 어쿠스틱, K-Pop)
+- [x] Region 카테고리 추가 (6개: 한국, 미국/영국, 일본, 중남미, 프랑스, 아프리카)
+- [x] Decade 카테고리 추가 (7개: 2020년대~그 이전, Spotify year:YYYY-YYYY 검색 필터)
+- [x] Tempo 카테고리 추가 (4개: 느린 75BPM, 보통 105, 빠른 135, 아주빠른 170)
+- [x] Gemini 프롬프트 + 유효성 검증 확장 (moody-analyze)
+- [x] 퀴즈 매핑 업데이트 (moodyQuiz.ts)
+- [x] autoMood 라벨 맵 확장

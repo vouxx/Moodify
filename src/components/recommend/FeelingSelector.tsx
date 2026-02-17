@@ -8,6 +8,11 @@ const FEELINGS: { id: Feeling; label: string; emoji: string; color: string }[] =
   { id: "focused", label: "집중", emoji: "🎯", color: "from-blue-500 to-indigo-600" },
   { id: "relaxed", label: "릴랙스", emoji: "😌", color: "from-emerald-500 to-teal-600" },
   { id: "workout", label: "운동", emoji: "💪", color: "from-rose-500 to-red-600" },
+  { id: "lonely", label: "외로운", emoji: "🌃", color: "from-indigo-400 to-slate-600" },
+  { id: "confident", label: "자신감", emoji: "😎", color: "from-yellow-500 to-amber-600" },
+  { id: "sleepy", label: "졸린", emoji: "😴", color: "from-blue-300 to-indigo-400" },
+  { id: "angry", label: "화난", emoji: "🔥", color: "from-red-500 to-orange-600" },
+  { id: "adventurous", label: "설렘", emoji: "✨", color: "from-cyan-400 to-blue-500" },
 ];
 
 interface Props {
