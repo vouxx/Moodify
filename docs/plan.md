@@ -1,0 +1,75 @@
+# 구현 계획
+
+## Phase 1: 프로젝트 기반 정리 ✅
+- 기존 코드 정리 (메타데이터, 타이틀 변경)
+- Spotify OAuth 토큰 플로우 정비 (access_token 확보)
+- 환경변수 정리 (OpenWeatherMap API 키 추가)
+
+## Phase 2: API 레이어 ✅
+- Spotify API 유틸 구축 (장르 목록, 추천, 트랙 검색)
+- OpenWeatherMap API 연동 (현재 위치 날씨 조회)
+- 조건-장르 매핑 로직 (mood/weather/feeling → genre + audio features)
+
+## Phase 3: 추천 UI ✅
+- 메인 페이지 - 조건 선택 UI (분위기/날씨/기분 카드)
+- 추천 결과 트랙 리스트 UI
+- 오른쪽 사이드바 - 날씨 위젯 + 추천 히스토리
+
+## Phase 4: 플레이어 연동 ✅
+- 추천 트랙 → 플레이어 재생 연결
+- 트랙 리스트 ↔ 플레이어 상태 동기화
+
+## Phase 5: 마무리 ✅
+- 반응형 대응
+- 에러 핸들링 / 로딩 상태
+- 전체 패키지 최신화 (Next.js 16 + React 19 + Tailwind 4)
+
+## Phase 6: 10대 기능 확장 ✅
+
+### 6-1. MongoDB 기반 (F10)
+- MongoClient 싱글턴 (HMR 대응 global 패턴)
+- 유저 설정 API (GET/PUT `/api/user/preferences`)
+
+### 6-2. 검색 (F1)
+- Spotify Search API 프록시 (`/api/search`)
+- Header 검색바 (디바운스 + 드롭다운 + Ctrl+K)
+- 검색 결과 페이지 (`/search`) — 카테고리 탭
+
+### 6-3. 공유 (F5)
+- Web Share API + 클립보드 폴백
+- 토스트 알림 시스템 (ToastProvider Context)
+
+### 6-4. 최근 재생 기반 추천 (F2)
+- 최근 재생 아티스트 장르 분석 → 유사 트랙 추천 API
+- 수평 스크롤 카드 컴포넌트
+
+### 6-5. 통계 대시보드 (F6)
+- 탑 트랙/아티스트 API + 장르 분포
+- `/stats` 페이지 — 기간 선택 (4주/6개월/전체)
+
+### 6-6. 다크/라이트 테마 (F3)
+- CSS 변수 오버라이드 (`html.light`)
+- ThemeProvider Context + localStorage 영속화
+
+### 6-7. 플레이리스트 CRUD (F4)
+- 생성/편집/트랙 추가·제거 API
+- 모달 UI + "플레이리스트로 저장" 버튼
+- OAuth scope에 playlist-modify 추가
+
+### 6-8. AI 자동 무드 감지 (F8)
+- 시간대 + 날씨 규칙 기반 자동 무드 선택
+- 홈 페이지 자동/수동 모드 탭
+
+### 6-9. 크로스페이드 (F7)
+- requestAnimationFrame 볼륨 램프 훅
+- 크로스페이드 시간 설정 슬라이더 (0~12초)
+
+### 6-10. 같이 듣기 (F9)
+- MongoDB 기반 리스닝 룸 (방 생성/참여/동기화)
+- 5초 간격 폴링 동기화
+- `/listen-together` + `/listen-together/[code]` 페이지
+
+## Phase 7: 홈 페이지 재구성 ✅
+- 홈 페이지를 AI 무드 추천 중심으로 재구성
+- 최근 재생/장르 추천을 `/for-you` 페이지로 분리
+- NavigationMenu에 "나를 위한 추천" 링크 추가

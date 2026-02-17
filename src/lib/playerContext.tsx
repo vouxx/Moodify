@@ -1,0 +1,517 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  useCallback,
+  useEffect,
+  type ReactNode,
+} from "react";
+import { useSession } from "next-auth/react";
+import type { SpotifyTrack } from "./spotify";
+
+declare global {
+  interface Window {
+    Spotify: typeof Spotify;
+    onSpotifyWebPlaybackSDKReady: () => void;
+  }
+}
+
+export interface AudioFeatures {
+  tempo: number;
+  energy: number;
+}
+
+interface PlayerState {
+  queue: SpotifyTrack[];
+  currentIndex: number;
+  currentTrack: SpotifyTrack | null;
+  isPlaying: boolean;
+  progress: number;
+  duration: number;
+  volume: number;
+  shuffle: boolean;
+  repeat: "off" | "all" | "one";
+  sdkReady: boolean;
+  sidebarOpen: boolean;
+  leftSidebarCollapsed: boolean;
+  leftSidebarWidth: number;
+  isFullscreen: boolean;
+  isPip: boolean;
+  rightPanelTab: "queue" | "lyrics";
+  audioFeatures: AudioFeatures | null;
+  isVisualizerOpen: boolean;
+  crossfadeDuration: number;
+}
+
+interface PlayerActions {
+  playTrack: (track: SpotifyTrack, queue?: SpotifyTrack[]) => void;
+  loadQueue: (tracks: SpotifyTrack[]) => void;
+  togglePlay: () => void;
+  next: () => void;
+  prev: () => void;
+  seek: (time: number) => void;
+  setVolume: (vol: number) => void;
+  toggleMute: () => void;
+  toggleShuffle: () => void;
+  toggleRepeat: () => void;
+  toggleSidebar: () => void;
+  toggleLeftSidebar: () => void;
+  setLeftSidebarWidth: (width: number) => void;
+  toggleFullscreen: () => void;
+  togglePip: () => void;
+  reorderQueue: (oldIndex: number, newIndex: number) => void;
+  removeFromQueue: (index: number) => void;
+  setRightPanelTab: (tab: "queue" | "lyrics") => void;
+  toggleVisualizer: () => void;
+  setCrossfadeDuration: (duration: number) => void;
+}
+
+type PlayerContextValue = PlayerState & PlayerActions;
+
+const PlayerContext = createContext<PlayerContextValue | null>(null);
+
+export function usePlayer() {
+  const ctx = useContext(PlayerContext);
+  if (!ctx) throw new Error("usePlayer must be used within PlayerProvider");
+  return ctx;
+}
+
+export function PlayerProvider({ children }: { children: ReactNode }) {
+  const { data: session } = useSession();
+  const playerRef = useRef<Spotify.Player | null>(null);
+  const deviceIdRef = useRef<string | null>(null);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [queue, setQueue] = useState<SpotifyTrack[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(-1);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolumeState] = useState(100);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState<"off" | "all" | "one">("off");
+  const [sdkReady, setSdkReady] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
+  const [leftSidebarWidth, setLeftSidebarWidthState] = useState(240);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPip, setIsPip] = useState(false);
+  const [rightPanelTab, setRightPanelTabState] = useState<"queue" | "lyrics">("queue");
+  const [audioFeatures, setAudioFeatures] = useState<AudioFeatures | null>(null);
+  const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
+  const [crossfadeDuration, setCrossfadeDurationState] = useState(0);
+  const previousVolumeRef = useRef(100);
+
+  const currentTrack = currentIndex >= 0 ? queue[currentIndex] ?? null : null;
+  const accessToken = session?.accessToken;
+  const accessTokenRef = useRef(accessToken);
+
+  // 토큰이 갱신되면 ref도 업데이트 (SDK 콜백에서 항상 최신 토큰 사용)
+  useEffect(() => {
+    accessTokenRef.current = accessToken;
+  }, [accessToken]);
+
+  // SDK 스크립트 로드 + Player 초기화
+  useEffect(() => {
+    console.log("[SDK] Init effect - accessToken:", accessToken ? "있음" : "없음");
+    if (!accessToken) return;
+
+    const initPlayer = () => {
+      console.log("[SDK] initPlayer called, window.Spotify:", !!window.Spotify);
+      const player = new window.Spotify.Player({
+        name: "Moodify Web Player",
+        getOAuthToken: (cb) => cb(accessTokenRef.current ?? ""),
+        volume: 1.0,
+      });
+
+      player.addListener("ready", ({ device_id }) => {
+        console.log("[SDK] Ready with device_id:", device_id);
+        deviceIdRef.current = device_id;
+        setSdkReady(true);
+      });
+
+      player.addListener("not_ready", ({ device_id }) => {
+        console.log("[SDK] Not ready, device_id:", device_id);
+        setSdkReady(false);
+      });
+
+      player.addListener("initialization_error", ({ message }) => {
+        console.error("[SDK] Init error:", message);
+      });
+
+      player.addListener("authentication_error", ({ message }) => {
+        console.error("[SDK] Auth error:", message);
+      });
+
+      player.addListener("account_error", ({ message }) => {
+        console.error("[SDK] Account error (Premium required):", message);
+      });
+
+      player.addListener("player_state_changed", (state) => {
+        if (!state) return;
+        setIsPlaying(!state.paused);
+        setProgress(state.position / 1000);
+        setDuration(state.duration / 1000);
+      });
+
+      player.connect().then((success) => {
+        if (success) {
+          console.log("[SDK] Connected successfully");
+        } else {
+          console.error("[SDK] Failed to connect");
+        }
+      });
+      playerRef.current = player;
+    };
+
+    if (window.Spotify) {
+      initPlayer();
+    } else {
+      window.onSpotifyWebPlaybackSDKReady = initPlayer;
+      if (!document.querySelector('script[src="https://sdk.scdn.co/spotify-player.js"]')) {
+        const script = document.createElement("script");
+        script.src = "https://sdk.scdn.co/spotify-player.js";
+        script.async = true;
+        document.body.appendChild(script);
+      }
+    }
+
+    return () => {
+      playerRef.current?.disconnect();
+      playerRef.current = null;
+      deviceIdRef.current = null;
+      setSdkReady(false);
+    };
+  }, [accessToken]);
+
+  // Progress 업데이트 인터벌
+  useEffect(() => {
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+      progressIntervalRef.current = null;
+    }
+
+    if (isPlaying) {
+      progressIntervalRef.current = setInterval(() => {
+        playerRef.current?.getCurrentState().then((state) => {
+          if (state) {
+            setProgress(state.position / 1000);
+          }
+        });
+      }, 200);
+    }
+
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+    };
+  }, [isPlaying]);
+
+  // 트랙 종료 감지 (중복 호출 방지용 ref)
+  const endHandledRef = useRef(false);
+
+  useEffect(() => {
+    // 새 트랙 시작하면 종료 처리 플래그 리셋
+    endHandledRef.current = false;
+  }, [currentIndex]);
+
+  useEffect(() => {
+    if (!isPlaying || duration === 0) return;
+    if (progress >= duration - 0.5 && !endHandledRef.current) {
+      endHandledRef.current = true;
+      handleEnded();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress, duration, isPlaying]);
+
+  const handleEnded = useCallback(() => {
+    if (repeat === "one") {
+      // 한 곡 반복: 처음부터 다시 재생
+      if (playerRef.current && accessTokenRef.current && deviceIdRef.current) {
+        const track = queue[currentIndex];
+        if (track) {
+          fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceIdRef.current}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${accessTokenRef.current}`,
+            },
+            body: JSON.stringify({ uris: [track.uri] }),
+          });
+        }
+      }
+      setProgress(0);
+      return;
+    }
+
+    setCurrentIndex((prev) => {
+      let nextIdx: number;
+      if (shuffle) {
+        // 셔플: 현재 곡을 제외하고 랜덤 선택
+        if (queue.length <= 1) return prev;
+        do {
+          nextIdx = Math.floor(Math.random() * queue.length);
+        } while (nextIdx === prev);
+      } else {
+        nextIdx = prev + 1;
+      }
+
+      if (nextIdx >= queue.length) {
+        if (repeat === "all") return 0;
+        setIsPlaying(false);
+        return prev;
+      }
+      return nextIdx;
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repeat, shuffle, queue, currentIndex]);
+
+  // currentIndex 변경 또는 SDK 준비 시 Spotify API로 재생
+  useEffect(() => {
+    if (currentIndex < 0 || !accessToken || !sdkReady || !deviceIdRef.current) return;
+
+    const track = queue[currentIndex];
+    if (!track) return;
+
+    fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceIdRef.current}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ uris: [track.uri] }),
+    }).then((res) => {
+      if (res.ok) {
+        setIsPlaying(true);
+      } else {
+        console.error("[SDK] Play failed:", res.status, res.statusText);
+      }
+    }).catch((err) => console.error("[SDK] Play error:", err));
+  }, [currentIndex, queue, accessToken, sdkReady]);
+
+  const loadQueue = useCallback((tracks: SpotifyTrack[]) => {
+    setQueue(tracks);
+  }, []);
+
+  const playTrack = useCallback(
+    (track: SpotifyTrack, newQueue?: SpotifyTrack[]) => {
+      if (newQueue) {
+        setQueue(newQueue);
+        const idx = newQueue.findIndex((t) => t.id === track.id);
+        setCurrentIndex(idx >= 0 ? idx : 0);
+      } else {
+        const idx = queue.findIndex((t) => t.id === track.id);
+        if (idx >= 0) {
+          setCurrentIndex(idx);
+        } else {
+          setQueue((prev) => [...prev, track]);
+          setCurrentIndex(queue.length);
+        }
+      }
+    },
+    [queue]
+  );
+
+  const togglePlay = useCallback(() => {
+    playerRef.current?.togglePlay();
+  }, []);
+
+  const next = useCallback(() => {
+    if (queue.length === 0) return;
+
+    setCurrentIndex((prev) => {
+      let nextIdx: number;
+      if (shuffle) {
+        if (queue.length <= 1) return prev;
+        do {
+          nextIdx = Math.floor(Math.random() * queue.length);
+        } while (nextIdx === prev);
+      } else {
+        nextIdx = prev + 1;
+      }
+
+      if (nextIdx >= queue.length) {
+        if (repeat === "all") return 0;
+        return prev;
+      }
+      return nextIdx;
+    });
+  }, [queue.length, shuffle, repeat]);
+
+  const seek = useCallback((time: number) => {
+    playerRef.current?.seek(time * 1000);
+    setProgress(time);
+  }, []);
+
+  const prev = useCallback(() => {
+    // 3초 이상 재생했으면 처음으로
+    if (progress > 3) {
+      seek(0);
+      return;
+    }
+
+    setCurrentIndex((prevIdx) => (prevIdx > 0 ? prevIdx - 1 : prevIdx));
+  }, [progress, seek]);
+
+  const volumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const setVolume = useCallback((vol: number) => {
+    setVolumeState(vol);
+    // SDK 볼륨 조절은 디바운스 (드래그 중 과도한 호출 방지)
+    if (volumeTimerRef.current) clearTimeout(volumeTimerRef.current);
+    volumeTimerRef.current = setTimeout(() => {
+      playerRef.current?.setVolume(vol / 100);
+    }, 50);
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    if (volume > 0) {
+      previousVolumeRef.current = volume;
+      setVolume(0);
+    } else {
+      setVolume(previousVolumeRef.current || 100);
+    }
+  }, [volume, setVolume]);
+
+  const reorderQueue = useCallback((oldIndex: number, newIndex: number) => {
+    setQueue((prev) => {
+      const updated = [...prev];
+      const [removed] = updated.splice(oldIndex, 1);
+      updated.splice(newIndex, 0, removed);
+      return updated;
+    });
+    setCurrentIndex((prevIdx) => {
+      if (prevIdx === oldIndex) return newIndex;
+      if (oldIndex < prevIdx && newIndex >= prevIdx) return prevIdx - 1;
+      if (oldIndex > prevIdx && newIndex <= prevIdx) return prevIdx + 1;
+      return prevIdx;
+    });
+  }, []);
+
+  const removeFromQueue = useCallback((index: number) => {
+    setQueue((prev) => prev.filter((_, i) => i !== index));
+    setCurrentIndex((prevIdx) => {
+      if (index < prevIdx) return prevIdx - 1;
+      if (index === prevIdx) return prevIdx;
+      return prevIdx;
+    });
+  }, []);
+
+  const setRightPanelTab = useCallback((tab: "queue" | "lyrics") => {
+    setRightPanelTabState(tab);
+  }, []);
+
+  const toggleVisualizer = useCallback(() => setIsVisualizerOpen((s) => !s), []);
+  const setCrossfadeDuration = useCallback((d: number) => setCrossfadeDurationState(d), []);
+
+  const toggleShuffle = useCallback(() => setShuffle((s) => !s), []);
+
+  const toggleSidebar = useCallback(() => setSidebarOpen((s) => !s), []);
+  const toggleLeftSidebar = useCallback(() => setLeftSidebarCollapsed((s) => !s), []);
+  const setLeftSidebarWidth = useCallback((width: number) => setLeftSidebarWidthState(width), []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  }, []);
+
+  // ESC로 전체화면 종료 시 state 동기화
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
+  const togglePip = useCallback(() => setIsPip((s) => !s), []);
+
+  // 트랙 변경 시 audio features fetch
+  useEffect(() => {
+    if (!currentTrack?.id) {
+      setAudioFeatures(null);
+      return;
+    }
+    const controller = new AbortController();
+    fetch(`/api/audio-features/${currentTrack.id}`, { signal: controller.signal })
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (data?.tempo != null) setAudioFeatures({ tempo: data.tempo, energy: data.energy });
+        else setAudioFeatures(null);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [currentTrack?.id]);
+
+  // 큐에 트랙이 추가되면 사이드바 자동 열기
+  useEffect(() => {
+    if (queue.length > 0) setSidebarOpen(true);
+  }, [queue.length]);
+
+  const toggleRepeat = useCallback(
+    () =>
+      setRepeat((r) => {
+        if (r === "off") return "all";
+        if (r === "all") return "one";
+        return "off";
+      }),
+    []
+  );
+
+  return (
+    <PlayerContext.Provider
+      value={{
+        queue,
+        currentIndex,
+        currentTrack,
+        isPlaying,
+        progress,
+        duration,
+        volume,
+        shuffle,
+        repeat,
+        sdkReady,
+        sidebarOpen,
+        leftSidebarCollapsed,
+        leftSidebarWidth,
+        isFullscreen,
+        isPip,
+        rightPanelTab,
+        audioFeatures,
+        isVisualizerOpen,
+        crossfadeDuration,
+        playTrack,
+        loadQueue,
+        togglePlay,
+        next,
+        prev,
+        seek,
+        setVolume,
+        toggleMute,
+        toggleShuffle,
+        toggleRepeat,
+        toggleSidebar,
+        toggleLeftSidebar,
+        setLeftSidebarWidth,
+        toggleFullscreen,
+        togglePip,
+        reorderQueue,
+        removeFromQueue,
+        setRightPanelTab,
+        toggleVisualizer,
+        setCrossfadeDuration,
+      }}
+    >
+      {children}
+    </PlayerContext.Provider>
+  );
+}

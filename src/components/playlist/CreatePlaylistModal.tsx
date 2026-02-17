@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+import { IoClose } from "react-icons/io5";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (playlist: { id: string; name: string }) => void;
+}
+
+export default function CreatePlaylistModal({ open, onClose, onCreated }: Props) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  if (!open) return null;
+
+  const handleCreate = async () => {
+    if (!name.trim() || loading) return;
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/playlists/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), description: description.trim() }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        onCreated(data);
+        setName("");
+        setDescription("");
+        onClose();
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div
+        className="bg-[#282828] rounded-lg p-6 w-[90%] max-w-[400px] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold">새 플레이리스트</h2>
+          <button onClick={onClose} className="text-lightgray hover:text-white">
+            <IoClose size={20} />
+          </button>
+        </div>
+
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+          placeholder="플레이리스트 이름"
+          autoFocus
+          className="w-full px-3 py-2 bg-[#3a3a3a] rounded-md text-sm text-white placeholder:text-lightgray outline-none mb-3"
+        />
+
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="설명 (선택)"
+          rows={3}
+          className="w-full px-3 py-2 bg-[#3a3a3a] rounded-md text-sm text-white placeholder:text-lightgray outline-none resize-none mb-4"
+        />
+
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-sm text-lightgray hover:text-white transition-colors"
+          >
+            취소
+          </button>
+          <button
+            onClick={handleCreate}
+            disabled={!name.trim() || loading}
+            className={`px-5 py-2 rounded-full text-sm font-semibold transition-all ${
+              name.trim() && !loading
+                ? "bg-green text-black hover:scale-105"
+                : "bg-[#3a3a3a] text-lightgray cursor-not-allowed"
+            }`}
+          >
+            {loading ? "생성 중..." : "만들기"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

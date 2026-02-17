@@ -1,0 +1,184 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { usePlayer } from "@/lib/playerContext";
+import { formatDuration } from "@/lib/spotify";
+import Image from "next/image";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { RxDragHandleDots2 } from "react-icons/rx";
+import { IoClose } from "react-icons/io5";
+import type { SpotifyTrack } from "@/lib/spotify";
+
+interface SortableItemProps {
+  track: SpotifyTrack;
+  index: number;
+  isCurrent: boolean;
+  isPast: boolean;
+  isPlaying: boolean;
+  sortId: string;
+  onPlay: () => void;
+  onRemove: () => void;
+}
+
+function SortableQueueItem({ track, index, isCurrent, isPast, isPlaying, sortId, onPlay, onRemove }: SortableItemProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sortId });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : undefined,
+  };
+
+  const albumImg = track.album.images[track.album.images.length - 1]?.url ?? track.album.images[0]?.url;
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`
+        flex items-center gap-1.5 px-1 py-1.5 rounded-md group/item
+        transition-colors duration-150
+        ${isCurrent ? "bg-white/10 border-l-2 border-green" : "border-l-2 border-transparent hover:bg-white/5"}
+        ${isPast ? "opacity-40" : ""}
+      `}
+    >
+      {/* 드래그 핸들 */}
+      <button
+        {...attributes}
+        {...listeners}
+        className="text-lightgray/30 hover:text-lightgray cursor-grab active:cursor-grabbing shrink-0 touch-none"
+      >
+        <RxDragHandleDots2 size={14} />
+      </button>
+
+      {/* 번호 / 재생 아이콘 */}
+      <div className="w-4 text-center shrink-0" onClick={onPlay}>
+        {isCurrent && isPlaying ? (
+          <div className="flex items-end justify-center gap-[2px] h-3">
+            <span className="w-[2px] h-full bg-green animate-pulse rounded-full" />
+            <span className="w-[2px] h-2/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
+            <span className="w-[2px] h-1/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
+          </div>
+        ) : isCurrent ? (
+          <span className="text-green text-[11px] font-bold">{index + 1}</span>
+        ) : (
+          <span className="text-[11px] text-lightgray/70">{index + 1}</span>
+        )}
+      </div>
+
+      {/* 앨범 커버 */}
+      <div className="w-9 h-9 rounded overflow-hidden shrink-0 bg-[#282828] cursor-pointer" onClick={onPlay}>
+        {albumImg ? (
+          <Image src={albumImg} alt={track.album.name} width={36} height={36} className="w-9 h-9 object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <span className="text-lightgray/50 text-[10px]">♪</span>
+          </div>
+        )}
+      </div>
+
+      {/* 트랙 정보 */}
+      <div className="min-w-0 flex-1 cursor-pointer" onClick={onPlay}>
+        <p className={`text-[12px] leading-4 truncate ${isCurrent ? "text-green font-semibold" : "text-white"}`}>
+          {track.name}
+        </p>
+        <p className="text-[10px] leading-3 text-lightgray/70 truncate mt-0.5">
+          {track.artists.map((a) => a.name).join(", ")}
+        </p>
+      </div>
+
+      {/* 시간 / 삭제 */}
+      <span className="text-[10px] text-lightgray/50 shrink-0 tabular-nums group-hover/item:hidden">
+        {formatDuration(track.duration_ms)}
+      </span>
+      <button
+        onClick={(e) => { e.stopPropagation(); onRemove(); }}
+        className="hidden group-hover/item:block text-lightgray/50 hover:text-white shrink-0 transition-colors"
+      >
+        <IoClose size={14} />
+      </button>
+    </div>
+  );
+}
+
+export default function NowPlayingQueue() {
+  const { queue, currentIndex, isPlaying, playTrack, reorderQueue, removeFromQueue } = usePlayer();
+  const currentRef = useRef<HTMLDivElement>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+  );
+
+  useEffect(() => {
+    if (currentRef.current) {
+      currentRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [currentIndex]);
+
+  if (queue.length === 0) return null;
+
+  const sortIds = queue.map((t, i) => `${t.id}-${i}`);
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = sortIds.indexOf(active.id as string);
+    const newIndex = sortIds.indexOf(over.id as string);
+    if (oldIndex !== -1 && newIndex !== -1) {
+      reorderQueue(oldIndex, newIndex);
+    }
+  };
+
+  return (
+    <div className="flex flex-col min-h-0 flex-1">
+      <div className="px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-bold text-white">재생 목록</h3>
+          <p className="text-[11px] text-lightgray mt-0.5">
+            {queue.length}곡
+            {currentIndex >= 0 && ` · ${currentIndex + 1}번째 재생 중`}
+          </p>
+        </div>
+      </div>
+
+      <div className="overflow-y-auto flex-1 px-2 pb-2 scrollbar-thin">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={sortIds} strategy={verticalListSortingStrategy}>
+            {queue.map((track, idx) => {
+              const isCurrent = idx === currentIndex;
+              const isPast = currentIndex >= 0 && idx < currentIndex;
+
+              return (
+                <div key={sortIds[idx]} ref={isCurrent ? currentRef : undefined}>
+                  <SortableQueueItem
+                    track={track}
+                    index={idx}
+                    isCurrent={isCurrent}
+                    isPast={isPast}
+                    isPlaying={isPlaying}
+                    sortId={sortIds[idx]}
+                    onPlay={() => playTrack(track, queue)}
+                    onRemove={() => removeFromQueue(idx)}
+                  />
+                </div>
+              );
+            })}
+          </SortableContext>
+        </DndContext>
+      </div>
+    </div>
+  );
+}

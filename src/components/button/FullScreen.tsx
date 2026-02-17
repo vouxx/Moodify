@@ -1,10 +1,19 @@
-import { BiFullscreen } from 'react-icons/bi';
+"use client";
+
+import { BiFullscreen, BiExitFullscreen } from "react-icons/bi";
+import { usePlayer } from "@/lib/playerContext";
 import Button from "@/components/button/common/Button";
 
 export default function FullScreenButton() {
+  const { isFullscreen, toggleFullscreen } = usePlayer();
+
   return (
-    <>
-      <Button title='전체화면'><BiFullscreen size='20' className={'svgIcon'}/></Button>
-    </>
+    <Button title={isFullscreen ? "전체화면 종료" : "전체화면"} onClick={toggleFullscreen}>
+      {isFullscreen ? (
+        <BiExitFullscreen size="20" className="mx-auto fill-current text-green" />
+      ) : (
+        <BiFullscreen size="20" className="mx-auto fill-current text-white opacity-70" />
+      )}
+    </Button>
   );
 }

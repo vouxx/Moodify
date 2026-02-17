@@ -1,40 +1,30 @@
-'use client'
+"use client";
+
 import Image from "next/image";
-import { useState } from "react";
-import { MdKeyboardArrowDown } from 'react-icons/md';
-import { StaticImageData } from 'next/image';
-import test1 from '@/static/img/test1.jpg'
-import test2 from '@/static/img/test2.jpg'
+import { usePlayer } from "@/lib/playerContext";
 
 export default function PlayingAlbumCover() {
-  const [isCoverToggle, setIsCoverToggle] = useState(false); // 초기 상태를 false로 설정하여 left_album_cover가 보이지 않도록 함
-  const [checkPosition, setCheckPosition] = useState('top'); // 초기 상태를 'top'으로 설정하여 left_album_cover가 보이지 않도록 함
+  const { currentTrack } = usePlayer();
 
-  const toggleCover = () => {
-    setIsCoverToggle(prevState => !prevState);
-    setCheckPosition(prevState => prevState === 'left' ? 'top' : 'left');
-  }
-
-  const renderAlbumCover = (isActive: boolean, imageSrc: StaticImageData, altText: string, coverClass: string) => (
-    <div className={`${coverClass} ${isActive ? (checkPosition === 'top' ? 'relative left-0 mr-4' : 'absolute left-0') : 'absolute left-[-450px]'} transition-all duration-300 ease-in-out group`}>
-      <a onClick={toggleCover} className={`absolute right-0 top-0 w-6 h-6 flex justify-center items-center ${checkPosition === 'top' ? 'mr-2' : 'mr-4'} mt-2 rounded-full bg-black bg-opacity-50 cursor-pointer opacity-0 group-hover:opacity-100 transition-all duration-300 ease-in-out`}>
-        <MdKeyboardArrowDown size='20'/>
-      </a>
-      <Image 
-        src={imageSrc}
-        alt={altText}
-        className="rounded-b-lg"
-      />
-    </div>
-  );
-
-  const top_cover_class = "top_album_cover w-full max-w-[20.9673vw] left-0 bottom-[100px] z-10 transition-all duration-300 ease-in-out px-2"
-  const left_cover_class = "left_album_cover w-14 h-14 rounded overflow-hidden left-0 bottom-0 z-10 transition-all duration-300 ease-in-out cursor-pointer"
+  const imageUrl =
+    currentTrack?.album.images[currentTrack.album.images.length - 1]?.url ??
+    currentTrack?.album.images[0]?.url;
 
   return (
-    <>
-      {renderAlbumCover(isCoverToggle, test2, "Top Album Cover", top_cover_class)}
-      {renderAlbumCover(!isCoverToggle, test1, "Left Album Cover", left_cover_class)}
-    </>
-  )
+    <div className="w-14 h-14 rounded overflow-hidden mr-4 flex-shrink-0">
+      {imageUrl ? (
+        <Image
+          src={imageUrl}
+          alt={currentTrack?.album.name ?? ""}
+          width={56}
+          height={56}
+          className="rounded object-cover"
+        />
+      ) : (
+        <div className="w-full h-full bg-[#282828] rounded flex items-center justify-center">
+          <span className="text-lightgray text-xs">♪</span>
+        </div>
+      )}
+    </div>
+  );
 }

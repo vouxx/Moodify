@@ -2,16 +2,22 @@ import { Inter } from "next/font/google";
 import type { Metadata } from 'next'
 import "./globals.css";
 import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import SessionProvider from '@/components/common/SessionProvider'
-import type { Session } from 'next-auth'
+import { PlayerProvider } from '@/lib/playerContext'
 import LeftSide from "@/layout/LeftSide";
 import Header from "@/layout/Header";
 import Player from "@/layout/Player";
-import RightSide from "@/layout/RightSide";
+import RightSidePanel from "@/layout/RightSidePanel";
+import FullscreenPlayer from "@/components/fullscreen/FullscreenPlayer";
+import KeyboardShortcuts from "@/components/common/KeyboardShortcuts";
+import DynamicBackground from "@/components/common/DynamicBackground";
+import { ToastProvider } from "@/components/common/Toast";
+import { ThemeProvider } from "@/lib/themeContext";
 
 export const metadata: Metadata = {
-  title: 'Spotify  |  zei Played it',
-  description: 'zei Spotify 2.0 Web player',
+  title: 'Moodify | Feel the Music',
+  description: '분위기, 날씨, 기분에 맞는 음악 추천 스트리밍',
 }
 
 const inter = Inter({ subsets: ["latin"] });
@@ -21,26 +27,37 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   return (
-    <html lang="fr">
+    <html lang="ko">
       <body className="text-white bg-black">
         <SessionProvider session={session}>
-          <div className='wrap flex flex-wrap w-screen h-screen overflow-hidden text-white'>
-            <div className='flex flex-row w-full p-2 pb-0 h-[calc(100vh-98px)]'>
-              <LeftSide />
-              <div className='section w-[57.2917%]  rounded-lg bg-background bg-gradient-to-b from-[rgba(0,0,0,.6)] to-[#151515]'>
-                <Header />
-                <div className="p-2">
-                  {children}
+          <PlayerProvider>
+          <ThemeProvider>
+          <ToastProvider>
+            <div className='flex flex-col w-screen h-screen overflow-hidden text-white'>
+              <div className='flex flex-row flex-1 p-2 pb-0 min-h-0'>
+                {/* LeftSide - 태블릿 이상 */}
+                <div className="hidden md:block">
+                  <LeftSide />
                 </div>
+                {/* Main */}
+                <DynamicBackground>
+                  <Header />
+                  <div className="px-4 md:px-8 py-2 md:py-4 overflow-y-auto h-[calc(100%-64px)] scrollbar-thin">
+                    {children}
+                  </div>
+                </DynamicBackground>
+                {/* RightSide - 데스크탑 이상, 토글 가능 */}
+                <RightSidePanel />
               </div>
-              <div className='right_side w-full max-w-[21.875%] box-border flex flex-col flex-wrap space-between content-between ml-2 rounded-lg bg-background'>
-                <RightSide />
-              </div>
+              <Player />
             </div>
-            <Player />
-          </div>
+            <KeyboardShortcuts />
+            <FullscreenPlayer />
+          </ToastProvider>
+          </ThemeProvider>
+          </PlayerProvider>
         </SessionProvider>
       </body>
     </html>

@@ -1,13 +1,15 @@
-'use client'
-import { AiFillStepForward } from 'react-icons/ai';
+"use client";
+
+import { AiFillStepForward } from "react-icons/ai";
 import Button from "@/components/button/common/Button";
+import { usePlayer } from "@/lib/playerContext";
 
 export default function FowardButton() {
-  const ForwardHandler = () => { }
+  const { next } = usePlayer();
 
   return (
-    <>
-      <Button title='이전곡' onClick={() => { ForwardHandler() }}><AiFillStepForward size='22' className={'svgIcon'}/></Button>
-    </>
+    <Button title="다음곡" onClick={next}>
+      <AiFillStepForward size="22" className="svgIcon" />
+    </Button>
   );
 }

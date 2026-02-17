@@ -1,0 +1,52 @@
+# Streaming Site Project
+
+Next.js 14 + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
+
+## Tech Stack
+
+- **Framework**: Next.js 14 (App Router)
+- **Styling**: Tailwind CSS
+- **Auth**: NextAuth v4
+- **DB**: MongoDB
+- **Language**: TypeScript
+
+## 문서화 우선 (docs/ 폴더)
+
+모든 작업은 `docs/` 폴더의 문서를 업데이트하면서 진행합니다.
+
+| 파일 | 용도 | 업데이트 시점 |
+| ---- | ---- | ------------ |
+| `docs/spec.md` | 기능 명세 | 요구사항 변경 시 |
+| `docs/plan.md` | 구현 계획 | 새 기능/변경 계획 시 |
+| `docs/tasks.md` | 작업 추적 (Phase별 체크리스트) | 작업 시작/완료 시 |
+| `docs/findings.md` | 기술 발견, 결정, 에러 기록 | 결정/발견/에러 발생 시 |
+| `docs/progress.md` | 진행 로그 (생성/수정 파일 목록) | 각 Phase 완료 시 |
+
+## 작업 순서
+
+1. **시작 전**: `docs/tasks.md`에서 현재 Phase 확인
+2. **작업 중**: 결정/에러/발견 사항을 `docs/findings.md`에 기록
+3. **완료 후**: `docs/tasks.md` 체크리스트 업데이트 + `docs/progress.md`에 작업 내역/파일 목록 기록
+4. **Phase 변경 시**: `docs/tasks.md`의 Current Phase 업데이트
+
+## 5-Question Reboot Check
+
+컨텍스트 초기화 시 `docs/progress.md` 하단의 표를 확인:
+
+1. 현재 어느 단계인가?
+2. 다음에 할 일은?
+3. 목표는?
+4. 지금까지 배운 것?
+5. 완료한 작업은?
+
+Phase 상태: ⏸️ 대기 → 🔄 진행 중 → ✅ 완료
+
+## 네이밍 규칙
+
+| 대상 | 규칙 | 예시 |
+|------|------|------|
+| 컴포넌트 파일 | PascalCase | `Sidebar.tsx` |
+| 타입 파일 | camelCase | `customer.ts` |
+| 커스텀 훅 | use + camelCase | `useCustomers.ts` |
+| 타입/인터페이스 | PascalCase | `Customer` |
+| 상수 | UPPER_SNAKE_CASE | `MAX_PAGE_SIZE` |

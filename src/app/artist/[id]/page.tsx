@@ -1,0 +1,123 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { usePlayer } from "@/lib/playerContext";
+import { formatDuration } from "@/lib/spotify";
+import type { SpotifyTrack } from "@/lib/spotify";
+import type { ArtistDetail, ArtistAlbum } from "@/types/artist";
+import ArtistHeader from "@/components/artist/ArtistHeader";
+import ArtistAlbumGrid from "@/components/artist/ArtistAlbumGrid";
+import Image from "next/image";
+import Link from "next/link";
+import { FaPlay } from "react-icons/fa";
+
+export default function ArtistPage() {
+  const { id } = useParams<{ id: string }>();
+  const { status } = useSession();
+  const { playTrack, loadQueue, currentTrack, isPlaying } = usePlayer();
+  const [artist, setArtist] = useState<ArtistDetail | null>(null);
+  const [topTracks, setTopTracks] = useState<SpotifyTrack[]>([]);
+  const [albums, setAlbums] = useState<ArtistAlbum[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (status !== "authenticated" || !id) return;
+
+    const controller = new AbortController();
+    fetch(`/api/artists/${id}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setArtist(data.artist);
+          setTopTracks(data.topTracks);
+          setAlbums(data.albums);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [status, id]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!artist) {
+    return <p className="text-lightgray text-center mt-20">아티스트를 불러올 수 없습니다</p>;
+  }
+
+  const handlePlayAll = () => {
+    if (topTracks.length > 0) {
+      loadQueue(topTracks);
+      playTrack(topTracks[0], topTracks);
+    }
+  };
+
+  return (
+    <div className="pb-4">
+      <ArtistHeader artist={artist} />
+
+      <div className="flex items-center gap-4 mb-6">
+        <button onClick={handlePlayAll} className="w-14 h-14 rounded-full bg-green flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
+          <FaPlay size={20} className="text-black ml-1" />
+        </button>
+      </div>
+
+      {/* 인기 트랙 */}
+      {topTracks.length > 0 && (
+        <div className="mb-8">
+          <h2 className="text-lg font-bold mb-4">인기</h2>
+          <div className="space-y-0.5">
+            {topTracks.slice(0, 5).map((track, idx) => {
+              const isCurrent = currentTrack?.id === track.id;
+              const albumImg = track.album.images[track.album.images.length - 1]?.url;
+              return (
+                <div
+                  key={track.id}
+                  onClick={() => playTrack(track, topTracks)}
+                  className={`grid grid-cols-[32px_40px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
+                >
+                  <span className={`text-sm text-center ${isCurrent ? "text-green" : "text-lightgray"}`}>
+                    {isCurrent && isPlaying ? (
+                      <span className="inline-flex items-end gap-[2px] h-3 justify-center">
+                        <span className="w-[2px] h-full bg-green animate-pulse rounded-full" />
+                        <span className="w-[2px] h-2/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
+                        <span className="w-[2px] h-1/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
+                      </span>
+                    ) : (
+                      idx + 1
+                    )}
+                  </span>
+                  <div className="w-10 h-10 rounded overflow-hidden bg-[#282828]">
+                    {albumImg ? (
+                      <Image src={albumImg} alt={track.album.name} width={40} height={40} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-lightgray text-xs">♪</div>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className={`text-sm truncate ${isCurrent ? "text-green font-semibold" : "text-white"}`}>{track.name}</p>
+                    <p className="text-xs text-lightgray truncate">
+                      <Link href={`/album/${track.album.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                        {track.album.name}
+                      </Link>
+                    </p>
+                  </div>
+                  <span className="text-xs text-lightgray text-right tabular-nums">{formatDuration(track.duration_ms)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <ArtistAlbumGrid albums={albums} />
+    </div>
+  );
+}

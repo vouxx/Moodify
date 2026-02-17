@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useRef, useCallback } from "react";
+import { useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { usePlayer } from "@/lib/playerContext";
+import { useListeningRoom } from "@/lib/useListeningRoom";
+import { useToast } from "@/components/common/Toast";
+import RoomStatus from "@/components/social/RoomStatus";
+import Image from "next/image";
+import { MdContentCopy, MdClose } from "react-icons/md";
+
+export default function RoomPage() {
+  const { code } = useParams<{ code: string }>();
+  const { data: session } = useSession();
+  const { currentTrack, isPlaying, progress } = usePlayer();
+  const { room, loading, error, syncState, closeRoom } = useListeningRoom(code);
+  const { showToast } = useToast();
+  const syncIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const isHost = room?.hostSpotifyId === session?.user?.id;
+
+  // 호스트: 3초마다 상태 동기화
+  const syncCurrentState = useCallback(() => {
+    if (!isHost || !currentTrack) return;
+
+    syncState({
+      uri: currentTrack.uri,
+      name: currentTrack.name,
+      artist: currentTrack.artists.map((a) => a.name).join(", "),
+      albumImage: currentTrack.album.images[0]?.url || "",
+      position: progress,
+      isPlaying,
+      updatedAt: Date.now(),
+    });
+  }, [isHost, currentTrack, progress, isPlaying, syncState]);
+
+  useEffect(() => {
+    if (!isHost) return;
+
+    syncIntervalRef.current = setInterval(syncCurrentState, 3000);
+    return () => {
+      if (syncIntervalRef.current) clearInterval(syncIntervalRef.current);
+    };
+  }, [isHost, syncCurrentState]);
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast("코드가 복사되었습니다");
+    } catch {
+      showToast("복사 실패");
+    }
+  };
+
+  const handleClose = async () => {
+    await closeRoom();
+    window.location.href = "/listen-together";
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (error || !room) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
+        <p className="text-lg font-semibold mb-2">{error || "방을 찾을 수 없습니다"}</p>
+        <a href="/listen-together" className="text-sm text-green hover:underline mt-2">
+          돌아가기
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-4 max-w-lg mx-auto">
+      {/* 헤더 */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-xl font-bold">같이 듣기</h1>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-sm font-mono tracking-[0.2em] text-green">{code}</span>
+            <button onClick={handleCopyCode} className="text-lightgray hover:text-white transition-colors">
+              <MdContentCopy size={14} />
+            </button>
+          </div>
+        </div>
+        {isHost && (
+          <button
+            onClick={handleClose}
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs text-lightgray hover:text-white border border-[#3a3a3a] hover:border-white/30 transition-all"
+          >
+            <MdClose size={14} />
+            방 닫기
+          </button>
+        )}
+      </div>
+
+      {/* 현재 재생 중인 트랙 (큰 카드) */}
+      {room.currentTrack ? (
+        <div className="bg-[#282828] rounded-lg p-5 mb-4 text-center">
+          {room.currentTrack.albumImage && (
+            <Image
+              src={room.currentTrack.albumImage}
+              alt=""
+              width={180}
+              height={180}
+              className="rounded-lg mx-auto mb-4 shadow-lg"
+            />
+          )}
+          <p className="font-semibold text-lg truncate">{room.currentTrack.name}</p>
+          <p className="text-sm text-lightgray truncate">{room.currentTrack.artist}</p>
+          <div className="mt-3 flex items-center justify-center gap-2">
+            <span className={`w-2 h-2 rounded-full ${room.currentTrack.isPlaying ? "bg-green animate-pulse" : "bg-lightgray"}`} />
+            <span className="text-xs text-lightgray">
+              {room.currentTrack.isPlaying ? "재생 중" : "일시정지"}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-[#282828] rounded-lg p-8 mb-4 text-center">
+          <p className="text-lightgray text-sm">
+            {isHost ? "음악을 재생하면 참여자들과 공유됩니다" : "호스트가 음악을 재생하길 기다리는 중..."}
+          </p>
+        </div>
+      )}
+
+      {/* 참여자 목록 */}
+      <RoomStatus room={room} />
+
+      {/* 안내 */}
+      <div className="mt-4 p-3 rounded-lg bg-[#1a1a2e] border border-[#2a2a4e] text-xs text-lightgray">
+        {isHost
+          ? "음악을 재생하면 자동으로 참여자들에게 공유됩니다. 이 코드를 친구에게 공유하세요!"
+          : "호스트의 재생 상태가 5초마다 동기화됩니다. Spotify Premium이 필요합니다."}
+      </div>
+    </div>
+  );
+}
