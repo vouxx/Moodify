@@ -7,7 +7,7 @@ export default function RightSide() {
   const { queue } = usePlayer();
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col pl-3 pr-4 py-4">
       {queue.length > 0 ? (
         <NowPlayingQueue />
       ) : (

@@ -11,12 +11,11 @@ import ArtistHeader from "@/components/artist/ArtistHeader";
 import ArtistAlbumGrid from "@/components/artist/ArtistAlbumGrid";
 import Image from "next/image";
 import Link from "next/link";
-import { FaPlay } from "react-icons/fa";
 
 export default function ArtistPage() {
   const { id } = useParams<{ id: string }>();
   const { status } = useSession();
-  const { playTrack, loadQueue, currentTrack, isPlaying } = usePlayer();
+  const { playTrack, currentTrack, isPlaying } = usePlayer();
   const [artist, setArtist] = useState<ArtistDetail | null>(null);
   const [topTracks, setTopTracks] = useState<SpotifyTrack[]>([]);
   const [albums, setAlbums] = useState<ArtistAlbum[]>([]);
@@ -24,6 +23,20 @@ export default function ArtistPage() {
 
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
+
+    // sessionStorage 캐시 확인
+    const cacheKey = `artist:${id}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const data = JSON.parse(cached);
+        setArtist(data.artist);
+        setTopTracks(data.topTracks ?? []);
+        setAlbums(data.albums ?? []);
+        setLoading(false);
+        return;
+      }
+    } catch {}
 
     let cancelled = false;
     setLoading(true);
@@ -36,8 +49,12 @@ export default function ArtistPage() {
       .then((data) => {
         if (!cancelled && data) {
           setArtist(data.artist);
-          setTopTracks(data.topTracks);
-          setAlbums(data.albums);
+          setTopTracks(data.topTracks ?? []);
+          setAlbums(data.albums ?? []);
+          // topTracks나 albums가 있을 때만 캐시
+          if ((data.topTracks?.length ?? 0) > 0 || (data.albums?.length ?? 0) > 0) {
+            try { sessionStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+          }
         }
       })
       .catch((err) => {
@@ -62,22 +79,9 @@ export default function ArtistPage() {
     return <p className="text-lightgray text-center mt-20">아티스트를 불러올 수 없습니다</p>;
   }
 
-  const handlePlayAll = () => {
-    if (topTracks.length > 0) {
-      loadQueue(topTracks);
-      playTrack(topTracks[0], topTracks);
-    }
-  };
-
   return (
     <div className="pb-4">
       <ArtistHeader artist={artist} />
-
-      <div className="flex items-center gap-4 mb-6">
-        <button onClick={handlePlayAll} className="w-14 h-14 rounded-full bg-accent flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
-          <FaPlay size={20} className="text-black ml-1" />
-        </button>
-      </div>
 
       {/* 인기 트랙 */}
       {topTracks.length > 0 && (

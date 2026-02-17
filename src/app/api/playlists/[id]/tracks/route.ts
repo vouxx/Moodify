@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -22,7 +23,7 @@ export async function POST(
       return NextResponse.json({ error: "URIs required" }, { status: 400 });
     }
 
-    const res = await fetch(`${SPOTIFY_API}/playlists/${id}/tracks`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}/tracks`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${session.accessToken}`,
@@ -57,7 +58,7 @@ export async function DELETE(
   try {
     const { uris } = await req.json();
 
-    const res = await fetch(`${SPOTIFY_API}/playlists/${id}/tracks`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}/tracks`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${session.accessToken}`,

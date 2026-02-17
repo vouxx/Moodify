@@ -1,28 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 import Image from "next/image";
 
-export default function RecentlyPlayed() {
-  const { data: session } = useSession();
+interface Props {
+  tracks: SpotifyTrack[];
+}
+
+export default function RecentlyPlayed({ tracks }: Props) {
   const { playTrack, loadQueue, currentTrack, isPlaying } = usePlayer();
-  const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
-
-  useEffect(() => {
-    if (!session?.accessToken) return;
-
-    const controller = new AbortController();
-    fetch("/api/recently-played", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.tracks) setTracks(data.tracks);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [session?.accessToken]);
 
   if (tracks.length === 0) return null;
 

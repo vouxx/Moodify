@@ -1,9 +1,11 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { extractTrack } from "@/lib/spotify";
+import { extractTrack, spotifyFetch } from "@/lib/spotify";
+import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
+const CACHE_TTL = 5 * 60 * 1000; // 5분
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -14,8 +16,12 @@ export async function GET(req: NextRequest) {
   const timeRange = req.nextUrl.searchParams.get("time_range") || "medium_term";
   const limit = req.nextUrl.searchParams.get("limit") || "50";
 
+  const cacheKey = `top-tracks:${session.user?.email}:${timeRange}`;
+  const cached = getCache<{ tracks: any[] }>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   try {
-    const res = await fetch(
+    const res = await spotifyFetch(
       `${SPOTIFY_API}/me/top/tracks?time_range=${timeRange}&limit=${limit}`,
       { headers: { Authorization: `Bearer ${session.accessToken}` } }
     );
@@ -29,7 +35,9 @@ export async function GET(req: NextRequest) {
       .map((item: any) => extractTrack(item))
       .filter(Boolean);
 
-    return NextResponse.json({ tracks });
+    const result = { tracks };
+    setCache(cacheKey, result, CACHE_TTL);
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[stats/top-tracks] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

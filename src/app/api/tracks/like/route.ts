@@ -1,8 +1,11 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
+import { getCache, setCache, invalidateCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1/me/tracks";
+const CACHE_TTL = 60 * 1000; // 1분
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -15,7 +18,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing track id" }, { status: 400 });
   }
 
-  const res = await fetch(`${SPOTIFY_API}/contains?ids=${id}`, {
+  const cacheKey = `liked:${id}`;
+  const cached = getCache<{ saved: boolean }>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
+  const res = await spotifyFetch(`${SPOTIFY_API}/contains?ids=${id}`, {
     headers: { Authorization: `Bearer ${session.accessToken}` },
   });
 
@@ -24,7 +31,9 @@ export async function GET(req: NextRequest) {
   }
 
   const [saved] = await res.json();
-  return NextResponse.json({ saved });
+  const result = { saved };
+  setCache(cacheKey, result, CACHE_TTL);
+  return NextResponse.json(result);
 }
 
 export async function PUT(req: NextRequest) {
@@ -33,21 +42,27 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await req.json();
-  if (!id) {
-    return NextResponse.json({ error: "Missing track id" }, { status: 400 });
+  try {
+    const { id } = await req.json();
+    if (!id) {
+      return NextResponse.json({ error: "Missing track id" }, { status: 400 });
+    }
+
+    const res = await spotifyFetch(`${SPOTIFY_API}?ids=${id}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+    });
+
+    if (!res.ok) {
+      return NextResponse.json({ error: "Spotify API error" }, { status: res.status });
+    }
+
+    invalidateCache(`liked:${id}`);
+    return NextResponse.json({ saved: true });
+  } catch (err) {
+    console.error("[tracks/like] PUT error:", err);
+    return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
-
-  const res = await fetch(`${SPOTIFY_API}?ids=${id}`, {
-    method: "PUT",
-    headers: { Authorization: `Bearer ${session.accessToken}` },
-  });
-
-  if (!res.ok) {
-    return NextResponse.json({ error: "Spotify API error" }, { status: res.status });
-  }
-
-  return NextResponse.json({ saved: true });
 }
 
 export async function DELETE(req: NextRequest) {
@@ -56,19 +71,25 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await req.json();
-  if (!id) {
-    return NextResponse.json({ error: "Missing track id" }, { status: 400 });
+  try {
+    const { id } = await req.json();
+    if (!id) {
+      return NextResponse.json({ error: "Missing track id" }, { status: 400 });
+    }
+
+    const res = await spotifyFetch(`${SPOTIFY_API}?ids=${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+    });
+
+    if (!res.ok) {
+      return NextResponse.json({ error: "Spotify API error" }, { status: res.status });
+    }
+
+    invalidateCache(`liked:${id}`);
+    return NextResponse.json({ saved: false });
+  } catch (err) {
+    console.error("[tracks/like] DELETE error:", err);
+    return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
-
-  const res = await fetch(`${SPOTIFY_API}?ids=${id}`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${session.accessToken}` },
-  });
-
-  if (!res.ok) {
-    return NextResponse.json({ error: "Spotify API error" }, { status: res.status });
-  }
-
-  return NextResponse.json({ saved: false });
 }

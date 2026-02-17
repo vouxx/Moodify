@@ -17,7 +17,7 @@ export default function ArtistAlbumGrid({ albums }: { albums: ArtistAlbum[] }) {
             <Link
               key={album.id}
               href={`/album/${album.id}`}
-              className="group p-3 rounded-lg bg-[#181818] hover:bg-lineblack transition-colors"
+              className="group p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
             >
               <div className="aspect-square rounded-md overflow-hidden bg-lineblack mb-3">
                 {img ? (
@@ -32,7 +32,7 @@ export default function ArtistAlbumGrid({ albums }: { albums: ArtistAlbum[] }) {
                   <div className="w-full h-full flex items-center justify-center text-lightgray text-3xl">♪</div>
                 )}
               </div>
-              <p className="text-sm font-semibold text-white truncate">{album.name}</p>
+              <p className="text-sm font-semibold truncate">{album.name}</p>
               <p className="text-xs text-lightgray mt-1">
                 {album.release_date?.slice(0, 4)} · {album.album_type === "single" ? "싱글" : "앨범"}
               </p>

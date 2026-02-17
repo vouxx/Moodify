@@ -1,7 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  reactStrictMode: false,
   devIndicators: false,
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",
@@ -24,6 +26,9 @@ const nextConfig = {
         hostname: "openweathermap.org",
       },
     ],
+  },
+  experimental: {
+    optimizePackageImports: ["react-icons"],
   },
 };
 

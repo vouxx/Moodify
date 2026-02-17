@@ -32,6 +32,20 @@ export default function StatsPage() {
   const [loading, setLoading] = useState(true);
 
   const fetchStats = useCallback(async (range: TimeRange) => {
+    // sessionStorage 캐시 확인
+    const cacheKey = `stats:${range}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const data = JSON.parse(cached);
+        setTracks(data.tracks ?? []);
+        setArtists(data.artists ?? []);
+        setGenres(data.genres ?? []);
+        setLoading(false);
+        return;
+      }
+    } catch {}
+
     setLoading(true);
     try {
       const [tracksRes, artistsRes] = await Promise.all([
@@ -39,15 +53,24 @@ export default function StatsPage() {
         fetch(`/api/stats/top-artists?time_range=${range}`),
       ]);
 
+      const result: { tracks?: SpotifyTrack[]; artists?: Artist[]; genres?: GenreData[] } = {};
+
       if (tracksRes.ok) {
         const data = await tracksRes.json();
-        setTracks(data.tracks ?? []);
+        result.tracks = data.tracks ?? [];
+        setTracks(result.tracks!);
       }
 
       if (artistsRes.ok) {
         const data = await artistsRes.json();
-        setArtists(data.artists ?? []);
-        setGenres(data.genreDistribution ?? []);
+        result.artists = data.artists ?? [];
+        result.genres = data.genreDistribution ?? [];
+        setArtists(result.artists!);
+        setGenres(result.genres!);
+      }
+
+      if ((result.tracks?.length ?? 0) > 0 || (result.artists?.length ?? 0) > 0) {
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(result)); } catch {}
       }
     } catch {
       // 에러 무시

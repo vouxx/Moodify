@@ -1,8 +1,11 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
+import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
+const CACHE_TTL = 10 * 60 * 1000; // 10분
 
 export async function GET(
   _request: Request,
@@ -15,8 +18,12 @@ export async function GET(
 
   const { id } = await params;
 
+  const cacheKey = `af:${id}`;
+  const cached = getCache<any>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   try {
-    const res = await fetch(`${SPOTIFY_API}/audio-features/${id}`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/audio-features/${id}`, {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
 
@@ -26,12 +33,14 @@ export async function GET(
     }
 
     const data = await res.json();
-    return NextResponse.json({
+    const result = {
       tempo: data.tempo ?? null,
       energy: data.energy ?? null,
       danceability: data.danceability ?? null,
       valence: data.valence ?? null,
-    });
+    };
+    setCache(cacheKey, result, CACHE_TTL);
+    return NextResponse.json(result);
   } catch {
     return NextResponse.json({ tempo: null, energy: null });
   }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
+import { getAlbumImage } from "@/lib/utils";
 
 export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
   const { playTrack, loadQueue, currentTrack, isPlaying } = usePlayer();
@@ -20,7 +21,7 @@ export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
     <div>
       <h2 className="text-lg font-bold mb-3">Top 트랙</h2>
       <div className="space-y-1">
-        {tracks.slice(0, 20).map((track, i) => {
+        {tracks.slice(0, 50).map((track, i) => {
           const isCurrent = currentTrack?.id === track.id;
           return (
           <button
@@ -44,7 +45,7 @@ export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
             )}
             {track.album.images[0] && (
               <Image
-                src={track.album.images[track.album.images.length - 1]?.url ?? track.album.images[0].url}
+                src={getAlbumImage(track.album.images, "small")}
                 alt={track.album.name}
                 width={40}
                 height={40}

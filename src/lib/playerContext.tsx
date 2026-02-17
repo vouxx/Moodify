@@ -62,6 +62,7 @@ interface PlayerActions {
   setLeftSidebarWidth: (width: number) => void;
   toggleFullscreen: () => void;
   togglePip: () => void;
+  playQueueIndex: (index: number) => void;
   reorderQueue: (oldIndex: number, newIndex: number) => void;
   removeFromQueue: (index: number) => void;
   setRightPanelTab: (tab: "queue" | "lyrics") => void;
@@ -153,11 +154,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // SDK 스크립트 로드 + Player 초기화
   useEffect(() => {
-    console.log("[SDK] Init effect - accessToken:", accessToken ? "있음" : "없음");
     if (!accessToken) return;
 
     const initPlayer = () => {
-      console.log("[SDK] initPlayer called, window.Spotify:", !!window.Spotify);
       const player = new window.Spotify.Player({
         name: "Moodify Web Player",
         getOAuthToken: (cb) => cb(accessTokenRef.current ?? ""),
@@ -165,13 +164,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       });
 
       player.addListener("ready", ({ device_id }) => {
-        console.log("[SDK] Ready with device_id:", device_id);
         deviceIdRef.current = device_id;
         setSdkReady(true);
       });
 
-      player.addListener("not_ready", ({ device_id }) => {
-        console.log("[SDK] Not ready, device_id:", device_id);
+      player.addListener("not_ready", () => {
         setSdkReady(false);
       });
 
@@ -195,11 +192,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       });
 
       player.connect().then((success) => {
-        if (success) {
-          console.log("[SDK] Connected successfully");
-        } else {
-          console.error("[SDK] Failed to connect");
-        }
+        if (!success) console.error("[SDK] Failed to connect");
       });
       playerRef.current = player;
     };
@@ -282,6 +275,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
       }
       setProgress(0);
+      // 다시 반복할 수 있도록 종료 플래그 리셋 (재생 재시작 후 즉시 재트리거 방지)
+      setTimeout(() => { endHandledRef.current = false; }, 1500);
       return;
     }
 
@@ -424,6 +419,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [volume, setVolume]);
 
+  const playQueueIndex = useCallback((index: number) => {
+    setCurrentIndex(index);
+    setPlayId((n) => n + 1);
+  }, []);
+
   const reorderQueue = useCallback((oldIndex: number, newIndex: number) => {
     setQueue((prev) => {
       const updated = [...prev];
@@ -488,15 +488,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setAudioFeatures(null);
       return;
     }
-    const controller = new AbortController();
-    fetch(`/api/audio-features/${currentTrack.id}`, { signal: controller.signal })
+    let cancelled = false;
+    fetch(`/api/audio-features/${currentTrack.id}`)
       .then((res) => res.ok ? res.json() : null)
       .then((data) => {
+        if (cancelled) return;
         if (data?.tempo != null) setAudioFeatures({ tempo: data.tempo, energy: data.energy });
         else setAudioFeatures(null);
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => { cancelled = true; };
   }, [currentTrack?.id]);
 
   // 큐에 트랙이 추가되면 사이드바 자동 열기
@@ -551,6 +552,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setLeftSidebarWidth,
         toggleFullscreen,
         togglePip,
+        playQueueIndex,
         reorderQueue,
         removeFromQueue,
         setRightPanelTab,

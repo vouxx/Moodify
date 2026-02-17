@@ -23,18 +23,41 @@ export default function AlbumPage() {
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    const controller = new AbortController();
-    fetch(`/api/albums/${id}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          setAlbum(data.album);
-          setTracks(data.tracks);
+    // sessionStorage 캐시 확인
+    const cacheKey = `album:${id}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const data = JSON.parse(cached);
+        setAlbum(data.album);
+        setTracks(data.tracks ?? []);
+        setLoading(false);
+        return;
+      }
+    } catch {}
+
+    let cancelled = false;
+
+    const fetchAlbum = async (retries = 2): Promise<void> => {
+      try {
+        const res = await fetch(`/api/albums/${id}`);
+        if (cancelled) return;
+        if (res.status === 429 && retries > 0) {
+          await new Promise((r) => setTimeout(r, 3000));
+          if (!cancelled) return fetchAlbum(retries - 1);
+          return;
         }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-    return () => controller.abort();
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setAlbum(data.album);
+        setTracks(data.tracks ?? []);
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+      } catch {}
+    };
+
+    fetchAlbum().finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [status, id]);
 
   if (loading) {

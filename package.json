@@ -21,7 +21,6 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@tailwindcss/postcss": "^4.1.18",
-    "axios": "^1.13.5",
     "mongodb": "^7.1.0",
     "next": "^16.1.6",
     "next-auth": "^4.24.13",
@@ -41,6 +40,6 @@
     "postcss": "^8",
     "standard-version": "^9.5.0",
     "tailwindcss": "^4.1.18",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   }
 }

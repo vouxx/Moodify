@@ -1,8 +1,12 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
+import { calcGenreDistribution } from "@/lib/utils";
+import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
+const CACHE_TTL = 5 * 60 * 1000; // 5분
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -13,8 +17,12 @@ export async function GET(req: NextRequest) {
   const timeRange = req.nextUrl.searchParams.get("time_range") || "medium_term";
   const limit = req.nextUrl.searchParams.get("limit") || "50";
 
+  const cacheKey = `top-artists:${session.user?.email}:${timeRange}`;
+  const cached = getCache<any>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   try {
-    const res = await fetch(
+    const res = await spotifyFetch(
       `${SPOTIFY_API}/me/top/artists?time_range=${timeRange}&limit=${limit}`,
       { headers: { Authorization: `Bearer ${session.accessToken}` } }
     );
@@ -33,19 +41,11 @@ export async function GET(req: NextRequest) {
       popularity: a.popularity ?? 0,
     }));
 
-    // 장르 분포 계산
-    const genreCount: Record<string, number> = {};
-    for (const artist of artists) {
-      for (const genre of artist.genres) {
-        genreCount[genre] = (genreCount[genre] || 0) + 1;
-      }
-    }
-    const genreDistribution = Object.entries(genreCount)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 15)
-      .map(([genre, count]) => ({ genre, count }));
+    const genreDistribution = calcGenreDistribution(artists);
 
-    return NextResponse.json({ artists, genreDistribution });
+    const result = { artists, genreDistribution };
+    setCache(cacheKey, result, CACHE_TTL);
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[stats/top-artists] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

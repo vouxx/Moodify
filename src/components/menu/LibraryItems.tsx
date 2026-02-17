@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import Image, { StaticImageData } from 'next/image';
 import Link from 'next/link';
 
@@ -10,10 +11,10 @@ interface LibraryItemProps {
   collapsed?: boolean;
 }
 
-export default function LibraryItems({id, coverimg, plname, listattr, usename, collapsed}: LibraryItemProps) {
+export default memo(function LibraryItems({id, coverimg, plname, listattr, usename, collapsed}: LibraryItemProps) {
   const content = (
-    <div className={`text-lightgray text-sm leading-10 flex hover:bg-white/5 rounded-lg overflow-hidden transition-all duration-300 ease-in-out cursor-pointer ${collapsed ? 'justify-center p-1' : 'flex-row flex-wrap p-1.5'}`}>
-      <div className='w-[48px] h-[48px] overflow-hidden rounded flex justify-center bg-lineblack shrink-0'>
+    <div className={`text-lightgray text-sm leading-10 flex hover:bg-white/5 rounded-lg overflow-hidden transition-all duration-300 ease-in-out cursor-pointer ${collapsed ? 'justify-center p-0.5 mb-1' : 'flex-row flex-wrap p-1.5'}`}>
+      <div className={`overflow-hidden rounded flex justify-center bg-lineblack shrink-0 ${collapsed ? 'w-10 h-10' : 'w-[48px] h-[48px]'}`}>
         {coverimg ? (
           <Image
             src={coverimg}
@@ -40,4 +41,4 @@ export default function LibraryItems({id, coverimg, plname, listattr, usename, c
   }
 
   return content;
-}
+})

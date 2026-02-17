@@ -51,7 +51,7 @@ export default function LeftSide() {
 
   return (
     <div className="relative h-full flex" style={{ width }}>
-      <div className={`group/sidebar h-full glass-panel box-border flex flex-col flex-1 min-w-0 pr-2 ${dragging ? '' : 'transition-all duration-300'}`}>
+      <div className={`group/sidebar h-full glass-panel box-border flex flex-col flex-1 min-w-0 ${leftSidebarCollapsed ? '' : 'pl-3 pr-3 py-4'} ${dragging ? '' : 'transition-all duration-300'}`}>
         <NavigationMenu collapsed={leftSidebarCollapsed} />
         <LibraryMenu collapsed={leftSidebarCollapsed} />
       </div>

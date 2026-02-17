@@ -20,6 +20,10 @@
 | 2026-02-18 | 폰트 계층 통일 | 커스텀 px 사이즈 제거, 페이지 헤더(2xl/3xl)→섹션(lg)→본문(sm)→보조(xs) 4단계 |
 | 2026-02-18 | Document PiP 앨범 커버 UI | 풀사이즈 커버 + hover 오버레이가 미니 플레이어보다 시각적 임팩트 우수 |
 | 2026-02-18 | SVG 로고 회전 애니메이션 | CSS animation을 SVG `<style>` 내장으로 외부 CSS 의존 없이 동작 |
+| 2026-02-18 | Liquid Glass CSS 유틸리티 | `.glass-panel` class로 backdrop-blur + 반투명 surface + hairline border 통일, `background-color` 사용 (shorthand `background` 아님) → inline `backgroundImage`와 충돌 방지 |
+| 2026-02-18 | Spotify 429 직렬 큐 | 동시 API 호출로 인한 429 방지를 위해 `spotifyFetch`를 Promise chain 기반 직렬 큐로 구현, 요청 간 100ms 간격 |
+| 2026-02-18 | API 통합 엔드포인트 | for-you 페이지 14회 → 5~7회 호출 감소, 단일 `/api/for-you`로 데이터 공유 + 5분 캐시 |
+| 2026-02-18 | `me/top/artists` 이미 genres 포함 | 별도 `artists?ids=` 배치 호출 불필요 — 1 API 호출 절약 |
 
 ## 발견 사항
 
@@ -109,6 +113,44 @@ const jsonStr = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
 const result = JSON.parse(jsonStr);
 ```
 
+### Spotify API 직렬 큐 (`spotifyFetch`)
+
+개발 모드 앱의 엄격한 rate limit 대응을 위해 Promise chain 기반 직렬 큐 구현:
+```ts
+let _queue: Promise<void> = Promise.resolve();
+
+export function spotifyFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const job = _queue.then(() => _spotifyFetchInner(url, options));
+  _queue = job.then(
+    () => new Promise((r) => setTimeout(r, 100)),
+    () => new Promise((r) => setTimeout(r, 100)),
+  );
+  return job;
+}
+```
+- 모든 Spotify API 호출이 순서대로 하나씩 실행 (100ms 간격)
+- `Promise.all`로 여러 호출을 동시에 큐잉해도 실제로는 순차 실행
+- 429 발생 시 최대 3회 재시도 (Retry-After 헤더 기반, 최대 5초 대기)
+
+### React Strict Mode AbortController 문제
+
+`AbortController`를 useEffect cleanup에서 사용하면 Strict Mode에서 문제 발생:
+```ts
+// BAD: 첫 effect cleanup에서 abort → fetch 취소 → finally 즉시 실행 → 잘못된 상태
+useEffect(() => {
+  const controller = new AbortController();
+  fetch(url, { signal: controller.signal }).finally(() => setLoading(false));
+  return () => controller.abort();
+}, []);
+
+// GOOD: fetch 취소 않고 결과만 무시
+useEffect(() => {
+  let cancelled = false;
+  fetch(url).finally(() => { if (!cancelled) setLoading(false); });
+  return () => { cancelled = true; };
+}, []);
+```
+
 ### AI 폴백 패턴
 
 AI API 호출 실패 시 규칙 기반 로직으로 무중단 전환:
@@ -121,6 +163,20 @@ try {
 onComplete(quizToMoodFeeling(updated as QuizAnswer));
 ```
 
+| 2026-02-18 | React Strict Mode OFF | dev 모드에서 모든 useEffect 2회 실행 → API 호출 2배 → 429 유발, 프로덕션에는 영향 없음 |
+| 2026-02-18 | Playlists 큐 분리 | playlists fetch가 spotifyFetch 직렬 큐에 들어가면 429 재시도로 15초+ 블로킹 → 별도 fetch로 분리 |
+| 2026-02-18 | 상세페이지 API 패턴 통일 | 플레이리스트 상세가 사이드바 패턴(`retry:true` 200)과 앨범 패턴(HTTP 에러 직접) 혼용 → 앨범 패턴으로 통일. 상세페이지 3종(앨범/아티스트/플레이리스트) 동일 구조 |
+| 2026-02-18 | 서버 Retry-After 존중 | 클라이언트 재시도만으로는 429 지속 → 서버에서 Spotify `Retry-After` 헤더(보통 1~2초) 대기 후 1회 재시도가 성공률 높음. `Math.min(retryAfter, 5)` cap으로 과도한 대기 방지 |
+| 2026-02-18 | Spotify 개발모드 403/400 | `artists/{id}/top-tracks` 403 Forbidden → Search API 폴백, `albums?limit=20` 400 Invalid limit → limit 파라미터 제거 |
+| 2026-02-18 | CSS animation 충돌 | 같은 요소에 두 클래스가 각각 `animation` 설정 시 마지막이 덮어씀 → 별도 요소(span 중첩)로 분리 |
+| 2026-02-18 | MarqueeText overflow 감지 | `truncate` CSS가 scrollWidth 측정 방해 → hidden absolute span + getBoundingClientRect로 정확한 너비 측정 |
+| 2026-02-18 | MarqueeText hover+ResizeObserver 충돌 | hover 시 레이아웃 변경(시간/닫기 교체) → ResizeObserver 재계산 → overflow false 전환 → marquee 제거. 해결: overflow는 true→false 전환 금지 |
+| 2026-02-18 | MarqueeText children JSX 참조 | JSX children은 매 렌더마다 새 참조 → useEffect [children] 의존 시 매번 재실행 → 빈 deps + key prop으로 해결 |
+| 2026-02-18 | MarqueeText 속도 불균일 | 동일 duration에 다른 scroll 거리 → 긴 제목이 빠르게 움직임. 해결: `--marquee-duration`을 offset/8로 비례 계산 |
+| 2026-02-18 | 패널 패딩 CSS 구조 | 자식 컴포넌트별 개별 패딩 → 불일치 발생. 해결: 부모(LeftSide, RightSide, layout)에서 일괄 관리 |
+| 2026-02-18 | `ssr: false` 서버 컴포넌트 제한 | Next.js 16에서 `next/dynamic`의 `ssr: false`는 Server Component에서 사용 불가. 컴포넌트가 이미 `"use client"` 선언 시 `ssr: false` 불필요 |
+| 2026-02-18 | Map 기반 LRU 캐시 | JavaScript Map은 삽입 순서를 보장 → `keys().next().value`로 가장 오래된 항목 접근 가능. get 시 delete+set으로 순서 갱신 |
+
 ## 에러 기록
 
 | 날짜 | 에러 | 원인 | 해결 |
@@ -131,3 +187,14 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-17 | Linter가 MdExplore import 제거 | 미사용 import auto-fix | NavigationMenu에서 browse 링크 제거 |
 | 2026-02-17 | 유저 설정 저장 무한루프 | useCallback + useEffect deps 순환 | useCallback 제거, effect에서 직접 처리 |
 | 2026-02-17 | 페이지 이동 시 자동 재생 | play effect가 queue deps 감시 | playId 카운터로 트리거 분리 |
+| 2026-02-18 | React Strict Mode AbortController 문제 | effect 2회 실행 시 첫 cleanup abort → finally 즉시 실행 → 잘못된 상태 | `cancelled` 플래그 패턴으로 교체 (fetch 취소 대신 결과만 무시) |
+| 2026-02-18 | Spotify 개발 모드 429 rate limit | 페이지 로드 시 14회 동시 호출 → 엄격한 rate limit 초과 | `spotifyFetch` 직렬 큐 + `/api/for-you` 통합 엔드포인트로 호출 수 절반 감소 |
+| 2026-02-18 | 아티스트 페이지 데이터 미표시 | top-tracks 403 + albums 400 (개발모드 API 제한) | Search API 폴백 + limit 파라미터 제거 |
+| 2026-02-18 | 시작화면 그라디언트 미작동 | `.landing-enter-2`와 `.landing-gradient-text` 모두 animation 설정 → 마지막만 적용 | h1 안에 span 중첩하여 animation 분리 |
+| 2026-02-18 | MarqueeText 애니메이션 반복 재시작 | children JSX가 매 렌더마다 새 참조 → useEffect 재실행 → overflow 리셋 | 빈 deps `[]` + key prop으로 트랙 변경 시만 재마운트 |
+| 2026-02-18 | 우측 패널 MarqueeText hover 미작동 | hover 시 레이아웃 변경 → ResizeObserver 재계산 → overflow false 전환 | 우측 패널은 MarqueeText 제거, truncate로 복원 |
+| 2026-02-18 | 플레이리스트 상세 429 에러 | `/api/playlists/[id]`가 `spotifyFetch` 직렬 큐 사용 → for-you 등이 큐 점유 시 타임아웃 | 직접 `fetch()` 사용으로 변경 (목록 API와 동일 패턴) |
+| 2026-02-18 | 플레이리스트 상세 429 여전히 발생 | 서버가 429를 HTTP 에러 상태로 전달 → 클라이언트가 에러 표시. 목록 API는 `{retry:true}` 200 반환으로 성공 | 목록 API 패턴 적용: 서버는 실패 시 `{playlist:null, tracks:[], retry:true}` 200 반환, 클라이언트는 retry 플래그로 재시도 |
+| 2026-02-18 | repeat "one" 한 번만 반복 | `endHandledRef.current`가 한 곡 반복 후 리셋되지 않음 (currentIndex 변경 시만 리셋) | handleEnded에서 repeat "one" 처리 후 1.5초 뒤 endHandledRef 리셋 |
+| 2026-02-18 | Spotify API 429 빈번 발생 | spotifyFetch 큐 200ms 딜레이 + for-you 7-8회 호출 + 미캐싱 라우트 | 큐 딜레이 100ms 축소, for-you 검색 2회로 통합, artist 병렬화, 5개 라우트 캐시 추가, albums 큐 제거 |
+| 2026-02-18 | 플레이리스트 상세 429 지속 | 사이드바(/api/playlists)는 sessionStorage 캐시로 성공, 상세(/api/playlists/[id])는 매번 새 호출 필요 → 이전 페이지에서 rate limit 이미 소진 | API 패턴 앨범과 통일 (HTTP 에러 직접 반환 + res.status===429 클라이언트 재시도) + 서버 Retry-After 존중 1회 재시도 |

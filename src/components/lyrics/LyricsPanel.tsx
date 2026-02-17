@@ -51,7 +51,7 @@ export default function LyricsPanel() {
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const activeRef = useRef<HTMLParagraphElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const cancelledRef = useRef(false);
 
   const imageUrl = currentTrack?.album.images[0]?.url ?? null;
   const color = useAlbumColor(imageUrl);
@@ -75,10 +75,10 @@ export default function LyricsPanel() {
       return;
     }
 
-    // 이전 요청 취소
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
+    // 이전 요청 무시 표시
+    cancelledRef.current = true;
+    cancelledRef.current = false;
+    const cancelled = cancelledRef;
 
     setLoading(true);
     try {
@@ -88,10 +88,10 @@ export default function LyricsPanel() {
         ...(durationSec ? { duration: String(durationSec) } : {}),
       });
 
-      const res = await fetch(`/api/lyrics?${params}`, {
-        signal: controller.signal,
-      });
+      const res = await fetch(`/api/lyrics?${params}`);
+      if (cancelled.current) return;
       const data = await res.json();
+      if (cancelled.current) return;
 
       const result: LyricsData = {
         synced: data.syncedLyrics ? parseSyncedLyrics(data.syncedLyrics) : null,
@@ -101,16 +101,17 @@ export default function LyricsPanel() {
       // localStorage에 캐시
       saveCachedLyrics(trackId, data.syncedLyrics, data.plainLyrics);
       setLyrics(result);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
+    } catch {
+      if (cancelled.current) return;
       setLyrics({ synced: null, plain: null });
     }
-    setLoading(false);
+    if (!cancelled.current) setLoading(false);
   }, [trackId, trackName, artistName, durationSec]);
 
   useEffect(() => {
+    cancelledRef.current = false;
     if (isOpen) fetchLyrics();
-    return () => abortRef.current?.abort();
+    return () => { cancelledRef.current = true; };
   }, [isOpen, fetchLyrics]);
 
   // 가사를 약간 앞당겨서 보여줌 (초 단위)

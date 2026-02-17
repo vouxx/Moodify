@@ -2,8 +2,10 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { extractTrack } from "@/lib/spotify";
+import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
+const CACHE_TTL = 5 * 60 * 1000; // 5분
 
 export async function GET(
   _request: Request,
@@ -16,7 +18,12 @@ export async function GET(
 
   const { id } = await params;
 
+  const cacheKey = `album:${id}`;
+  const cached = getCache<any>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   try {
+    // 직렬 큐(spotifyFetch) 사용하지 않음 — 단일 호출 + 캐시로 충분
     const res = await fetch(`${SPOTIFY_API}/albums/${id}`, {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
@@ -53,7 +60,9 @@ export async function GET(
       copyrights: data.copyrights ?? [],
     };
 
-    return NextResponse.json({ album, tracks });
+    const result = { album, tracks };
+    setCache(cacheKey, result, CACHE_TTL);
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[albums] Error:", err);
     return NextResponse.json({ error: "Failed to fetch album" }, { status: 500 });

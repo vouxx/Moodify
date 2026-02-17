@@ -1,9 +1,11 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { getCache, setCache } from "@/lib/cache";
 import type { SpotifyTrack } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
+const CACHE_TTL = 5 * 60 * 1000; // 5분 (사이드바와 동일)
 
 function extractTrack(item: any): (SpotifyTrack & { added_at?: string }) | null {
   // Spotify 응답 형태: { track: {...} } 또는 개발 모드 { item: {...} }
@@ -50,51 +52,57 @@ export async function GET(
   }
 
   const { id } = await params;
+
+  const cacheKey = `playlist:${id}`;
+  const cached = getCache<any>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   const headers = { Authorization: `Bearer ${session.accessToken}` };
 
-  let playlistRes = await fetch(`${SPOTIFY_API}/playlists/${id}`, {
-    headers,
-  });
+  try {
+    // 직렬 큐(spotifyFetch) 사용하지 않음 — 큐 점령 방지
+    let playlistRes = await fetch(`${SPOTIFY_API}/playlists/${id}`, { headers });
 
-  // 429 레이트 리밋 시: 5초 이하면 재시도, 아니면 바로 에러 반환
-  if (playlistRes.status === 429) {
-    const retryAfter = Number(playlistRes.headers.get("Retry-After") || "2");
-    if (retryAfter <= 5) {
+    // 429 시 Retry-After 존중하여 1회 재시도
+    if (playlistRes.status === 429) {
+      const retryAfter = Math.min(Number(playlistRes.headers.get("Retry-After")) || 1, 5);
       await new Promise((r) => setTimeout(r, retryAfter * 1000));
       playlistRes = await fetch(`${SPOTIFY_API}/playlists/${id}`, { headers });
     }
+
+    if (!playlistRes.ok) {
+      return NextResponse.json({ error: "Failed to fetch playlist" }, { status: playlistRes.status });
+    }
+
+    const data = await playlistRes.json();
+
+    const rawItems = findItemsArray(data);
+
+    const tracks = rawItems
+      .map(extractTrack)
+      .filter((t): t is SpotifyTrack & { added_at?: string } => t !== null);
+
+    const totalDurationMs = tracks.reduce((sum, t) => sum + t.duration_ms, 0);
+
+    const playlist = {
+      id: data.id,
+      name: data.name,
+      description: data.description,
+      images: data.images ?? [],
+      owner: {
+        id: data.owner?.id,
+        display_name: data.owner?.display_name,
+      },
+      tracksTotal: data.tracks?.total ?? data.items?.total ?? tracks.length,
+      totalDurationMs,
+      followers: data.followers?.total ?? 0,
+    };
+
+    const result = { playlist, tracks };
+    setCache(cacheKey, result, CACHE_TTL);
+    return NextResponse.json(result);
+  } catch (err) {
+    console.error("[playlists/id] Error:", err);
+    return NextResponse.json({ error: "Failed to fetch playlist" }, { status: 500 });
   }
-
-  if (!playlistRes.ok) {
-    const msg = playlistRes.status === 429
-      ? "요청이 너무 많습니다. 잠시 후 다시 시도해주세요."
-      : "플레이리스트를 불러올 수 없습니다";
-    return NextResponse.json({ error: msg }, { status: playlistRes.status });
-  }
-
-  const data = await playlistRes.json();
-
-  const rawItems = findItemsArray(data);
-
-  const tracks = rawItems
-    .map(extractTrack)
-    .filter((t): t is SpotifyTrack & { added_at?: string } => t !== null);
-
-  const totalDurationMs = tracks.reduce((sum, t) => sum + t.duration_ms, 0);
-
-  const playlist = {
-    id: data.id,
-    name: data.name,
-    description: data.description,
-    images: data.images ?? [],
-    owner: {
-      id: data.owner?.id,
-      display_name: data.owner?.display_name,
-    },
-    tracksTotal: data.tracks?.total ?? data.items?.total ?? tracks.length,
-    totalDurationMs,
-    followers: data.followers?.total ?? 0,
-  };
-
-  return NextResponse.json({ playlist, tracks });
 }

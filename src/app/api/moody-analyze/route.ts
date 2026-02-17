@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
 
 const SYSTEM_PROMPT = `너는 "Moody"라는 이름의 음악 추천 AI 캐릭터야.
 사용자의 퀴즈 답변을 분석해서 딱 맞는 음악 무드를 추천해줘.
@@ -30,9 +30,17 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { answers } = await req.json();
+    const body = await req.json();
+    const { answers, message } = body;
 
-    const userMessage = `사용자 퀴즈 답변:
+    let userMessage: string;
+
+    if (message) {
+      // 자유 입력 모드
+      userMessage = `사용자가 Moody에게 이렇게 말했어:\n"${message}"\n\n이 메시지를 분석해서 음악 추천 JSON을 만들어줘.`;
+    } else if (answers) {
+      // 퀴즈 모드
+      userMessage = `사용자 퀴즈 답변:
 - 오늘 하루 어땠어?: ${answers.day}
 - 지금 뭐 하고 있어?: ${answers.activity}
 - 어떤 에너지가 필요해?: ${answers.energy}
@@ -40,6 +48,9 @@ export async function POST(req: NextRequest) {
 - 새로운 곡 vs 익숙한 곡?: ${answers.novelty}
 
 이 답변을 분석해서 음악 추천 JSON을 만들어줘.`;
+    } else {
+      return NextResponse.json({ error: "answers 또는 message 필요" }, { status: 400 });
+    }
 
     const res = await fetch(GEMINI_URL, {
       method: "POST",
@@ -50,7 +61,7 @@ export async function POST(req: NextRequest) {
         ],
         generationConfig: {
           temperature: 0.8,
-          maxOutputTokens: 300,
+          maxOutputTokens: 2048,
         },
       }),
     });

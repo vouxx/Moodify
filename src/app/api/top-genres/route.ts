@@ -1,7 +1,9 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
+import { calcGenreDistribution } from "@/lib/utils";
 
 const CACHE_TTL = 10 * 60 * 1000; // 10분
 
@@ -35,7 +37,7 @@ export async function GET() {
 
   try {
     // 1. Top Artists 가져오기
-    const topRes = await fetch(
+    const topRes = await spotifyFetch(
       "https://api.spotify.com/v1/me/top/artists?limit=20&time_range=medium_term",
       { headers }
     );
@@ -52,41 +54,13 @@ export async function GET() {
       return NextResponse.json({ sections: [] });
     }
 
-    const artistIds: string[] = topArtists.map((a: any) => a.id);
-
-    // 2. 아티스트 상세 (batch) - genres 포함
-    const batchIds = artistIds.slice(0, 50).join(",");
-    const detailRes = await fetch(
-      `https://api.spotify.com/v1/artists?ids=${batchIds}`,
-      { headers }
-    );
-
-    let artists: any[] = [];
-    if (detailRes.ok) {
-      const detailData = await detailRes.json();
-      artists = detailData.artists ?? [];
-    }
-
-    // 3. 장르 집계
-    const genreMap = new Map<string, { count: number }>();
-
-    for (const artist of artists) {
-      for (const genre of artist?.genres ?? []) {
-        const entry = genreMap.get(genre) || { count: 0 };
-        entry.count++;
-        genreMap.set(genre, entry);
-      }
-    }
+    // 2. 장르 집계 (me/top/artists가 이미 genres 포함 — 별도 호출 불필요)
+    const topGenres = calcGenreDistribution(topArtists, 5);
 
     const sections: Section[] = [];
 
-    if (genreMap.size > 0) {
-      // 장르가 있으면 장르 기반 섹션
-      const sorted = [...genreMap.entries()]
-        .sort((a, b) => b[1].count - a[1].count)
-        .slice(0, 5);
-
-      for (const [name] of sorted) {
+    if (topGenres.length > 0) {
+      for (const { genre: name } of topGenres) {
         sections.push({
           type: "genre",
           name,
@@ -94,7 +68,6 @@ export async function GET() {
           query: `genre:"${name}"`,
         });
       }
-      console.log("[top-genres] Genre sections:", sections.map(s => s.name));
     } else {
       // 장르가 없으면 아티스트 기반 섹션 (상위 5명)
       const topFive = topArtists.slice(0, 5);
@@ -106,7 +79,6 @@ export async function GET() {
           query: `artist:"${artist.name}"`,
         });
       }
-      console.log("[top-genres] Artist fallback sections:", sections.map(s => s.label));
     }
 
     const result = { sections };

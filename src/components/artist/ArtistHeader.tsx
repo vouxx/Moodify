@@ -18,12 +18,11 @@ export default function ArtistHeader({ artist }: { artist: ArtistDetail }) {
       <div className="text-center sm:text-left">
         <span className="text-xs font-semibold uppercase text-lightgray">아티스트</span>
         <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold mt-1 mb-2">{artist.name}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-lightgray justify-center sm:justify-start">
-          {artist.genres.length > 0 && (
-            <span>{artist.genres.slice(0, 3).join(", ")}</span>
-          )}
-          <span>팔로워 {artist.followers.toLocaleString()}명</span>
-        </div>
+        {artist.genres.length > 0 && (
+          <p className="text-sm text-lightgray">
+            {artist.genres.slice(0, 3).join(", ")}
+          </p>
+        )}
       </div>
     </div>
   );

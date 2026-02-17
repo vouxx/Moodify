@@ -6,15 +6,17 @@ import Link from "next/link";
 import MoodSelector from "@/components/recommend/MoodSelector";
 import FeelingSelector from "@/components/recommend/FeelingSelector";
 import TrackList from "@/components/recommend/TrackList";
-import MoodyQuiz from "@/components/recommend/MoodyQuiz";
+import dynamic from "next/dynamic";
+const MoodyQuiz = dynamic(() => import("@/components/recommend/MoodyQuiz"));
 import { usePlayer } from "@/lib/playerContext";
 import type { Mood, Feeling } from "@/lib/recommend";
 import type { WeatherData } from "@/lib/weather";
 import type { SpotifyTrack } from "@/lib/spotify";
 import SaveAsPlaylistButton from "@/components/playlist/SaveAsPlaylistButton";
-import MoodyOnboarding from "@/components/recommend/MoodyOnboarding";
+const MoodyOnboarding = dynamic(() => import("@/components/recommend/MoodyOnboarding"));
 import { detectAutoMood } from "@/lib/autoMood";
-import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer } from "react-icons/md";
+import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer, MdSend, MdArrowBack, MdBookmark } from "react-icons/md";
+const MoodyPreferences = dynamic(() => import("@/components/recommend/MoodyPreferences"));
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 import type { MoodyProfile } from "@/types/user";
 
@@ -28,9 +30,11 @@ export default function Home() {
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
   const [tracksLoading, setTracksLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"auto" | "manual" | "quiz">("auto");
+  const [mode, setMode] = useState<"home" | "auto" | "manual" | "quiz" | "chat" | "preferences">("home");
   const [autoReason, setAutoReason] = useState("");
   const [quizComment, setQuizComment] = useState("");
+  const [chatInput, setChatInput] = useState("");
+  const [moodyComment, setMoodyComment] = useState("");
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
 
@@ -147,14 +151,16 @@ export default function Home() {
     }
   }, [session, mood, feeling, weather]);
 
-  const switchToManual = () => {
-    setMode("manual");
+  const goHome = () => {
+    setMode("home");
     setMood(null);
     setFeeling(null);
     setTracks([]);
     setError(null);
     setAutoReason("");
     setQuizComment("");
+    setMoodyComment("");
+    setChatInput("");
   };
 
   const switchToAuto = () => {
@@ -162,6 +168,7 @@ export default function Home() {
     setTracks([]);
     setError(null);
     setQuizComment("");
+    setMoodyComment("");
   };
 
   const switchToQuiz = () => {
@@ -172,6 +179,93 @@ export default function Home() {
     setError(null);
     setAutoReason("");
     setQuizComment("");
+    setMoodyComment("");
+  };
+
+  const switchToManual = () => {
+    setMode("manual");
+    setMood(null);
+    setFeeling(null);
+    setTracks([]);
+    setError(null);
+    setAutoReason("");
+    setQuizComment("");
+    setMoodyComment("");
+  };
+
+  /** Gemini 분석 → 추천 fetch 공통 로직 */
+  const analyzeAndRecommend = async (message: string) => {
+    setMode("chat");
+    setTracksLoading(true);
+    setError(null);
+    setTracks([]);
+
+    try {
+      const analyzeRes = await fetch("/api/moody-analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+
+      let analyzedMood: Mood = "calm";
+      let analyzedFeeling: Feeling = "relaxed";
+      let analyzedGenres: string[] = [];
+
+      if (analyzeRes.ok) {
+        const result = await analyzeRes.json();
+        analyzedMood = result.mood;
+        analyzedFeeling = result.feeling;
+        analyzedGenres = result.genres ?? [];
+        setMoodyComment(result.comment || "");
+      }
+
+      setMood(analyzedMood);
+      setFeeling(analyzedFeeling);
+
+      const params = new URLSearchParams();
+      params.set("mood", analyzedMood);
+      params.set("feeling", analyzedFeeling);
+      if (analyzedGenres.length > 0) params.set("genres", analyzedGenres.join(","));
+      if (weather) params.set("weather", weather.condition);
+
+      const res = await fetch(`/api/recommendations?${params}`);
+      const data = await res.json();
+
+      if (res.status === 429) {
+        setError("잠시 요청이 많았어요. 다시 시도하는 중...");
+        await new Promise((r) => setTimeout(r, 5000));
+        const retry = await fetch(`/api/recommendations?${params}`);
+        const retryData = await retry.json();
+        if (retryData.tracks?.length > 0) {
+          setTracks(retryData.tracks);
+          setError(null);
+          return;
+        }
+        setError("Spotify 요청 제한에 걸렸어요. 잠시 후 다시 시도해주세요.");
+        return;
+      }
+
+      if (!res.ok) {
+        setError("추천을 불러오지 못했습니다.");
+        return;
+      }
+
+      if (!data.tracks || data.tracks.length === 0) {
+        setError("조건에 맞는 트랙을 찾지 못했습니다.");
+        return;
+      }
+
+      setTracks(data.tracks);
+    } catch {
+      setError("네트워크 오류가 발생했습니다.");
+    } finally {
+      setTracksLoading(false);
+    }
+  };
+
+  const handleChatSubmit = () => {
+    if (!chatInput.trim() || tracksLoading) return;
+    analyzeAndRecommend(chatInput.trim());
   };
 
   const hasSelection = mood || feeling || weather;
@@ -196,7 +290,7 @@ export default function Home() {
           안녕, 나는 <span className="text-pink font-semibold">Moody</span>야
         </p>
         <p className="text-lightgray mb-6">
-          너의 분위기에 딱 맞는 음악을 골라줄게
+          너를 위해 Spotify에서 딱 맞는 음악을 골라줄게
         </p>
         <p className="text-sm text-lightgray/60">
           오른쪽 상단에서 로그인해주세요
@@ -214,70 +308,139 @@ export default function Home() {
     );
   }
 
-  return (
-    <div className="pb-4">
-      {/* 히어로 섹션 */}
-      <div className="mb-8">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold mb-1">
-              {mode === "auto" && "Moody가 골라준 음악"}
-              {mode === "manual" && "직접 고르기"}
-              {mode === "quiz" && "Moody에게 물어보기"}
-            </h1>
-            {mode === "auto" && autoReason && (
-              <p className="text-sm text-lightgray">{autoReason}</p>
-            )}
-            {mode === "manual" && (
-              <p className="text-sm text-lightgray">분위기와 기분을 선택해보세요</p>
-            )}
-            {mode === "quiz" && !quizComment && tracks.length === 0 && (
-              <p className="text-sm text-lightgray">몇 가지만 물어볼게, 금방 끝나!</p>
-            )}
-            {mode === "quiz" && quizComment && (
-              <p className="text-sm text-lightgray">{quizComment}</p>
-            )}
-          </div>
-        </div>
+  // 홈 화면 (ChatGPT/Gemini 스타일)
+  if (mode === "home") {
+    return (
+      <div className="flex flex-col items-center h-full px-4">
+        {/* 메인 콘텐츠 - 세로 가운데 */}
+        <div className="flex flex-col items-center my-auto">
+          <MoodyAvatar size="xl" />
 
-        {/* 모드 전환 탭 */}
-        <div className="flex gap-2 mb-6 flex-wrap">
+          <h1 className="text-2xl sm:text-3xl font-bold text-center mt-6">
+            안녕! 오늘 어떤 음악이 듣고 싶어?
+          </h1>
+          <p className="text-sm text-lightgray text-center mt-2 mb-5">
+            Moody가 딱 맞는 음악을 골라줄게
+          </p>
+
+          {/* 액션 버튼들 */}
+          <div className="flex flex-wrap justify-center gap-2">
           <button
             onClick={switchToAuto}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-              mode === "auto"
-                ? "bg-accent text-white shadow-lg shadow-black/5"
-                : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
-            }`}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
           >
             <MdAutoAwesome size={16} />
             Moody 추천
           </button>
           <button
             onClick={switchToQuiz}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-              mode === "quiz"
-                ? "bg-accent text-white shadow-lg shadow-black/5"
-                : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
-            }`}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
           >
             <MdQuestionAnswer size={16} />
-            Moody에게 물어보기
+            물어보기
           </button>
           <button
             onClick={switchToManual}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-              mode === "manual"
-                ? "bg-white/10 text-white border border-white/20"
-                : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
-            }`}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
           >
             <MdTune size={16} />
             직접 선택
           </button>
+          <button
+            onClick={() => setMode("preferences")}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
+          >
+            <MdBookmark size={16} />
+            알려주기
+          </button>
+          </div>
         </div>
 
+        {/* 입력창 */}
+        <div className="w-full max-w-xl mb-3">
+          <div className="flex items-center gap-2 bg-lineblack rounded-full px-5 py-3 border border-border focus-within:border-accent/30 transition-colors">
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleChatSubmit()}
+              placeholder="Moody에게 말해봐..."
+              className="flex-1 bg-transparent text-sm text-white placeholder-lightgray/50 outline-none"
+            />
+            <button
+              onClick={handleChatSubmit}
+              disabled={!chatInput.trim()}
+              className={`p-1.5 rounded-full transition-all ${
+                chatInput.trim()
+                  ? "text-accent hover:bg-accent/10"
+                  : "text-lightgray/30"
+              }`}
+            >
+              <MdSend size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* 나를 위한 추천 바로가기 */}
+        <Link
+          href="/for-you"
+          className="w-full max-w-xl flex items-center justify-between p-4 rounded-xl bg-lineblack hover:bg-border transition-colors group border border-transparent hover:border-accent/10 mb-4"
+        >
+          <div>
+            <p className="font-semibold text-sm">나를 위한 추천</p>
+            <p className="text-xs text-lightgray">최근 재생, 좋아하는 장르 기반 맞춤 추천</p>
+          </div>
+          <MdArrowForward size={20} className="text-lightgray group-hover:text-accent-hover transition-colors" />
+        </Link>
       </div>
+    );
+  }
+
+  // 모드별 콘텐츠
+  return (
+    <div className="pb-4">
+      {/* 뒤로가기 */}
+      <button
+        onClick={goHome}
+        className="flex items-center gap-1 text-sm text-lightgray hover:text-white mb-4 transition-colors"
+      >
+        <MdArrowBack size={16} />
+        돌아가기
+      </button>
+
+      {/* Moody 헤더 (preferences 모드는 채팅 UI에 Moody가 있으므로 제외) */}
+      {mode !== "preferences" && (
+        <div className="flex items-center gap-3 mb-6">
+          <MoodyAvatar size="md" className="shrink-0" />
+          <div>
+            <p className="text-lg font-bold">
+              {mode === "auto" && "이런 음악 어때?"}
+              {mode === "quiz" && tracks.length === 0 && !quizComment && "몇 가지만 물어볼게!"}
+              {mode === "quiz" && quizComment && quizComment}
+              {mode === "manual" && "직접 골라봐!"}
+              {mode === "chat" && moodyComment && moodyComment}
+              {mode === "chat" && !moodyComment && "골라보는 중..."}
+            </p>
+            <p className="text-sm text-lightgray">
+              {mode === "auto" && (autoReason || "분위기에 맞는 음악을 골라줄게")}
+              {mode === "quiz" && !quizComment && "금방 끝나!"}
+              {mode === "quiz" && quizComment && "Moody가 골라본 음악이야"}
+              {mode === "manual" && "분위기와 기분을 선택해봐"}
+              {mode === "chat" && "Moody가 골라본 음악이야"}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* 환경설정 모드 */}
+      {mode === "preferences" && (
+        <MoodyPreferences
+          onRecommend={(context) => {
+            setChatInput(context);
+            analyzeAndRecommend(context);
+          }}
+        />
+      )}
 
       {/* 퀴즈 모드 */}
       {mode === "quiz" && tracks.length === 0 && (
@@ -328,8 +491,8 @@ export default function Home() {
         </div>
       )}
 
-      {/* 자동/퀴즈 모드: 다른 추천 받기 버튼 */}
-      {(mode === "auto" || mode === "quiz") && tracks.length > 0 && !tracksLoading && (
+      {/* 자동/퀴즈/채팅 모드: 다른 추천 받기 버튼 */}
+      {(mode === "auto" || mode === "quiz" || mode === "chat") && tracks.length > 0 && !tracksLoading && (
         <div className="mb-4 flex gap-2">
           <button
             onClick={() => { setTracks([]); fetchRecommendations(); }}
@@ -368,22 +531,6 @@ export default function Home() {
         loading={tracksLoading}
         onPlay={(track) => playTrack(track, tracks)}
       />
-
-      {/* 나를 위한 추천 바로가기 */}
-      {tracks.length === 0 && !tracksLoading && !error && mode === "auto" && weatherLoading && (
-        <div /> // 날씨 로딩 중엔 빈 공간
-      )}
-
-      <Link
-        href="/for-you"
-        className="mt-8 flex items-center justify-between p-4 rounded-xl bg-lineblack hover:bg-border transition-colors group border border-transparent hover:border-accent/10"
-      >
-        <div>
-          <p className="font-semibold text-sm">나를 위한 추천</p>
-          <p className="text-xs text-lightgray">최근 재생, 좋아하는 장르 기반 맞춤 추천</p>
-        </div>
-        <MdArrowForward size={20} className="text-lightgray group-hover:text-accent-hover transition-colors" />
-      </Link>
     </div>
   );
 }

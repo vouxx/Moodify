@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Name required" }, { status: 400 });
     }
 
-    const res = await fetch(`${SPOTIFY_API}/users/${session.user.id}/playlists`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/users/${session.user.id}/playlists`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${session.accessToken}`,

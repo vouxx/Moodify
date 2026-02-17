@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import Image from "next/image";
@@ -21,6 +21,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { RxDragHandleDots2 } from "react-icons/rx";
 import { IoClose } from "react-icons/io5";
 import type { SpotifyTrack } from "@/lib/spotify";
+import { getAlbumImage } from "@/lib/utils";
 
 interface SortableItemProps {
   track: SpotifyTrack;
@@ -33,7 +34,7 @@ interface SortableItemProps {
   onRemove: () => void;
 }
 
-function SortableQueueItem({ track, index, isCurrent, isPast, isPlaying, sortId, onPlay, onRemove }: SortableItemProps) {
+const SortableQueueItem = memo(function SortableQueueItem({ track, index, isCurrent, isPast, isPlaying, sortId, onPlay, onRemove }: SortableItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sortId });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -41,7 +42,7 @@ function SortableQueueItem({ track, index, isCurrent, isPast, isPlaying, sortId,
     opacity: isDragging ? 0.5 : undefined,
   };
 
-  const albumImg = track.album.images[track.album.images.length - 1]?.url ?? track.album.images[0]?.url;
+  const albumImg = getAlbumImage(track.album.images, "small");
 
   return (
     <div
@@ -111,10 +112,10 @@ function SortableQueueItem({ track, index, isCurrent, isPast, isPlaying, sortId,
       </button>
     </div>
   );
-}
+});
 
 export default function NowPlayingQueue() {
-  const { queue, currentIndex, isPlaying, playTrack, reorderQueue, removeFromQueue } = usePlayer();
+  const { queue, currentIndex, isPlaying, playQueueIndex, reorderQueue, removeFromQueue } = usePlayer();
   const currentRef = useRef<HTMLDivElement>(null);
 
   const sensors = useSensors(
@@ -144,7 +145,7 @@ export default function NowPlayingQueue() {
 
   return (
     <div className="flex flex-col min-h-0 flex-1">
-      <div className="px-4 py-3 flex items-center justify-between">
+      <div className="flex items-center justify-between mb-2">
         <div>
           <h3 className="text-sm font-bold text-white">재생 목록</h3>
           <p className="text-xs text-lightgray mt-0.5">
@@ -154,7 +155,7 @@ export default function NowPlayingQueue() {
         </div>
       </div>
 
-      <div className="overflow-y-auto flex-1 px-2 pb-2 scrollbar-thin">
+      <div className="overflow-y-auto flex-1 scrollbar-thin">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={sortIds} strategy={verticalListSortingStrategy}>
             {queue.map((track, idx) => {
@@ -170,7 +171,7 @@ export default function NowPlayingQueue() {
                     isPast={isPast}
                     isPlaying={isPlaying}
                     sortId={sortIds[idx]}
-                    onPlay={() => playTrack(track, queue)}
+                    onPlay={() => playQueueIndex(idx)}
                     onRemove={() => removeFromQueue(idx)}
                   />
                 </div>

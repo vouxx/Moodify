@@ -1,8 +1,11 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
+import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
+const CACHE_TTL = 5 * 60 * 1000; // 5분
 
 export async function GET(
   _request: Request,
@@ -14,13 +17,18 @@ export async function GET(
   }
 
   const { id } = await params;
+
+  const cacheKey = `artist:${id}`;
+  const cached = getCache<any>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   const headers = { Authorization: `Bearer ${session.accessToken}` };
 
   try {
-    const [artistRes, topTracksRes, albumsRes] = await Promise.all([
-      fetch(`${SPOTIFY_API}/artists/${id}`, { headers }),
-      fetch(`${SPOTIFY_API}/artists/${id}/top-tracks?market=KR`, { headers }),
-      fetch(`${SPOTIFY_API}/artists/${id}/albums?limit=20&include_groups=album,single`, { headers }),
+    // artist 정보 + top-tracks 병렬 호출 (독립 데이터)
+    const [artistRes, topTracksRes] = await Promise.all([
+      spotifyFetch(`${SPOTIFY_API}/artists/${id}`, { headers }),
+      spotifyFetch(`${SPOTIFY_API}/artists/${id}/top-tracks?market=KR`, { headers }),
     ]);
 
     if (!artistRes.ok) {
@@ -37,26 +45,37 @@ export async function GET(
       popularity: artistData.popularity ?? 0,
     };
 
+    const mapTrack = (t: any) => ({
+      id: t.id,
+      name: t.name,
+      artists: (t.artists ?? []).map((a: any) => ({ id: a.id, name: a.name })),
+      album: {
+        id: t.album?.id ?? "",
+        name: t.album?.name ?? "",
+        images: t.album?.images ?? [],
+      },
+      duration_ms: t.duration_ms ?? 0,
+      preview_url: t.preview_url ?? null,
+      uri: t.uri,
+      external_urls: t.external_urls ?? {},
+    });
+
     let topTracks: any[] = [];
     if (topTracksRes.ok) {
       const topData = await topTracksRes.json();
-      topTracks = (topData.tracks ?? []).map((t: any) => ({
-        id: t.id,
-        name: t.name,
-        artists: (t.artists ?? []).map((a: any) => ({ id: a.id, name: a.name })),
-        album: {
-          id: t.album?.id ?? "",
-          name: t.album?.name ?? "",
-          images: t.album?.images ?? [],
-        },
-        duration_ms: t.duration_ms ?? 0,
-        preview_url: t.preview_url ?? null,
-        uri: t.uri,
-        external_urls: t.external_urls ?? {},
-      }));
+      topTracks = (topData.tracks ?? []).map(mapTrack);
+    } else {
+      // 403 폴백: 아티스트 이름으로 search
+      const q = encodeURIComponent(`artist:${artist.name}`);
+      const searchRes = await spotifyFetch(`${SPOTIFY_API}/search?q=${q}&type=track&limit=10`, { headers });
+      if (searchRes.ok) {
+        const searchData = await searchRes.json();
+        topTracks = (searchData.tracks?.items ?? []).map(mapTrack);
+      }
     }
 
     let albums: any[] = [];
+    const albumsRes = await spotifyFetch(`${SPOTIFY_API}/artists/${id}/albums?include_groups=album,single`, { headers });
     if (albumsRes.ok) {
       const albumsData = await albumsRes.json();
       albums = (albumsData.items ?? []).map((a: any) => ({
@@ -69,7 +88,12 @@ export async function GET(
       }));
     }
 
-    return NextResponse.json({ artist, topTracks, albums });
+    const result = { artist, topTracks, albums };
+    // 데이터가 제대로 있을 때만 캐시
+    if (topTracks.length > 0 || albums.length > 0) {
+      setCache(cacheKey, result, CACHE_TTL);
+    }
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[artists] Error:", err);
     return NextResponse.json({ error: "Failed to fetch artist" }, { status: 500 });

@@ -18,32 +18,13 @@ export async function GET() {
   }
 
   try {
+    // 직렬 큐(spotifyFetch) 사용하지 않음 — 큐 점령 방지
     const res = await fetch("https://api.spotify.com/v1/me/playlists?limit=50", {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
 
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers.get("Retry-After") || "3");
-      if (retryAfter <= 5) {
-        await new Promise((r) => setTimeout(r, retryAfter * 1000));
-        const retry = await fetch("https://api.spotify.com/v1/me/playlists?limit=50", {
-          headers: { Authorization: `Bearer ${session.accessToken}` },
-        });
-        if (retry.ok) {
-          const data = await retry.json();
-          const result = { playlists: mapPlaylists(data) };
-          setCache(cacheKey, result, CACHE_TTL);
-          return NextResponse.json(result);
-        }
-      }
-      return NextResponse.json({ error: "Rate limited", playlists: [] }, { status: 429 });
-    }
-
     if (!res.ok) {
-      return NextResponse.json(
-        { error: "Failed to fetch playlists", playlists: [] },
-        { status: res.status },
-      );
+      return NextResponse.json({ playlists: [], retry: true });
     }
 
     const data = await res.json();
@@ -53,10 +34,7 @@ export async function GET() {
     return NextResponse.json(result);
   } catch (err) {
     console.error("[playlists] Error:", err);
-    return NextResponse.json(
-      { error: "Failed to fetch playlists" },
-      { status: 500 }
-    );
+    return NextResponse.json({ playlists: [], retry: true });
   }
 }
 

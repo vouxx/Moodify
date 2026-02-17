@@ -37,53 +37,72 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   useEffect(() => {
     if (status !== "authenticated") return;
 
-    const controller = new AbortController();
-
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout>;
     setFetchError(false);
 
-    fetch("/api/playlists", { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`API error: ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        const list = data.playlists ?? [];
-        setPlaylists(list);
-        setFetchError(false);
-        sessionStorage.setItem(CACHE_KEY, JSON.stringify(list));
-      })
-      .catch((err) => {
-        if (err.name === "AbortError") return;
-        // sessionStorage에 캐시가 있으면 에러 무시 (429 등)
-        try {
-          const cached = sessionStorage.getItem(CACHE_KEY);
-          if (cached) {
-            setPlaylists(JSON.parse(cached));
-            return;
-          }
-        } catch {}
-        console.error("[LibraryMenu] Failed to fetch playlists:", err);
-        setFetchError(true);
-      })
-      .finally(() => setFetched(true));
+    // sessionStorage에 캐시가 있으면 fetch 안 함
+    try {
+      const cached = sessionStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const list = JSON.parse(cached);
+        if (list.length > 0) { setPlaylists(list); setFetched(true); return; }
+      }
+    } catch {}
 
-    return () => controller.abort();
+    fetch("/api/playlists")
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        const list: Playlist[] = data.playlists ?? [];
+        if (list.length > 0) {
+          setPlaylists(list);
+          setFetched(true);
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify(list));
+        } else if (data.retry) {
+          // 1회만 재시도
+          retryTimer = setTimeout(() => {
+            if (cancelled) return;
+            fetch("/api/playlists")
+              .then((r) => r.json())
+              .then((d) => {
+                if (cancelled) return;
+                const l: Playlist[] = d.playlists ?? [];
+                if (l.length > 0) {
+                  setPlaylists(l);
+                  sessionStorage.setItem(CACHE_KEY, JSON.stringify(l));
+                }
+                setFetched(true);
+              })
+              .catch(() => { if (!cancelled) { setFetchError(true); setFetched(true); } });
+          }, 3000);
+        } else {
+          setFetched(true);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setFetchError(true);
+        setFetched(true);
+      });
+    return () => { cancelled = true; clearTimeout(retryTimer); };
   }, [status]);
 
   const showLoading = playlists.length === 0 && !fetched && status !== "unauthenticated";
 
   return (
-    <div className={`text-left w-full flex-1 min-h-0 mt-2 flex flex-col ${collapsed ? 'p-1' : 'p-1.5'}`}>
-      <div className={`text-lightgray text-sm shrink-0 ${collapsed ? 'px-2' : 'p-1.5'}`}>
+    <div className={`text-left w-full flex-1 min-h-0 flex flex-col ${collapsed ? 'px-2 pt-2' : 'mt-2'}`}>
+      <div className={`text-lightgray text-sm shrink-0 ${collapsed ? '' : 'p-1.5'}`}>
         {collapsed ? (
           <div className="flex flex-col items-center gap-1">
+            <div className="w-full h-px bg-white/10 mb-1" />
             <button
               onClick={toggleLeftSidebar}
-              className="w-10 h-10 flex items-center justify-center text-lightgray hover:text-white transition-colors"
+              className="w-10 h-10 flex items-center justify-center rounded-lg text-lightgray hover:text-white hover:bg-white/5 transition-all"
             >
               <TbLayoutSidebarLeftExpandFilled className="text-xl" />
             </button>
-            <span className="w-10 h-10 flex items-center justify-center text-lightgray hover:text-white transition-colors cursor-default">
+            <span className="w-10 h-10 flex items-center justify-center rounded-lg text-lightgray hover:text-white hover:bg-white/5 transition-all cursor-default">
               <LuLibrary className="text-xl" />
             </span>
           </div>

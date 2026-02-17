@@ -1,18 +1,38 @@
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
-/** Spotify API fetch with automatic 429 retry (up to 3 times) */
-export async function spotifyFetch(url: string, options: RequestInit = {}): Promise<Response> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, options);
-    if (res.status === 429) {
-      const retryAfter = parseInt(res.headers.get("Retry-After") ?? "1", 10);
-      const waitMs = Math.max(retryAfter, 1) * 1000;
-      await new Promise((r) => setTimeout(r, waitMs));
-      continue;
-    }
-    return res;
+/**
+ * 전역 rate limit 쿨다운 — 429 발생 시 모든 요청을 일시 중단
+ */
+let _cooldownUntil = 0;
+let _queue: Promise<void> = Promise.resolve();
+
+export function spotifyFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const job = _queue.then(() => _spotifyFetchInner(url, options));
+  _queue = job.then(
+    () => new Promise((r) => setTimeout(r, 100)),
+    () => new Promise((r) => setTimeout(r, 100)),
+  );
+  return job;
+}
+
+async function _spotifyFetchInner(url: string, options: RequestInit): Promise<Response> {
+  // 쿨다운 중이면 대기 후 시도 (즉시 실패 대신)
+  const cooldownRemaining = _cooldownUntil - Date.now();
+  if (cooldownRemaining > 0) {
+    await new Promise((r) => setTimeout(r, Math.min(cooldownRemaining, 3000)));
   }
-  return fetch(url, options);
+
+  const res = await fetch(url, options);
+  if (res.status === 429) {
+    const retryAfter = parseInt(res.headers.get("Retry-After") ?? "3", 10);
+    _cooldownUntil = Date.now() + retryAfter * 1000;
+    // 1회 재시도
+    await new Promise((r) => setTimeout(r, Math.min(retryAfter * 1000, 3000)));
+    const retry = await fetch(url, options);
+    if (retry.status !== 429) return retry;
+    return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 });
+  }
+  return res;
 }
 
 export interface SpotifyTrack {
@@ -47,34 +67,33 @@ export interface RecommendationParams {
 export async function getRecommendations(
   accessToken: string,
   params: RecommendationParams
-): Promise<SpotifyTrack[]> {
+): Promise<{ tracks: SpotifyTrack[]; debugLog: string[] }> {
   const limit = params.limit ?? 20;
   const genres = params.seed_genres.slice(0, 5);
-
-  // 개발 모드 앱은 Search limit 최대 10 (2026년 2월 변경)
+  const debugLog: string[] = [];
   const trackMap = new Map<string, SpotifyTrack>();
 
-  for (const genre of genres) {
+  async function search(q: string) {
     const query = new URLSearchParams({
-      q: `genre:${genre}`,
+      q,
       type: "track",
       limit: "10",
       market: "KR",
     });
 
-    const res = await fetch(`${SPOTIFY_API}/search?${query}`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/search?${query}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
 
     if (!res.ok) {
-      const errorBody = await res.text();
-      console.error(`[spotify] Search API error for genre "${genre}":`, res.status, errorBody);
-      continue;
+      const body = await res.text();
+      debugLog.push(`q="${q}" status=${res.status} err=${body.slice(0, 100)}`);
+      return;
     }
 
     const data = await res.json();
     const tracks: SpotifyTrack[] = data.tracks?.items ?? [];
-
+    debugLog.push(`q="${q}" → ${tracks.length} tracks`);
     for (const track of tracks) {
       if (!trackMap.has(track.id)) {
         trackMap.set(track.id, track);
@@ -82,14 +101,21 @@ export async function getRecommendations(
     }
   }
 
-  // 결과를 셔플해서 다양성 확보
-  const allTracks = Array.from(trackMap.values());
-  for (let i = allTracks.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [allTracks[i], allTracks[j]] = [allTracks[j], allTracks[i]];
+  // 1차: 장르 OR 결합 검색 (1번의 API 호출)
+  const genreQuery = genres.map((g) => `genre:${g}`).join(" OR ");
+  await search(genreQuery);
+
+  // 2차: 부족하면 키워드 OR 결합 검색 (1번의 API 호출)
+  if (trackMap.size < 5) {
+    const keywordQuery = genres.join(" OR ");
+    await search(keywordQuery);
   }
 
-  return allTracks.slice(0, limit);
+  // 결과를 셔플해서 다양성 확보
+  const { shuffle } = await import("@/lib/utils");
+  const allTracks = shuffle(Array.from(trackMap.values()));
+
+  return { tracks: allTracks.slice(0, limit), debugLog };
 }
 
 /** Spotify API 응답에서 SpotifyTrack 추출 (서버 사이드 공통 유틸) */

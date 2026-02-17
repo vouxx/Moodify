@@ -1,8 +1,11 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
+import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
+const CACHE_TTL = 30 * 1000; // 30초
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -19,6 +22,10 @@ export async function GET(req: NextRequest) {
   const limit = req.nextUrl.searchParams.get("limit") || "10";
   const offset = req.nextUrl.searchParams.get("offset") || "0";
 
+  const cacheKey = `search:${q.trim()}:${type}:${limit}:${offset}`;
+  const cached = getCache<any>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   try {
     const params = new URLSearchParams({
       q: q.trim(),
@@ -28,7 +35,7 @@ export async function GET(req: NextRequest) {
       market: "KR",
     });
 
-    const res = await fetch(`${SPOTIFY_API}/search?${params}`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/search?${params}`, {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
 
@@ -80,7 +87,9 @@ export async function GET(req: NextRequest) {
       description: p.description ?? "",
     }));
 
-    return NextResponse.json({ tracks, artists, albums, playlists });
+    const result = { tracks, artists, albums, playlists };
+    setCache(cacheKey, result, CACHE_TTL);
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[search] Error:", err);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });

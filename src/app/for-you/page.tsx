@@ -1,16 +1,40 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import RecentlyPlayed from "@/components/recommend/RecentlyPlayed";
 import GenreRecommendations from "@/components/recommend/GenreRecommendations";
 import RecentlyPlayedRecommendations from "@/components/recommend/RecentlyPlayedRecommendations";
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 import Link from "next/link";
+import type { ForYouData } from "@/types/forYou";
 
 export default function ForYouPage() {
   const { data: session, status } = useSession();
+  const [data, setData] = useState<ForYouData | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  if (status === "loading") {
+  useEffect(() => {
+    if (!session?.accessToken) return;
+
+    let cancelled = false;
+    setLoading(true);
+
+    fetch("/api/for-you")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => {
+        if (cancelled) return;
+        if (d) setData(d);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [session?.accessToken]);
+
+  if (status === "loading" || (loading && !data)) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
@@ -52,9 +76,9 @@ export default function ForYouPage() {
         </div>
       </Link>
 
-      <RecentlyPlayed />
-      <RecentlyPlayedRecommendations />
-      <GenreRecommendations />
+      <RecentlyPlayed tracks={data?.recentlyPlayed ?? []} />
+      <RecentlyPlayedRecommendations tracks={data?.recommendations ?? []} />
+      <GenreRecommendations sections={data?.genreSections ?? []} />
     </div>
   );
 }

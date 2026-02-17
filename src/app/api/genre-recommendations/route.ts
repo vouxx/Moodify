@@ -1,7 +1,10 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { extractTrack } from "@/lib/spotify";
+import { extractTrack, spotifyFetch } from "@/lib/spotify";
+import { getCache, setCache } from "@/lib/cache";
+
+const CACHE_TTL = 10 * 60 * 1000; // 10분
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -14,6 +17,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing query" }, { status: 400 });
   }
 
+  const cacheKey = `genre-rec:${session.user?.email}:${query}`;
+  const cached = getCache<any>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
   try {
     const params = new URLSearchParams({
       q: query,
@@ -22,7 +29,7 @@ export async function GET(req: NextRequest) {
       market: "KR",
     });
 
-    const res = await fetch(`https://api.spotify.com/v1/search?${params}`, {
+    const res = await spotifyFetch(`https://api.spotify.com/v1/search?${params}`, {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
 
@@ -41,7 +48,9 @@ export async function GET(req: NextRequest) {
       [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
     }
 
-    return NextResponse.json({ tracks });
+    const result = { tracks };
+    setCache(cacheKey, result, CACHE_TTL);
+    return NextResponse.json(result);
   } catch (err) {
     console.error("[genre-recommendations] Error:", err);
     return NextResponse.json({ tracks: [] });

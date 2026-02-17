@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { SpotifyTrack } from "@/lib/spotify";
 import { formatDuration } from "@/lib/spotify";
 import { usePlayer } from "@/lib/playerContext";
+import { getAlbumImage } from "@/lib/utils";
 import { useToast } from "@/components/common/Toast";
 import { MdBlock, MdMoreVert } from "react-icons/md";
 
@@ -115,7 +116,7 @@ export default function TrackList({ tracks, loading, onPlay }: Props) {
 
                 {track.album.images[0] && (
                   <Image
-                    src={track.album.images[track.album.images.length - 1]?.url ?? track.album.images[0].url}
+                    src={getAlbumImage(track.album.images, "small")}
                     alt={track.album.name}
                     width={40}
                     height={40}

@@ -2,7 +2,7 @@ import SpotifyProvider from "next-auth/providers/spotify";
 import type { AuthOptions } from "next-auth";
 
 export const authOptions: AuthOptions = {
-  debug: true,
+  debug: false,
   providers: [
     SpotifyProvider({
       clientId: process.env.SPOTIFY_CLIENT_ID!,

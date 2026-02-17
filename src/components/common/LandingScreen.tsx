@@ -20,12 +20,14 @@ export default function LandingScreen() {
         </div>
 
         <div className="flex flex-col items-center gap-2 mt-2">
-          <h1 className="text-5xl md:text-6xl font-bold tracking-tight bg-clip-text text-transparent landing-gradient-text landing-enter-2">
-            Moodify
+          <h1 className="landing-enter-2">
+            <span className="text-5xl md:text-6xl font-bold tracking-tight bg-clip-text text-transparent landing-gradient-text">
+              Moodify
+            </span>
           </h1>
           <p className="text-base text-lightgray leading-relaxed text-center landing-enter-3">
             안녕, 나는 <span className="text-pink font-semibold">Moody</span>야.<br />
-            지금 너를 위한 음악을 고르고 있어.
+            너를 위해 Spotify에서 딱 맞는 음악을 골라줄게.
           </p>
         </div>
 

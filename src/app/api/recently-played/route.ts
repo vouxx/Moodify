@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { extractTrack } from "@/lib/spotify";
+import { extractTrack, spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
@@ -20,17 +20,9 @@ export async function GET() {
   }
 
   try {
-    const res = await fetch(`${SPOTIFY_API}/me/player/recently-played?limit=20`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/me/player/recently-played?limit=20`, {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
-
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers.get("Retry-After") || "3");
-      if (retryAfter <= 5) {
-        await new Promise((r) => setTimeout(r, retryAfter * 1000));
-        return GET();
-      }
-    }
 
     if (!res.ok) {
       return NextResponse.json({ error: "Failed to fetch" }, { status: res.status });

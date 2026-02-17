@@ -86,3 +86,21 @@
 - Gemini 2.0 Flash AI 연동 (퀴즈 분석 → mood/feeling/genres/comment)
 - AI 실패 시 규칙 기반 폴백 무중단 전환
 - 홈 3모드 탭: Moody 추천 / Moody에게 물어보기 / 직접 선택
+
+## Phase 10: UI/UX 디자인 개선 ✅
+- 시작화면 blob 애니메이션, 그라디언트 타이틀, 등장 모션
+- 로고 리디자인 (Moody 글로우 링 SVG)
+- 폰트 계층 통일 (페이지 헤더 2xl/3xl → 섹션 lg → 본문 sm → 보조 xs)
+- PiP 정사각형 앨범 커버 + hover 오버레이
+
+## Phase 11: Liquid Glass 리디자인 ✅
+- Apple Liquid Glass 위젯 스타일 전체 적용
+- `.glass-panel` / `.glass-player` CSS 유틸리티
+- 패널 간격, 다크 모드 반투명, 컬러 통일 (text-pink)
+
+## Phase 12: Spotify API 429 대응 + 호출 구조 최적화 ✅
+- `spotifyFetch` 직렬 큐 + 429 재시도 유틸리티
+- 전체 API 라우트에 적용 (15개)
+- `/api/for-you` 통합 엔드포인트 (14 → 5~7 호출)
+- React Strict Mode AbortController 이슈 수정
+- 기존 라우트 캐시 추가 + 불필요 호출 제거

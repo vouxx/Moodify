@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePlayer } from "@/lib/playerContext";
+import MarqueeText from "@/components/common/MarqueeText";
 
 export default function PlayingTrackInfo() {
   const { currentTrack } = usePlayer();
 
   return (
-    <div className="transition-all duration-300 ease-in-out flex flex-col justify-center mr-4 text-left min-w-0">
-      <p className="block max-w-[310px] text-[14px] leading-[22px] text-left text-white truncate">
+    <div className="transition-all duration-300 ease-in-out flex flex-col justify-center mr-4 text-left min-w-0 max-w-[310px]">
+      <MarqueeText key={`title-${currentTrack?.id}`} className="text-sm leading-[22px] text-white" always>
         {currentTrack ? (
           <Link href={`/album/${currentTrack.album.id}`} className="hover:underline">
             {currentTrack.name}
@@ -16,8 +17,8 @@ export default function PlayingTrackInfo() {
         ) : (
           "재생 중인 곡 없음"
         )}
-      </p>
-      <p className="block max-w-[310px] text-[11px] leading-[18px] text-left text-lightgray truncate">
+      </MarqueeText>
+      <MarqueeText key={`artist-${currentTrack?.id}`} className="text-[11px] leading-[18px] text-lightgray" always>
         {currentTrack?.artists.map((a, i) => (
           <span key={a.id}>
             {i > 0 && ", "}
@@ -26,7 +27,7 @@ export default function PlayingTrackInfo() {
             </Link>
           </span>
         ))}
-      </p>
+      </MarqueeText>
     </div>
   );
 }

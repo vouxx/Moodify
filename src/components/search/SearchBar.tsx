@@ -4,10 +4,12 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { IoSearch, IoClose } from "react-icons/io5";
 import { useSearch, getSearchHistory, addSearchHistory, clearSearchHistory } from "@/lib/useSearch";
+import type { SearchTrack } from "@/lib/useSearch";
 import Image from "next/image";
 import Link from "next/link";
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
+import { getAlbumImage } from "@/lib/utils";
 
 export default function SearchBar() {
   const router = useRouter();
@@ -57,12 +59,12 @@ export default function SearchBar() {
     router.push(`/search?q=${encodeURIComponent(q.trim())}`);
   };
 
-  const handleTrackPlay = (track: any) => {
+  const handleTrackPlay = (track: SearchTrack) => {
     const spotifyTrack: SpotifyTrack = {
       id: track.id,
       name: track.name,
       artists: track.artists,
-      album: track.album,
+      album: track.album as SpotifyTrack["album"],
       duration_ms: track.duration_ms,
       preview_url: track.preview_url,
       uri: track.uri,
@@ -138,7 +140,7 @@ export default function SearchBar() {
               {results.tracks.length > 0 && (
                 <div className="mb-2">
                   <p className="text-xs font-semibold text-lightgray px-2 py-1">트랙</p>
-                  {results.tracks.slice(0, 4).map((track: any) => (
+                  {results.tracks.slice(0, 4).map((track) => (
                     <button
                       key={track.id}
                       onClick={() => handleTrackPlay(track)}
@@ -146,14 +148,14 @@ export default function SearchBar() {
                     >
                       {track.album.images?.[0] && (
                         <Image
-                          src={track.album.images[track.album.images.length - 1]?.url ?? track.album.images[0].url}
+                          src={getAlbumImage(track.album.images, "small")}
                           alt="" width={32} height={32} className="rounded flex-shrink-0"
                         />
                       )}
                       <div className="min-w-0 text-left">
                         <p className="text-sm text-white truncate">{track.name}</p>
                         <p className="text-xs text-lightgray truncate">
-                          {track.artists.map((a: any) => a.name).join(", ")}
+                          {track.artists.map((a) => a.name).join(", ")}
                         </p>
                       </div>
                     </button>
@@ -165,7 +167,7 @@ export default function SearchBar() {
               {results.artists.length > 0 && (
                 <div className="mb-2">
                   <p className="text-xs font-semibold text-lightgray px-2 py-1">아티스트</p>
-                  {results.artists.slice(0, 3).map((artist: any) => (
+                  {results.artists.slice(0, 3).map((artist) => (
                     <Link
                       key={artist.id}
                       href={`/artist/${artist.id}`}
@@ -174,7 +176,7 @@ export default function SearchBar() {
                     >
                       {artist.images?.[0] && (
                         <Image
-                          src={artist.images[artist.images.length - 1]?.url ?? artist.images[0].url}
+                          src={getAlbumImage(artist.images, "small")}
                           alt="" width={32} height={32} className="rounded-full flex-shrink-0"
                         />
                       )}
@@ -191,7 +193,7 @@ export default function SearchBar() {
               {results.albums.length > 0 && (
                 <div className="mb-2">
                   <p className="text-xs font-semibold text-lightgray px-2 py-1">앨범</p>
-                  {results.albums.slice(0, 3).map((album: any) => (
+                  {results.albums.slice(0, 3).map((album) => (
                     <Link
                       key={album.id}
                       href={`/album/${album.id}`}
@@ -200,14 +202,14 @@ export default function SearchBar() {
                     >
                       {album.images?.[0] && (
                         <Image
-                          src={album.images[album.images.length - 1]?.url ?? album.images[0].url}
+                          src={getAlbumImage(album.images, "small")}
                           alt="" width={32} height={32} className="rounded flex-shrink-0"
                         />
                       )}
                       <div className="min-w-0">
                         <p className="text-sm text-white truncate">{album.name}</p>
                         <p className="text-xs text-lightgray truncate">
-                          {album.artists?.map((a: any) => a.name).join(", ")}
+                          {album.artists?.map((a) => a.name).join(", ")}
                         </p>
                       </div>
                     </Link>

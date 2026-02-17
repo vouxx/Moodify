@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 10 완료 ✅
+## Current Phase: Phase 16 진행 중 🔄
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -143,3 +143,116 @@
   - [x] 앨범 커버 풀사이즈 정사각형 (280x280)
   - [x] 마우스 호버 시 오버레이 (트랙 정보 + 컨트롤 페이드인)
   - [x] 컨트롤 가운데 정렬
+
+### Phase 11: Liquid Glass 리디자인 ✅
+- [x] Apple Liquid Glass 위젯 스타일 적용 (반투명 유리 패널 + backdrop-blur)
+  - [x] `.glass-panel` / `.glass-player` CSS 유틸리티 클래스
+  - [x] 다크 모드 surface 불투명 → 반투명 변경
+  - [x] 다크 모드 body 그라데이션 5레이어 강화
+- [x] 레이아웃 간격 조정 (p-1.5 + gap-1.5)
+- [x] 패널별 glass 적용 (LeftSide, DynamicBackground, RightSidePanel, Player)
+- [x] 컬러 통일: 모든 active 상태 → text-pink (Shuffle, Repeat, Like, Lyrics, PlayList, DeviceConnect)
+- [x] UserMenu 리디자인 (glass-panel 드롭다운 + 애니메이션)
+- [x] LibraryMenu 스타일 통일 (배경 제거, text-lightgray, hover:bg-white/5)
+- [x] 사이드바 접기 토글 slide-in 애니메이션
+- [x] 리사이즈 핸들 radius 영역 내 제한
+- [x] 스크롤바 clipping 수정 (margin-top/bottom)
+- [x] 우측 패널 폭 확장 (280→320px), 플레이어 트랙 정보 영역 확장
+- [x] 모든 페이지 now-playing indicator 통일 (TopTracksList, RecentlyPlayed, text-accent→text-pink)
+
+### Phase 12: Spotify API 429 대응 + 호출 구조 최적화 ✅
+- [x] `spotifyFetch` 유틸리티 — 429 자동 재시도 (최대 3회) + 직렬 큐 (100ms 간격)
+- [x] 전체 15개 API 라우트에 `spotifyFetch` 적용
+- [x] NextAuth debug 모드 끄기
+- [x] React Strict Mode AbortController → cancelled 플래그 패턴 (8개 컴포넌트)
+- [x] LibraryMenu 클라이언트 재시도 로직 (retry: true + 최대 5회)
+- [x] `/api/for-you` 통합 엔드포인트 (14 → 5~7 Spotify 호출)
+  - [x] 타입 정의 (`src/types/forYou.ts`)
+  - [x] 통합 라우트 (`src/app/api/for-you/route.ts`)
+  - [x] for-you 페이지 단일 fetch + props 전달
+  - [x] RecentlyPlayed, GenreRecommendations, RecentlyPlayedRecommendations props 방식으로 변경
+- [x] 기존 라우트 정리
+  - [x] `/api/top-genres` — 불필요한 artists?ids= 호출 제거
+  - [x] `/api/genre-recommendations` — 10분 캐시 추가
+  - [x] `/api/recently-played-recommendations` — 5분 캐시 추가
+
+### Phase 13: UX 폴리싱 + API 안정화 ✅
+- [x] 시작화면 문구 변경 ("너를 위해 Spotify에서 딱 맞는 음악을 골라줄게")
+- [x] 시작화면 Moodify 그라디언트 애니메이션 수정 (CSS animation 충돌 — span 분리)
+- [x] MoodyAvatar 선 두께 조정 (dot 2.6배, glow 축소) + 컨테이너 크기 수정 (px → 2*r+dot)
+- [x] 홈 페이지 레이아웃 재정비 (flex column, my-auto 수직 중앙, 요소 순서 조정)
+- [x] 아티스트 페이지 데이터 미표시 수정
+  - [x] top-tracks 403 → Search API 폴백
+  - [x] albums 400 Invalid limit → limit 파라미터 제거
+  - [x] 서버 캐시 5분 + 클라이언트 sessionStorage 캐시
+- [x] API 호출 최적화
+  - [x] React Strict Mode 비활성화 (useEffect 2회 실행 방지)
+  - [x] spotifyFetch 재시도 3→2회, 대기 상한 5s→3s
+  - [x] LibraryMenu 재시도 5→1회, sessionStorage 캐시 우선
+  - [x] Playlists API 직렬 큐 제거 (큐 블로킹 방지)
+  - [x] 아티스트/앨범/통계 페이지 sessionStorage 캐시 추가
+- [x] 앨범 그리드 다크 배경 수정 (bg-[#181818] → bg-white/5)
+- [x] MarqueeText 바운스 스크롤 컴포넌트
+  - [x] 플레이어: 항상 애니메이션 (always prop)
+  - [x] 바운스 애니메이션 (좌우 왕복, linear, 거리 비례 duration)
+  - [x] key prop으로 트랙 변경 시만 재마운트
+- [x] 패널 패딩 통일
+  - [x] 왼쪽: pl-3 pr-3 py-4 (부모에서 일괄)
+  - [x] 컨텐츠: px-4 md:px-8 py-4 (헤더와 동일)
+  - [x] 오른쪽: pl-3 pr-4 py-4
+- [x] 통계 페이지 표시 개수 확대 (트랙 20→50, 아티스트 15→50)
+
+### Phase 14: 코드 최적화 + 리팩토링 ✅
+- [x] 성능 최적화
+  - [x] `next.config.mjs` — image formats (avif/webp) + optimizePackageImports (react-icons)
+  - [x] `layout.tsx` — FullscreenPlayer, KeyboardShortcuts dynamic import
+  - [x] `page.tsx` — MoodyQuiz, MoodyOnboarding, MoodyPreferences dynamic import
+  - [x] `LibraryItems`, `SortableQueueItem` — React.memo 적용
+- [x] 중복 유틸리티 추출
+  - [x] `src/lib/utils.ts` 생성 — shuffle, getAlbumImage, calcGenreDistribution
+  - [x] for-you, spotify.ts — shuffle 교체
+  - [x] top-artists, top-genres, recently-played-recommendations — calcGenreDistribution 교체
+  - [x] TopTracksList, TrackList, SearchResults, SearchBar, NowPlayingQueue — getAlbumImage 교체
+- [x] API 라우트 정리
+  - [x] stats/top-tracks, stats/top-artists — 5분 서버 캐시 추가
+  - [x] cache.ts — LRU 제한 (MAX_ENTRIES 100) 추가
+  - [x] tracks/like PUT/DELETE — try-catch 안전 처리
+- [x] any 타입 제거
+  - [x] useSearch.ts — SearchTrack, SearchArtist, SearchAlbum, SearchPlaylist 타입 정의
+  - [x] SearchBar.tsx, SearchResults.tsx — 타입 적용, any 제거
+  - [x] stats/page.tsx — result 타입 정의
+  - [x] for-you/route.ts — topArtists 타입 정의
+- [x] 대형 파일 리팩토링
+  - [x] page.tsx — 중복 분석+추천 로직 `analyzeAndRecommend()` 통합 (599→536줄, -63줄)
+- [x] CSS 정리
+  - [x] globals.css — 미사용 keyframes 제거 (moody-float, pulse-glow)
+- [x] 최종 빌드 검증 통과
+
+### Phase 15: 레거시 정리 + API 호출 최적화 ✅
+- [x] 버그 수정
+  - [x] 플레이리스트 상세 429 에러 — spotifyFetch → 직접 fetch
+  - [x] repeat "one" 한 번만 반복 — endHandledRef 리셋 추가
+- [x] 레거시 코드 정리
+  - [x] 미사용 파일 삭제 (token.ts, getProfile.js, useCrossfade.ts, TrackBar.tsx, Bar.tsx)
+  - [x] axios 의존성 제거
+  - [x] 디버그 console.log 제거 (playerContext 5개, top-genres 2개)
+- [x] 의존성 최신화
+  - [x] TypeScript 5.4.5 → 5.9.3
+  - [x] tsconfig.json — allowJs 제거, target ES2017 → ES2022
+- [x] Spotify API 호출 최적화
+  - [x] spotifyFetch 큐 딜레이 200ms → 100ms
+  - [x] for-you 장르 검색 통합 (5-7회 → 2회 OR 결합)
+  - [x] artist 페이지 호출 병렬화 (artist+top-tracks Promise.all)
+  - [x] albums/[id] 큐 제거 (직접 fetch)
+  - [x] 캐시 추가: audio-features(10분), auto-recommend(3분), tracks/like(1분), search(30초), recommendations(3분)
+
+### Phase 16: 플레이리스트 상세페이지 429 안정화 🔄
+- [x] API 라우트 패턴 통일 — 앨범 상세페이지와 동일 구조로 변경
+  - [x] `/api/playlists/[id]` 에러 처리: `200 + retry:true` → HTTP 에러 상태 코드 직접 반환
+  - [x] 서버 캐시 TTL 3분 → 5분 통일
+- [x] 클라이언트 패턴 통일 — 앨범 상세페이지와 동일 구조로 변경
+  - [x] `useCallback` + `error` state + `retryCount` → `useEffect` 직접 사용
+  - [x] `retry` 플래그 체크 → `res.status === 429` 직접 체크, 2회/3초 재시도
+  - [x] 실패 시 간결한 텍스트 메시지
+- [x] 서버 Retry-After 존중 — 429 시 Spotify `Retry-After` 헤더(최대 5초 cap)만큼 대기 후 1회 재시도
+- [ ] 근본 원인 조사 — 앱 전체 API 호출량이 rate limit 초과, 추가 최적화 필요

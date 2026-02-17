@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { spotifyFetch } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -22,7 +23,7 @@ export async function PUT(
     if (name !== undefined) body.name = name;
     if (description !== undefined) body.description = description;
 
-    const res = await fetch(`${SPOTIFY_API}/playlists/${id}`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}`, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${session.accessToken}`,

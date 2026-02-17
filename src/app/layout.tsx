@@ -9,8 +9,10 @@ import LeftSide from "@/layout/LeftSide";
 import Header from "@/layout/Header";
 import Player from "@/layout/Player";
 import RightSidePanel from "@/layout/RightSidePanel";
-import FullscreenPlayer from "@/components/fullscreen/FullscreenPlayer";
-import KeyboardShortcuts from "@/components/common/KeyboardShortcuts";
+import dynamic from "next/dynamic";
+
+const FullscreenPlayer = dynamic(() => import("@/components/fullscreen/FullscreenPlayer"));
+const KeyboardShortcuts = dynamic(() => import("@/components/common/KeyboardShortcuts"));
 import DynamicBackground from "@/components/common/DynamicBackground";
 import { ToastProvider } from "@/components/common/Toast";
 import { ThemeProvider } from "@/lib/themeContext";
@@ -38,15 +40,15 @@ export default async function RootLayout({
           <ThemeProvider>
           <ToastProvider>
             <div className='flex flex-col w-screen h-screen overflow-hidden text-white gap-1.5 p-1.5'>
-              <div className='flex flex-row flex-1 gap-1.5 min-h-0'>
+              <div className='flex flex-row flex-1 min-h-0'>
                 {/* LeftSide - 태블릿 이상 */}
-                <div className="hidden md:block">
+                <div className="hidden md:block mr-1.5">
                   <LeftSide />
                 </div>
                 {/* Main */}
                 <DynamicBackground>
                   <Header />
-                  <div className="px-4 md:px-8 py-2 md:py-4 overflow-y-auto h-[calc(100%-64px)] scrollbar-thin">
+                  <div className="px-4 md:px-8 py-4 overflow-y-auto h-[calc(100%-64px)] scrollbar-thin">
                     {children}
                   </div>
                 </DynamicBackground>

@@ -1,64 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
+import type { ForYouSectionWithTracks, ForYouSection } from "@/types/forYou";
 import Image from "next/image";
 
-interface Section {
-  type: "genre" | "artist";
-  name: string;
-  label: string;
-  query: string;
+interface Props {
+  sections: ForYouSectionWithTracks[];
 }
 
-interface SectionWithTracks {
-  section: Section;
-  tracks: SpotifyTrack[];
-}
-
-export default function GenreRecommendations() {
-  const { data: session } = useSession();
+export default function GenreRecommendations({ sections }: Props) {
   const { playTrack, loadQueue } = usePlayer();
-  const [sections, setSections] = useState<SectionWithTracks[]>([]);
-
-  useEffect(() => {
-    if (!session?.accessToken) return;
-
-    const controller = new AbortController();
-
-    (async () => {
-      try {
-        const res = await fetch("/api/top-genres", { signal: controller.signal });
-        if (!res.ok) return;
-        const data = await res.json();
-        const sectionList: Section[] = data.sections ?? [];
-        if (!sectionList.length) return;
-
-        const results = await Promise.all(
-          sectionList.map(async (section) => {
-            try {
-              const r = await fetch(
-                `/api/genre-recommendations?query=${encodeURIComponent(section.query)}`,
-                { signal: controller.signal }
-              );
-              if (!r.ok) return null;
-              const { tracks } = await r.json();
-              if (!tracks?.length) return null;
-              return { section, tracks } as SectionWithTracks;
-            } catch {
-              return null;
-            }
-          })
-        );
-
-        setSections(results.filter(Boolean) as SectionWithTracks[]);
-      } catch {}
-    })();
-
-    return () => controller.abort();
-  }, [session?.accessToken]);
 
   if (sections.length === 0) return null;
 
@@ -67,7 +19,7 @@ export default function GenreRecommendations() {
     playTrack(track, tracks);
   };
 
-  const getSectionTitle = (section: Section) => {
+  const getSectionTitle = (section: ForYouSection) => {
     if (section.type === "artist") {
       return `${section.label} 팬이라면`;
     }

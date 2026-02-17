@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { usePlayer } from "@/lib/playerContext";
@@ -9,6 +9,7 @@ import PlaylistActionBar from "@/components/playlist/PlaylistActionBar";
 import PlaylistTrackTable from "@/components/playlist/PlaylistTrackTable";
 import type { PlaylistDetail } from "@/types/playlist";
 import type { SpotifyTrack } from "@/lib/spotify";
+import { shuffle } from "@/lib/utils";
 
 interface PlaylistTrackItem extends SpotifyTrack {
   added_at?: string;
@@ -22,87 +23,73 @@ export default function PlaylistDetailPage() {
   const [playlist, setPlaylist] = useState<PlaylistDetail | null>(null);
   const [tracks, setTracks] = useState<PlaylistTrackItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    const controller = new AbortController();
-
-    setLoading(true);
-    setError(null);
-
-    fetch(`/api/playlists/${id}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) {
-          if (res.status === 429) throw new Error("요청이 너무 많습니다. 잠시 후 다시 시도해주세요.");
-          throw new Error("fetch failed");
-        }
-        return res.json();
-      })
-      .then((data) => {
+    // sessionStorage 캐시 확인
+    const cacheKey = `playlist:${id}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const data = JSON.parse(cached);
         setPlaylist(data.playlist);
-        setTracks(data.tracks);
-      })
-      .catch((err) => {
-        if (err.name === "AbortError") return;
-        setError(err.message || "플레이리스트를 불러올 수 없습니다.");
-      })
-      .finally(() => {
+        setTracks(data.tracks ?? []);
         setLoading(false);
-      });
+        return;
+      }
+    } catch {}
 
-    return () => controller.abort();
-  }, [id, status]);
+    let cancelled = false;
 
-  const handlePlayAll = useCallback(() => {
-    if (tracks.length === 0) return;
-    playTrack(tracks[0], tracks);
-  }, [tracks, playTrack]);
+    const fetchPlaylist = async (retries = 2): Promise<void> => {
+      try {
+        const res = await fetch(`/api/playlists/${id}`);
+        if (cancelled) return;
+        if (res.status === 429 && retries > 0) {
+          await new Promise((r) => setTimeout(r, 3000));
+          if (!cancelled) return fetchPlaylist(retries - 1);
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setPlaylist(data.playlist);
+        setTracks(data.tracks ?? []);
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+      } catch {}
+    };
 
-  const handleShuffle = useCallback(() => {
-    if (tracks.length === 0) return;
-    const shuffled = [...tracks];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    fetchPlaylist().finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [status, id]);
+
+  const handlePlayAll = () => {
+    if (tracks.length > 0) playTrack(tracks[0], tracks);
+  };
+
+  const handleShuffle = () => {
+    if (tracks.length > 0) {
+      const shuffled = shuffle(tracks);
+      playTrack(shuffled[0], shuffled);
     }
-    playTrack(shuffled[0], shuffled);
-  }, [tracks, playTrack]);
+  };
 
-  const handleTrackPlay = useCallback(
-    (track: SpotifyTrack) => {
-      playTrack(track, tracks);
-    },
-    [tracks, playTrack]
-  );
+  const handleTrackPlay = (track: SpotifyTrack) => {
+    playTrack(track, tracks);
+  };
 
-  if (status === "loading" || loading) {
+  if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin mb-4" />
-        <p className="text-lightgray text-sm">로딩 중...</p>
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin" />
       </div>
     );
   }
 
-  if (status === "unauthenticated") {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <p className="text-lightgray">로그인이 필요합니다</p>
-      </div>
-    );
+  if (!playlist) {
+    return <p className="text-lightgray text-center mt-20">플레이리스트를 불러올 수 없습니다</p>;
   }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <p className="text-[#ff6b6b]">{error}</p>
-      </div>
-    );
-  }
-
-  if (!playlist) return null;
 
   return (
     <div className="pb-4">

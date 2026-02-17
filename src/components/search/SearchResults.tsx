@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
-import type { SearchResults as SearchResultsType } from "@/lib/useSearch";
+import type { SearchResults as SearchResultsType, SearchTrack } from "@/lib/useSearch";
+import { getAlbumImage } from "@/lib/utils";
 
 type Tab = "all" | "tracks" | "artists" | "albums" | "playlists";
 
@@ -46,12 +47,12 @@ export default function SearchResults({
 
   if (!results) return null;
 
-  const handleTrackPlay = (track: any, allTracks: any[]) => {
+  const handleTrackPlay = (track: SearchTrack, allTracks: SearchTrack[]) => {
     const mapped: SpotifyTrack[] = allTracks.map((t) => ({
       id: t.id,
       name: t.name,
       artists: t.artists,
-      album: t.album,
+      album: t.album as SpotifyTrack["album"],
       duration_ms: t.duration_ms,
       preview_url: t.preview_url,
       uri: t.uri,
@@ -90,7 +91,7 @@ export default function SearchResults({
         <div className="mb-8">
           <h2 className="text-lg font-bold mb-3">트랙</h2>
           <div className="space-y-1">
-            {results.tracks.map((track: any, i: number) => (
+            {results.tracks.map((track, i) => (
               <button
                 key={track.id}
                 onClick={() => handleTrackPlay(track, results.tracks)}
@@ -104,7 +105,7 @@ export default function SearchResults({
                 </span>
                 {track.album.images?.[0] && (
                   <Image
-                    src={track.album.images[track.album.images.length - 1]?.url ?? track.album.images[0].url}
+                    src={getAlbumImage(track.album.images, "small")}
                     alt={track.album.name}
                     width={40}
                     height={40}
@@ -114,7 +115,7 @@ export default function SearchResults({
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-white truncate">{track.name}</p>
                   <p className="text-xs text-lightgray truncate">
-                    {track.artists.map((a: any, j: number) => (
+                    {track.artists.map((a, j) => (
                       <span key={a.id}>
                         {j > 0 && ", "}
                         <Link
@@ -142,7 +143,7 @@ export default function SearchResults({
         <div className="mb-8">
           <h2 className="text-lg font-bold mb-3">아티스트</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {results.artists.map((artist: any) => (
+            {results.artists.map((artist) => (
               <Link
                 key={artist.id}
                 href={`/artist/${artist.id}`}
@@ -176,7 +177,7 @@ export default function SearchResults({
         <div className="mb-8">
           <h2 className="text-lg font-bold mb-3">앨범</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {results.albums.map((album: any) => (
+            {results.albums.map((album) => (
               <Link
                 key={album.id}
                 href={`/album/${album.id}`}
@@ -199,7 +200,7 @@ export default function SearchResults({
                 </div>
                 <p className="text-sm font-medium truncate">{album.name}</p>
                 <p className="text-xs text-lightgray truncate">
-                  {album.artists?.map((a: any) => a.name).join(", ")}
+                  {album.artists?.map((a) => a.name).join(", ")}
                 </p>
               </Link>
             ))}
@@ -212,7 +213,7 @@ export default function SearchResults({
         <div className="mb-8">
           <h2 className="text-lg font-bold mb-3">플레이리스트</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {results.playlists.map((pl: any) => (
+            {results.playlists.map((pl) => (
               <Link
                 key={pl.id}
                 href={`/playlist/${pl.id}`}
