@@ -73,42 +73,44 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const showLoading = playlists.length === 0 && !fetched && status !== "unauthenticated";
 
   return (
-    <div className={`text-left w-full flex-1 min-h-0 rounded-lg bg-background mt-2 flex flex-col ${collapsed ? 'p-1' : 'p-1.5'}`}>
+    <div className={`text-left w-full flex-1 min-h-0 mt-2 flex flex-col ${collapsed ? 'p-1' : 'p-1.5'}`}>
       <div className={`text-lightgray text-sm shrink-0 ${collapsed ? 'px-2' : 'p-1.5'}`}>
         {collapsed ? (
           <div className="flex flex-col items-center gap-1">
             <button
               onClick={toggleLeftSidebar}
-              className="w-10 h-10 flex items-center justify-center text-[#b3b3b3] hover:text-white transition-colors"
+              className="w-10 h-10 flex items-center justify-center text-lightgray hover:text-white transition-colors"
             >
               <TbLayoutSidebarLeftExpandFilled className="text-xl" />
             </button>
-            <span className="w-10 h-10 flex items-center justify-center text-[#b3b3b3] hover:text-white transition-colors cursor-default">
+            <span className="w-10 h-10 flex items-center justify-center text-lightgray hover:text-white transition-colors cursor-default">
               <LuLibrary className="text-xl" />
             </span>
           </div>
         ) : (
           <div className="flex flex-row items-center justify-between h-10 leading-10">
-            <span className="flex flex-row items-center text-[#b3b3b3]">
+            <span className="flex flex-row items-center text-lightgray">
               <LuLibrary className="text-lg shrink-0" />
               <span className="ml-2">라이브러리</span>
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center">
               {status === "authenticated" && (
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="text-[#b3b3b3] hover:text-white p-1 transition-colors"
+                  className="text-lightgray hover:text-white p-1 transition-colors"
                   title="새 플레이리스트"
                 >
                   <IoAdd className="text-xl" />
                 </button>
               )}
-              <button
-                onClick={toggleLeftSidebar}
-                className="text-[#b3b3b3] hover:text-white p-1 opacity-0 group-hover/sidebar:opacity-100 transition-opacity duration-300"
-              >
-                <TbLayoutSidebarLeftCollapseFilled className="text-xl" />
-              </button>
+              <div className="max-w-0 overflow-hidden group-hover/sidebar:max-w-[32px] transition-all duration-300 ease-in-out flex items-center">
+                <button
+                  onClick={toggleLeftSidebar}
+                  className="text-lightgray hover:text-white p-1 transition-colors"
+                >
+                  <TbLayoutSidebarLeftCollapseFilled className="text-xl" />
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -116,11 +118,11 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
 
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none">
         {showLoading && !collapsed && (
-          <div className="text-[#b3b3b3] text-sm p-1.5">로딩 중...</div>
+          <div className="text-lightgray text-sm p-1.5">로딩 중...</div>
         )}
 
         {fetched && playlists.length === 0 && !collapsed && (
-          <div className="text-[#b3b3b3] text-sm p-1.5">
+          <div className="text-lightgray text-sm p-1.5">
             {fetchError ? "불러오기 실패. 잠시 후 다시 시도해주세요." : "플레이리스트가 없습니다"}
           </div>
         )}

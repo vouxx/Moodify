@@ -23,8 +23,8 @@ export default function TimeRangeSelector({
           onClick={() => onSelect(r.id)}
           className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
             selected === r.id
-              ? "bg-white text-black"
-              : "bg-[#282828] text-white hover:bg-[#3a3a3a]"
+              ? "bg-accent text-white"
+              : "bg-lineblack text-white hover:bg-border"
           }`}
         >
           {r.label}

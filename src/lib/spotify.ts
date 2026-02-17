@@ -1,5 +1,20 @@
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
+/** Spotify API fetch with automatic 429 retry (up to 3 times) */
+export async function spotifyFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(url, options);
+    if (res.status === 429) {
+      const retryAfter = parseInt(res.headers.get("Retry-After") ?? "1", 10);
+      const waitMs = Math.max(retryAfter, 1) * 1000;
+      await new Promise((r) => setTimeout(r, waitMs));
+      continue;
+    }
+    return res;
+  }
+  return fetch(url, options);
+}
+
 export interface SpotifyTrack {
   id: string;
   name: string;

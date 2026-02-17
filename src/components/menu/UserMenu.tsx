@@ -12,25 +12,32 @@ export default function UserMenu({ session }: { session: any }) {
   };
 
   return (
-    <div className="relative flex flex-wrap justify-center items-center gap-2 p-[2px_6px] rounded-[23px] bg-black text-[13px] leading-[32px]">
-      <a className="flex flex-row items-center justify-center gap-2 p-[2px_3px] rounded-[23px] bg-black text-[13px] leading-[32px]" onClick={menuHandler}>
-        <div className="flex justify-center items-center w-7 h-7 rounded-full bg-[#535353] ml-0.5">
-          <BiUser size='18' color='white'/>
+    <div className="relative">
+      <button
+        onClick={menuHandler}
+        className="flex items-center gap-2 h-8 pl-0.5 pr-2.5 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer"
+      >
+        <div className="flex justify-center items-center w-7 h-7 rounded-full bg-white/10">
+          <BiUser size='16' className='text-lightgray'/>
         </div>
-        <div className="inline-block max-w-[110px] pl-2 overflow-hidden whitespace-nowrap text-ellipsis leading-[32px] text-[14px] text-white">
+        <span className="max-w-[100px] overflow-hidden whitespace-nowrap text-ellipsis text-sm text-white">
           {session.user?.name}
-        </div>
-        <div className="flex justify-center items-center">
-          {menuToggle ? <RxTriangleUp size='20' color='white'/> : <RxTriangleDown size='20' color='white'/>}
-        </div>
-      </a>
+        </span>
+        {menuToggle ? <RxTriangleUp size='14' className='text-lightgray'/> : <RxTriangleDown size='14' className='text-lightgray'/>}
+      </button>
 
-      <div className={`absolute right-0 top-12 w-[196px] p-1 rounded bg-[#282828] shadow-[0_16px_24px_rgba(0,0,0,0.3),0_6px_8px_rgba(0,0,0,0.2)] z-20 ${menuToggle ? 'block' : 'hidden'}`}>
-        <div>
-          <a onClick={() => signOut()} className="flex justify-between items-center h-10 px-[12px] leading-10 text-[14px] text-white no-underline text-left hover:bg-white hover:bg-opacity-10">
-            Sign Out <span><RxExternalLink size='17'/></span>
-          </a>
+      <div className={`absolute right-0 top-11 w-[180px] p-1.5 glass-panel z-20 transition-all duration-200 ease-out origin-top-right ${menuToggle ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-95 pointer-events-none'}`}>
+        <div className="px-3 py-2 mb-1 border-b border-white/10">
+          <p className="text-sm text-white truncate">{session.user?.name}</p>
+          <p className="text-xs text-lightgray truncate">{session.user?.email}</p>
         </div>
+        <button
+          onClick={() => signOut()}
+          className="flex justify-between items-center w-full h-9 px-3 text-sm text-lightgray hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+        >
+          로그아웃
+          <RxExternalLink size='14'/>
+        </button>
       </div>
     </div>
   );

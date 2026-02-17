@@ -22,9 +22,9 @@ export default function TopArtistsList({ artists }: { artists: Artist[] }) {
           <Link
             key={artist.id}
             href={`/artist/${artist.id}`}
-            className="group p-3 rounded-lg hover:bg-[#282828] transition-colors text-center"
+            className="group p-3 rounded-lg hover:bg-lineblack transition-colors text-center"
           >
-            <div className="relative w-full aspect-square rounded-full overflow-hidden bg-[#282828] mb-3 mx-auto max-w-[140px]">
+            <div className="relative w-full aspect-square rounded-full overflow-hidden bg-lineblack mb-3 mx-auto max-w-[140px]">
               {artist.images?.[0] ? (
                 <Image
                   src={artist.images[0].url}

@@ -12,8 +12,11 @@ import type { Mood, Feeling } from "@/lib/recommend";
 import type { WeatherData } from "@/lib/weather";
 import type { SpotifyTrack } from "@/lib/spotify";
 import SaveAsPlaylistButton from "@/components/playlist/SaveAsPlaylistButton";
+import MoodyOnboarding from "@/components/recommend/MoodyOnboarding";
 import { detectAutoMood } from "@/lib/autoMood";
 import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer } from "react-icons/md";
+import MoodyAvatar from "@/components/common/MoodyAvatar";
+import type { MoodyProfile } from "@/types/user";
 
 export default function Home() {
   const { data: session, status } = useSession();
@@ -28,6 +31,33 @@ export default function Home() {
   const [mode, setMode] = useState<"auto" | "manual" | "quiz">("auto");
   const [autoReason, setAutoReason] = useState("");
   const [quizComment, setQuizComment] = useState("");
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+
+  // 온보딩 체크
+  useEffect(() => {
+    if (!session || onboardingChecked) return;
+    fetch("/api/user/preferences")
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (!data?.preferences?.moodyProfile?.onboardingDone) {
+          setShowOnboarding(true);
+        }
+        setOnboardingChecked(true);
+      })
+      .catch(() => setOnboardingChecked(true));
+  }, [session, onboardingChecked]);
+
+  const handleOnboardingComplete = async (profile: MoodyProfile) => {
+    setShowOnboarding(false);
+    try {
+      await fetch("/api/user/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ moodyProfile: profile }),
+      });
+    } catch {}
+  };
 
   // 날씨 자동 감지
   useEffect(() => {
@@ -150,7 +180,7 @@ export default function Home() {
   if (status === "loading") {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center">
-        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin mb-4" />
+        <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin mb-4" />
         <p className="text-lightgray text-sm">로딩 중...</p>
       </div>
     );
@@ -160,12 +190,10 @@ export default function Home() {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <div className="w-16 h-16 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center mb-6">
-          <MdAutoAwesome size={32} className="text-white" />
-        </div>
+        <MoodyAvatar size="xl" className="mb-8" />
         <h1 className="text-2xl sm:text-3xl font-bold mb-3">Moodify</h1>
         <p className="text-lightgray mb-1">
-          안녕, 나는 <span className="text-white font-semibold">Moody</span>야
+          안녕, 나는 <span className="text-pink font-semibold">Moody</span>야
         </p>
         <p className="text-lightgray mb-6">
           너의 분위기에 딱 맞는 음악을 골라줄게
@@ -173,6 +201,15 @@ export default function Home() {
         <p className="text-sm text-lightgray/60">
           오른쪽 상단에서 로그인해주세요
         </p>
+      </div>
+    );
+  }
+
+  // 온보딩
+  if (showOnboarding) {
+    return (
+      <div className="py-8">
+        <MoodyOnboarding onComplete={handleOnboardingComplete} />
       </div>
     );
   }
@@ -209,8 +246,8 @@ export default function Home() {
             onClick={switchToAuto}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
               mode === "auto"
-                ? "bg-gradient-to-r from-purple-500 to-blue-500 text-white shadow-lg shadow-purple-500/20"
-                : "bg-[#282828] text-lightgray hover:bg-[#3a3a3a] hover:text-white"
+                ? "bg-accent text-white shadow-lg shadow-black/5"
+                : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
             }`}
           >
             <MdAutoAwesome size={16} />
@@ -220,8 +257,8 @@ export default function Home() {
             onClick={switchToQuiz}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
               mode === "quiz"
-                ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/20"
-                : "bg-[#282828] text-lightgray hover:bg-[#3a3a3a] hover:text-white"
+                ? "bg-accent text-white shadow-lg shadow-black/5"
+                : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
             }`}
           >
             <MdQuestionAnswer size={16} />
@@ -231,8 +268,8 @@ export default function Home() {
             onClick={switchToManual}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
               mode === "manual"
-                ? "bg-white text-black"
-                : "bg-[#282828] text-lightgray hover:bg-[#3a3a3a] hover:text-white"
+                ? "bg-white/10 text-white border border-white/20"
+                : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
             }`}
           >
             <MdTune size={16} />
@@ -267,8 +304,8 @@ export default function Home() {
               disabled={!hasSelection || tracksLoading}
               className={`px-6 py-3 rounded-full text-sm font-semibold transition-all ${
                 hasSelection && !tracksLoading
-                  ? "bg-green text-black hover:scale-105 active:scale-95"
-                  : "bg-[#282828] text-lightgray cursor-not-allowed"
+                  ? "bg-accent text-white hover:bg-accent-hover hover:scale-105 active:scale-95 shadow-lg shadow-black/5"
+                  : "bg-lineblack text-lightgray cursor-not-allowed"
               }`}
             >
               {tracksLoading ? "추천받는 중..." : "추천받기"}
@@ -296,14 +333,14 @@ export default function Home() {
         <div className="mb-4 flex gap-2">
           <button
             onClick={() => { setTracks([]); fetchRecommendations(); }}
-            className="px-4 py-2 rounded-full text-sm text-lightgray hover:text-white border border-[#3a3a3a] hover:border-white/30 transition-all"
+            className="px-4 py-2 rounded-full text-sm text-lightgray hover:text-white border border-border hover:border-accent/30 transition-all"
           >
             다른 추천 받기
           </button>
           {mode === "quiz" && (
             <button
               onClick={switchToQuiz}
-              className="px-4 py-2 rounded-full text-sm text-lightgray hover:text-white border border-[#3a3a3a] hover:border-white/30 transition-all"
+              className="px-4 py-2 rounded-full text-sm text-lightgray hover:text-white border border-border hover:border-accent/30 transition-all"
             >
               다시 물어보기
             </button>
@@ -313,7 +350,7 @@ export default function Home() {
 
       {/* 에러 메시지 */}
       {error && (
-        <div className="mb-4 p-4 rounded-lg bg-[#3a1a1a] border border-[#5a2a2a] text-sm text-[#ff6b6b]">
+        <div className="mb-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-400">
           {error}
         </div>
       )}
@@ -339,13 +376,13 @@ export default function Home() {
 
       <Link
         href="/for-you"
-        className="mt-8 flex items-center justify-between p-4 rounded-xl bg-[#282828] hover:bg-[#333] transition-colors group"
+        className="mt-8 flex items-center justify-between p-4 rounded-xl bg-lineblack hover:bg-border transition-colors group border border-transparent hover:border-accent/10"
       >
         <div>
           <p className="font-semibold text-sm">나를 위한 추천</p>
           <p className="text-xs text-lightgray">최근 재생, 좋아하는 장르 기반 맞춤 추천</p>
         </div>
-        <MdArrowForward size={20} className="text-lightgray group-hover:text-white transition-colors" />
+        <MdArrowForward size={20} className="text-lightgray group-hover:text-accent-hover transition-colors" />
       </Link>
     </div>
   );

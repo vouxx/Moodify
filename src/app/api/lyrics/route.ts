@@ -17,9 +17,15 @@ export async function GET(req: NextRequest) {
       ...(duration ? { duration } : {}),
     });
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+
     const res = await fetch(`https://lrclib.net/api/get?${params}`, {
       headers: { "User-Agent": "Moodify/1.0" },
+      signal: controller.signal,
     });
+
+    clearTimeout(timeout);
 
     if (!res.ok) {
       return NextResponse.json({ syncedLyrics: null, plainLyrics: null });

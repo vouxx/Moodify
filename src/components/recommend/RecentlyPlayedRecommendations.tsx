@@ -43,7 +43,7 @@ export default function RecentlyPlayedRecommendations() {
               onClick={() => handlePlay(track)}
               className="flex-shrink-0 w-[120px] group text-left"
             >
-              <div className="w-[120px] h-[120px] rounded-md overflow-hidden bg-[#282828] mb-2 relative">
+              <div className="w-[120px] h-[120px] rounded-md overflow-hidden bg-lineblack mb-2 relative">
                 {img ? (
                   <Image
                     src={img}
@@ -64,7 +64,7 @@ export default function RecentlyPlayedRecommendations() {
                 </div>
               </div>
               <p className="text-xs text-white truncate">{track.name}</p>
-              <p className="text-[10px] text-lightgray truncate">
+              <p className="text-xs text-lightgray truncate">
                 {track.artists.map((a) => a.name).join(", ")}
               </p>
             </button>

@@ -12,7 +12,7 @@ export default function PlayListButton() {
       <RiPlayList2Fill
         size="20"
         className={`mx-auto fill-current transition-colors ${
-          sidebarOpen ? "text-green opacity-100" : "text-white opacity-70"
+          sidebarOpen ? "text-pink opacity-100" : "text-white opacity-70"
         }`}
       />
     </Button>

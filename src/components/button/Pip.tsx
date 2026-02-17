@@ -18,8 +18,8 @@ export default function PipButton() {
     try {
       // @ts-expect-error - Document PiP API
       const pipWindow: Window = await window.documentPictureInPicture.requestWindow({
-        width: 320,
-        height: 180,
+        width: 280,
+        height: 280,
       });
       pipWindowRef.current = pipWindow;
       togglePip();
@@ -29,30 +29,39 @@ export default function PipButton() {
       style.textContent = `
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-          background: #181818; color: white; font-family: -apple-system, sans-serif;
-          display: flex; align-items: center; height: 100vh; padding: 12px;
-          user-select: none; overflow: hidden;
+          background: #000;
+          color: white; font-family: 'Apple SD Gothic Neo', -apple-system, sans-serif;
+          height: 100vh; user-select: none; overflow: hidden;
         }
-        .container { display: flex; align-items: center; gap: 12px; width: 100%; }
+        .container {
+          position: relative; width: 100%; height: 100%;
+        }
         .art {
-          width: 56px; height: 56px; border-radius: 6px; flex-shrink: 0;
-          background: #282828; overflow: hidden;
+          width: 100%; height: 100%; background: #12111a;
         }
         .art img { width: 100%; height: 100%; object-fit: cover; }
-        .info { flex: 1; min-width: 0; }
-        .title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .artist { font-size: 11px; color: #b3b3b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-        .controls { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+        .overlay {
+          position: absolute; inset: 0;
+          background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 40%, transparent 100%);
+          display: flex; flex-direction: column; justify-content: flex-end; padding: 16px;
+          opacity: 0; transition: opacity 0.3s ease;
+        }
+        .container:hover .overlay { opacity: 1; }
+        .title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .artist { font-size: 11px; color: #a8a3b5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+        .controls { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
         .controls button {
           background: none; border: none; color: white; cursor: pointer;
-          width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
-          border-radius: 50%; opacity: 0.8; font-size: 18px;
+          width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+          border-radius: 50%; opacity: 0.8; font-size: 18px; transition: all 0.2s;
         }
-        .controls button:hover { opacity: 1; background: rgba(255,255,255,0.1); }
+        .controls button:hover { opacity: 1; background: rgba(255,255,255,0.15); }
         .controls .play-btn {
-          background: white; color: black; width: 32px; height: 32px; opacity: 1;
+          background: rgba(255,255,255,0.15); color: white; width: 36px; height: 36px; opacity: 1;
+          border: 0.5px solid rgba(255,255,255,0.25);
+          backdrop-filter: blur(10px);
         }
-        .controls .play-btn:hover { transform: scale(1.05); background: white; }
+        .controls .play-btn:hover { transform: scale(1.05); background: rgba(255,255,255,0.25); }
       `;
       pipWindow.document.head.appendChild(style);
 
@@ -87,7 +96,7 @@ export default function PipButton() {
 
     root.innerHTML = `
       <div class="art">${imageUrl ? `<img src="${imageUrl}" alt="" />` : ""}</div>
-      <div class="info">
+      <div class="overlay">
         <div class="title">${title}</div>
         <div class="artist">${artist}</div>
         <div class="controls">
@@ -125,7 +134,7 @@ export default function PipButton() {
       <BsPip
         size="20"
         className={`mx-auto fill-current transition-colors ${
-          isPip ? "text-green opacity-100" : "text-white opacity-70"
+          isPip ? "text-accent opacity-100" : "text-white opacity-70"
         }`}
       />
     </Button>

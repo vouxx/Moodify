@@ -1,0 +1,41 @@
+"use client";
+
+import { signIn } from "next-auth/react";
+import MoodyAvatar from "./MoodyAvatar";
+
+export default function LandingScreen() {
+  return (
+    <div className="relative flex flex-col items-center justify-center w-screen h-screen overflow-hidden">
+      {/* Animated background blobs */}
+      <div className="absolute inset-0 -z-10">
+        <div className="landing-blob landing-blob-1" />
+        <div className="landing-blob landing-blob-2" />
+        <div className="landing-blob landing-blob-3" />
+        <div className="landing-blob landing-blob-4" />
+      </div>
+
+      <div className="flex flex-col items-center gap-6">
+        <div className="landing-enter-1">
+          <MoodyAvatar size="xl" animate />
+        </div>
+
+        <div className="flex flex-col items-center gap-2 mt-2">
+          <h1 className="text-5xl md:text-6xl font-bold tracking-tight bg-clip-text text-transparent landing-gradient-text landing-enter-2">
+            Moodify
+          </h1>
+          <p className="text-base text-lightgray leading-relaxed text-center landing-enter-3">
+            안녕, 나는 <span className="text-pink font-semibold">Moody</span>야.<br />
+            지금 너를 위한 음악을 고르고 있어.
+          </p>
+        </div>
+
+        <button
+          onClick={() => signIn("spotify")}
+          className="landing-enter-4 px-12 py-3.5 mt-2 rounded-full font-semibold text-lg text-pink transition-all duration-300 hover:scale-105 cursor-pointer backdrop-blur-xl border border-glass-border bg-surface shadow-[0_2px_20px_0_var(--color-glass-shadow),inset_0_0.5px_0_0_var(--color-glass-highlight)] hover:border-pink/40 hover:shadow-[0_4px_24px_0_rgba(201,114,130,0.15)] focus:outline-transparent"
+        >
+          시작하기
+        </button>
+      </div>
+    </div>
+  );
+}

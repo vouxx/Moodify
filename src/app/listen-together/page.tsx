@@ -73,15 +73,15 @@ export default function ListenTogetherPage() {
   return (
     <div className="pb-4 max-w-md mx-auto">
       <div className="text-center mb-8">
-        <MdPeople size={48} className="text-green mx-auto mb-3" />
-        <h1 className="text-xl sm:text-2xl font-bold mb-1">같이 듣기</h1>
-        <p className="text-xs sm:text-sm text-lightgray">
+        <MdPeople size={48} className="text-accent mx-auto mb-3" />
+        <h1 className="text-2xl sm:text-3xl font-bold mb-1">같이 듣기</h1>
+        <p className="text-sm text-lightgray">
           방을 만들거나 코드를 입력해서 참여하세요
         </p>
       </div>
 
       {/* 방 만들기 */}
-      <div className="bg-[#282828] rounded-lg p-5 mb-4">
+      <div className="bg-lineblack rounded-lg p-5 mb-4">
         <h2 className="font-semibold mb-2">새 방 만들기</h2>
         <p className="text-xs text-lightgray mb-4">
           방을 만들고 친구에게 코드를 공유하세요
@@ -89,7 +89,7 @@ export default function ListenTogetherPage() {
         <button
           onClick={handleCreate}
           disabled={creating}
-          className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-green text-black rounded-full font-semibold text-sm hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-accent text-black rounded-full font-semibold text-sm hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
         >
           <MdAdd size={20} />
           {creating ? "생성 중..." : "방 만들기"}
@@ -97,7 +97,7 @@ export default function ListenTogetherPage() {
       </div>
 
       {/* 코드로 참여 */}
-      <div className="bg-[#282828] rounded-lg p-5">
+      <div className="bg-lineblack rounded-lg p-5">
         <h2 className="font-semibold mb-2">코드로 참여</h2>
         <p className="text-xs text-lightgray mb-4">
           호스트가 공유한 6자리 코드를 입력하세요
@@ -110,7 +110,7 @@ export default function ListenTogetherPage() {
             onKeyDown={(e) => e.key === "Enter" && handleJoin()}
             placeholder="코드 입력"
             maxLength={6}
-            className="flex-1 px-4 py-3 bg-[#3a3a3a] rounded-full text-sm text-center tracking-[0.3em] font-mono text-white placeholder:text-lightgray placeholder:tracking-normal outline-none uppercase"
+            className="flex-1 px-4 py-3 bg-border rounded-full text-sm text-center tracking-[0.3em] font-mono text-white placeholder:text-lightgray placeholder:tracking-normal outline-none uppercase"
           />
           <button
             onClick={handleJoin}
@@ -118,7 +118,7 @@ export default function ListenTogetherPage() {
             className={`px-5 py-3 rounded-full text-sm font-semibold transition-all ${
               joinCode.length === 6 && !joining
                 ? "bg-white text-black hover:scale-105"
-                : "bg-[#3a3a3a] text-lightgray cursor-not-allowed"
+                : "bg-border text-lightgray cursor-not-allowed"
             }`}
           >
             {joining ? "참여 중..." : "참여"}

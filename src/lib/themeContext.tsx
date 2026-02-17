@@ -20,7 +20,7 @@ export function useTheme() {
 const STORAGE_KEY = "moodify_theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
 
   // 초기 로드 시 localStorage에서 테마 복원
   useEffect(() => {
@@ -28,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
       if (saved === "light" || saved === "dark") {
         setTheme(saved);
-        document.documentElement.classList.toggle("light", saved === "light");
+        document.documentElement.classList.toggle("dark", saved === "dark");
       }
     } catch {}
   }, []);
@@ -36,7 +36,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark";
-      document.documentElement.classList.toggle("light", next === "light");
+      document.documentElement.classList.toggle("dark", next === "dark");
       try {
         localStorage.setItem(STORAGE_KEY, next);
       } catch {}

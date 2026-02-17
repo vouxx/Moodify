@@ -76,7 +76,7 @@ export default function AddToPlaylistMenu({ trackUri, open, onClose }: Props) {
     <>
       <div
         ref={menuRef}
-        className="absolute right-0 top-full mt-1 w-56 bg-[#282828] rounded-lg shadow-2xl z-50 overflow-hidden"
+        className="absolute right-0 top-full mt-1 w-56 bg-surface backdrop-blur-2xl backdrop-saturate-[1.8] border border-border rounded-2xl shadow-lg shadow-black/10 z-50 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-2">
@@ -88,7 +88,7 @@ export default function AddToPlaylistMenu({ trackUri, open, onClose }: Props) {
             새 플레이리스트에 추가
           </button>
         </div>
-        <div className="border-t border-[#3a3a3a] max-h-[200px] overflow-y-auto scrollbar-thin">
+        <div className="border-t border-border max-h-[200px] overflow-y-auto scrollbar-thin">
           {playlists.map((pl) => (
             <button
               key={pl.id}

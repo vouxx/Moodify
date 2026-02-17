@@ -10,12 +10,11 @@ export default function RepeatButton() {
   return (
     <Button title="반복" onClick={toggleRepeat}>
       {repeat === "one" ? (
-        <TbRepeatOnce size="22" color="#1db954" />
+        <TbRepeatOnce size="22" className="text-pink" />
       ) : (
         <TbRepeat
           size="22"
-          className={repeat === "all" ? "" : "svgStrokeIcon"}
-          color={repeat === "all" ? "#1db954" : undefined}
+          className={repeat === "all" ? "text-pink" : "svgStrokeIcon"}
         />
       )}
     </Button>

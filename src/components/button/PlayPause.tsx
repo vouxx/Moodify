@@ -14,9 +14,9 @@ export default function PlayButton() {
       onClick={togglePlay}
     >
       {isPlaying && currentTrack ? (
-        <HiPause size="40" color="#fff" />
+        <HiPause size="40" className="text-pink" />
       ) : (
-        <HiPlay size="40" color="#fff" />
+        <HiPlay size="40" className="text-pink" />
       )}
     </Button>
   );

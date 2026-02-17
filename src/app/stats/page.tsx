@@ -83,8 +83,8 @@ export default function StatsPage() {
     <div className="pb-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">내 음악 통계</h1>
-          <p className="text-xs sm:text-sm text-lightgray">
+          <h1 className="text-2xl sm:text-3xl font-bold">내 음악 통계</h1>
+          <p className="text-sm text-lightgray">
             나의 음악 취향을 한눈에 확인해보세요
           </p>
         </div>
@@ -95,13 +95,13 @@ export default function StatsPage() {
         <div className="space-y-6">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="space-y-3">
-              <div className="h-5 w-32 bg-[#282828] rounded animate-pulse" />
+              <div className="h-5 w-32 bg-lineblack rounded animate-pulse" />
               {Array.from({ length: 3 }).map((_, j) => (
                 <div key={j} className="flex gap-3 animate-pulse">
-                  <div className="w-10 h-10 rounded bg-[#282828]" />
+                  <div className="w-10 h-10 rounded bg-lineblack" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3 w-40 bg-[#282828] rounded" />
-                    <div className="h-2 w-24 bg-[#282828] rounded" />
+                    <div className="h-3 w-40 bg-lineblack rounded" />
+                    <div className="h-2 w-24 bg-lineblack rounded" />
                   </div>
                 </div>
               ))}

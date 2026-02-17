@@ -39,7 +39,7 @@ export default function FullscreenPlayer() {
   if (!isFullscreen) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-black flex items-center justify-center select-none">
+    <div className="ctx-dark fixed inset-0 z-[9999] bg-black flex items-center justify-center select-none">
       {/* 블러 배경 */}
       {imageUrl && (
         <div className="absolute inset-0 overflow-hidden">
@@ -84,7 +84,7 @@ export default function FullscreenPlayer() {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-[#282828] flex items-center justify-center">
+            <div className="w-full h-full bg-lineblack flex items-center justify-center">
               <span className="text-lightgray text-4xl">&#9835;</span>
             </div>
           )}
@@ -121,7 +121,7 @@ export default function FullscreenPlayer() {
         <div className="flex items-center gap-6">
           <button
             onClick={toggleShuffle}
-            className={`transition-colors ${shuffle ? "text-green" : "text-white/70 hover:text-white"}`}
+            className={`transition-colors ${shuffle ? "text-accent" : "text-white/70 hover:text-white"}`}
           >
             <TbArrowsShuffle size={22} />
           </button>
@@ -147,7 +147,7 @@ export default function FullscreenPlayer() {
 
           <button
             onClick={toggleRepeat}
-            className={`transition-colors ${repeat !== "off" ? "text-green" : "text-white/70 hover:text-white"}`}
+            className={`transition-colors ${repeat !== "off" ? "text-accent" : "text-white/70 hover:text-white"}`}
           >
             {repeat === "one" ? <TbRepeatOnce size={22} /> : <TbRepeat size={22} />}
           </button>

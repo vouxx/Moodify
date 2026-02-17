@@ -21,9 +21,9 @@ export default function GenreChart({ data }: { data: GenreData[] }) {
               <span className="text-xs text-lightgray w-[120px] sm:w-[160px] truncate text-right flex-shrink-0">
                 {item.genre}
               </span>
-              <div className="flex-1 h-6 bg-[#282828] rounded-full overflow-hidden">
+              <div className="flex-1 h-6 bg-lineblack rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-green rounded-full transition-all duration-500"
+                  className="h-full bg-pink rounded-full transition-all duration-500"
                   style={{ width: `${percent}%` }}
                 />
               </div>

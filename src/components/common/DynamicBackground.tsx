@@ -10,12 +10,12 @@ export default function DynamicBackground({ children }: { children: React.ReactN
   const color = useAlbumColor(imageUrl);
 
   const style = color
-    ? { background: `linear-gradient(to bottom, rgba(${color}, 0.35) 0%, #151515 400px)` }
+    ? { backgroundImage: `linear-gradient(to bottom, rgba(${color}, 0.12) 0%, transparent 400px)` }
     : {};
 
   return (
     <div
-      className="relative flex-1 min-w-0 rounded-lg bg-background transition-all duration-700"
+      className="relative flex-1 min-w-0 glass-panel overflow-hidden pb-5 transition-all duration-700"
       style={style}
     >
       {children}

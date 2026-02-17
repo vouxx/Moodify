@@ -7,9 +7,12 @@ export default function SignIn() {
 
   if (!session) {
     return (
-      <div className="flex flex-wrap justify-center items-center gap-2 p-[0px_12px] rounded-[23px] bg-black text-[13px] leading-[32px] cursor-pointer">
-        <a onClick={() => signIn("spotify")}>Sign In</a>
-      </div>
+      <button
+        onClick={() => signIn("spotify")}
+        className="px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-sm font-medium transition-all hover:scale-105 cursor-pointer"
+      >
+        Sign In
+      </button>
     );
   }
 

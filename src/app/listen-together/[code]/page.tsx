@@ -70,7 +70,7 @@ export default function RoomPage() {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
         <p className="text-lg font-semibold mb-2">{error || "방을 찾을 수 없습니다"}</p>
-        <a href="/listen-together" className="text-sm text-green hover:underline mt-2">
+        <a href="/listen-together" className="text-sm text-accent hover:underline mt-2">
           돌아가기
         </a>
       </div>
@@ -82,9 +82,9 @@ export default function RoomPage() {
       {/* 헤더 */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold">같이 듣기</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">같이 듣기</h1>
           <div className="flex items-center gap-2 mt-1">
-            <span className="text-sm font-mono tracking-[0.2em] text-green">{code}</span>
+            <span className="text-sm font-mono tracking-[0.2em] text-accent">{code}</span>
             <button onClick={handleCopyCode} className="text-lightgray hover:text-white transition-colors">
               <MdContentCopy size={14} />
             </button>
@@ -93,7 +93,7 @@ export default function RoomPage() {
         {isHost && (
           <button
             onClick={handleClose}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs text-lightgray hover:text-white border border-[#3a3a3a] hover:border-white/30 transition-all"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs text-lightgray hover:text-white border border-border hover:border-accent/30 transition-all"
           >
             <MdClose size={14} />
             방 닫기
@@ -103,7 +103,7 @@ export default function RoomPage() {
 
       {/* 현재 재생 중인 트랙 (큰 카드) */}
       {room.currentTrack ? (
-        <div className="bg-[#282828] rounded-lg p-5 mb-4 text-center">
+        <div className="bg-lineblack rounded-lg p-5 mb-4 text-center">
           {room.currentTrack.albumImage && (
             <Image
               src={room.currentTrack.albumImage}
@@ -116,14 +116,14 @@ export default function RoomPage() {
           <p className="font-semibold text-lg truncate">{room.currentTrack.name}</p>
           <p className="text-sm text-lightgray truncate">{room.currentTrack.artist}</p>
           <div className="mt-3 flex items-center justify-center gap-2">
-            <span className={`w-2 h-2 rounded-full ${room.currentTrack.isPlaying ? "bg-green animate-pulse" : "bg-lightgray"}`} />
+            <span className={`w-2 h-2 rounded-full ${room.currentTrack.isPlaying ? "bg-pink animate-pulse" : "bg-lightgray"}`} />
             <span className="text-xs text-lightgray">
               {room.currentTrack.isPlaying ? "재생 중" : "일시정지"}
             </span>
           </div>
         </div>
       ) : (
-        <div className="bg-[#282828] rounded-lg p-8 mb-4 text-center">
+        <div className="bg-lineblack rounded-lg p-8 mb-4 text-center">
           <p className="text-lightgray text-sm">
             {isHost ? "음악을 재생하면 참여자들과 공유됩니다" : "호스트가 음악을 재생하길 기다리는 중..."}
           </p>

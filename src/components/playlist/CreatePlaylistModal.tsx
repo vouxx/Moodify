@@ -40,9 +40,9 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="bg-[#282828] rounded-lg p-6 w-[90%] max-w-[400px] shadow-2xl"
+        className="bg-surface backdrop-blur-2xl backdrop-saturate-[1.8] border border-border rounded-2xl p-6 w-[90%] max-w-[400px] shadow-xl shadow-black/10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -59,7 +59,7 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
           onKeyDown={(e) => e.key === "Enter" && handleCreate()}
           placeholder="플레이리스트 이름"
           autoFocus
-          className="w-full px-3 py-2 bg-[#3a3a3a] rounded-md text-sm text-white placeholder:text-lightgray outline-none mb-3"
+          className="w-full px-3 py-2 bg-border rounded-md text-sm text-white placeholder:text-lightgray outline-none mb-3"
         />
 
         <textarea
@@ -67,7 +67,7 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
           onChange={(e) => setDescription(e.target.value)}
           placeholder="설명 (선택)"
           rows={3}
-          className="w-full px-3 py-2 bg-[#3a3a3a] rounded-md text-sm text-white placeholder:text-lightgray outline-none resize-none mb-4"
+          className="w-full px-3 py-2 bg-border rounded-md text-sm text-white placeholder:text-lightgray outline-none resize-none mb-4"
         />
 
         <div className="flex justify-end gap-2">
@@ -82,8 +82,8 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
             disabled={!name.trim() || loading}
             className={`px-5 py-2 rounded-full text-sm font-semibold transition-all ${
               name.trim() && !loading
-                ? "bg-green text-black hover:scale-105"
-                : "bg-[#3a3a3a] text-lightgray cursor-not-allowed"
+                ? "bg-accent text-black hover:scale-105"
+                : "bg-border text-lightgray cursor-not-allowed"
             }`}
           >
             {loading ? "생성 중..." : "만들기"}

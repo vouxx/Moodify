@@ -17,7 +17,7 @@ export default function LyricsButton() {
       <MdOutlineLyrics
         size='20'
         className={`mx-auto fill-current transition-colors ${
-          isActive ? "text-green" : "text-white"
+          isActive ? "text-pink" : "text-white"
         }`}
       />
     </Button>

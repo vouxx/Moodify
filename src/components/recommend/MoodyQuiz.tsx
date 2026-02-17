@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { QUIZ_QUESTIONS, quizToMoodFeeling, type QuizAnswer } from "@/lib/moodyQuiz";
 import { MdArrowBack } from "react-icons/md";
+import MoodyAvatar from "@/components/common/MoodyAvatar";
 import type { Mood, Feeling } from "@/lib/recommend";
 
 interface QuizResult {
@@ -69,7 +70,7 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
   if (loading || analyzing) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin mb-4" />
+        <MoodyAvatar size="lg" className="mb-4" />
         <p className="text-sm text-lightgray">Moody가 분석하는 중...</p>
       </div>
     );
@@ -84,10 +85,10 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
             key={i}
             className={`h-1 flex-1 rounded-full transition-all ${
               i < step
-                ? "bg-purple-500"
+                ? "bg-pink"
                 : i === step
-                ? "bg-white"
-                : "bg-[#3a3a3a]"
+                ? "bg-pink/50"
+                : "bg-border"
             }`}
           />
         ))}
@@ -117,8 +118,8 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
               onClick={() => handleSelect(opt.value)}
               className={`flex items-center gap-3 px-5 py-4 rounded-xl text-left transition-all ${
                 selected
-                  ? "bg-purple-500/20 border border-purple-500/50 text-white"
-                  : "bg-[#282828] border border-transparent hover:bg-[#333] hover:border-[#444] text-lightgray hover:text-white"
+                  ? "bg-accent/15 border border-accent/30 text-white"
+                  : "bg-lineblack border border-transparent hover:bg-border hover:border-accent/10 text-lightgray hover:text-white"
               }`}
             >
               <span className="text-xl">{opt.emoji}</span>

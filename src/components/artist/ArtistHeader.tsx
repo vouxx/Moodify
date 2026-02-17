@@ -8,7 +8,7 @@ export default function ArtistHeader({ artist }: { artist: ArtistDetail }) {
 
   return (
     <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 mb-6">
-      <div className="w-48 h-48 sm:w-[232px] sm:h-[232px] rounded-full overflow-hidden bg-[#282828] shrink-0 shadow-xl">
+      <div className="w-48 h-48 sm:w-[232px] sm:h-[232px] rounded-full overflow-hidden bg-lineblack shrink-0 shadow-xl">
         {img ? (
           <Image src={img} alt={artist.name} width={232} height={232} className="w-full h-full object-cover" />
         ) : (

@@ -244,14 +244,41 @@
 - AI 실패 시 규칙 기반 폴백 자동 전환 (무중단)
 - 퀴즈 탭: amber/orange 그라데이션 스타일
 
+## Phase 10: UI/UX 디자인 개선 ✅
+
+### 2026-02-18 - 시작화면 + 로고 + 폰트 정리 + PiP 리디자인
+
+**수정 파일**:
+- `src/app/globals.css` - blob 애니메이션 강화 (10~14초 주기, 이동범위 15~30vh), 그라디언트 텍스트 애니메이션, 등장 애니메이션 keyframes
+- `src/components/common/LandingScreen.tsx` - Moodify 그라디언트 타이틀, 등장 모션 (landing-enter-1~4), 강약중강약 레이아웃
+- `src/static/img/logo.svg` - Moody 글로우 링 SVG (그라디언트 Rose→Pink→Serenity, 4초 회전)
+- `src/components/menu/NavigationMenu.tsx` - 새 로고 + "Moodify" 그라디언트 텍스트 (text-xl)
+- `src/components/menu/LibraryItems.tsx` - 플레이리스트명 text-base → text-sm
+- `src/components/recommend/RecentlyPlayedRecommendations.tsx` - text-[10px] → text-xs
+- `src/components/recommend/RecentlyPlayed.tsx` - text-[10px] → text-xs
+- `src/components/recommend/GenreRecommendations.tsx` - text-[10px] → text-xs
+- `src/components/recommend/NowPlayingQueue.tsx` - text-[10px]/[11px]/[12px] → text-xs
+- `src/app/for-you/page.tsx` - 헤더 text-xl/2xl → text-2xl/3xl, 서브텍스트 text-sm
+- `src/app/stats/page.tsx` - 헤더 text-xl/2xl → text-2xl/3xl, 서브텍스트 text-sm
+- `src/app/listen-together/page.tsx` - 헤더 text-xl/2xl → text-2xl/3xl, 서브텍스트 text-sm
+- `src/app/listen-together/[code]/page.tsx` - 헤더 text-xl → text-2xl/3xl
+- `src/components/stats/TimeRangeSelector.tsx` - 선택 상태 bg-white text-black → bg-accent text-white
+- `src/components/button/Pip.tsx` - 앨범 커버 풀사이즈 + 호버 오버레이 + 글라스 컨트롤
+
+**주요 변경**:
+- 시작화면 배경 blob: 24~32초 → 10~14초, 이동범위 2~3배 확대, keyframe 3단계 → 4단계
+- 로고: Spotify 아이콘 → Moody 글로우 링 (프로젝트 컬러 그라디언트 + 회전 애니메이션)
+- 폰트 계층 통일: 페이지 제목(2xl/3xl) → 섹션 헤더(lg) → 본문(sm) → 보조(xs)
+- PiP: 가로형 카드 → 정사각형 앨범 커버 풀사이즈 + 호버 시 오버레이 UI
+
 ---
 
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 9 완료 (Moody AI 캐릭터 + 퀴즈) |
+| 1 | 현재 어느 단계인가? | Phase 10 완료 (UI/UX 디자인 개선) |
 | 2 | 다음에 할 일은? | 사용자 요청에 따라 추가 기능 또는 개선 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴 |
-| 5 | 완료한 작업은? | Phase 1~9 전체 완료 (기반→API→UI→플레이어→마무리→10대기능→홈재구성→UX개선→Moody AI) |
+| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API 커스텀 UI |
+| 5 | 완료한 작업은? | Phase 1~10 전체 완료 (기반→API→UI→플레이어→마무리→10대기능→홈재구성→UX개선→Moody AI→디자인개선) |

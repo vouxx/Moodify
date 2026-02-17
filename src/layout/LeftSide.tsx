@@ -51,13 +51,13 @@ export default function LeftSide() {
 
   return (
     <div className="relative h-full flex" style={{ width }}>
-      <div className={`group/sidebar h-full bg-black box-border flex flex-col flex-1 min-w-0 pr-2 ${dragging ? '' : 'transition-all duration-300'}`}>
+      <div className={`group/sidebar h-full glass-panel box-border flex flex-col flex-1 min-w-0 pr-2 ${dragging ? '' : 'transition-all duration-300'}`}>
         <NavigationMenu collapsed={leftSidebarCollapsed} />
         <LibraryMenu collapsed={leftSidebarCollapsed} />
       </div>
       <div
         onMouseDown={onMouseDown}
-        className={`absolute top-0 right-0 w-1 h-full cursor-col-resize z-10 hover:bg-white/20 active:bg-white/30 transition-colors ${dragging ? 'bg-white/30' : ''}`}
+        className={`absolute top-5 bottom-5 right-0 w-1 cursor-col-resize z-10 rounded-full hover:bg-white/20 active:bg-white/30 transition-colors ${dragging ? 'bg-white/30' : ''}`}
       />
     </div>
   )

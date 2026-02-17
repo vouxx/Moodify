@@ -15,8 +15,8 @@ export default function AutoMoodToggle({ enabled, onToggle, reason }: Props) {
         onClick={onToggle}
         className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
           enabled
-            ? "bg-gradient-to-r from-purple-500 to-blue-500 text-white"
-            : "bg-[#282828] text-lightgray hover:bg-[#3a3a3a] hover:text-white"
+            ? "bg-accent text-white shadow-sm shadow-black/5"
+            : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
         }`}
       >
         <MdAutoAwesome size={16} />

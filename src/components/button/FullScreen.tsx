@@ -10,7 +10,7 @@ export default function FullScreenButton() {
   return (
     <Button title={isFullscreen ? "전체화면 종료" : "전체화면"} onClick={toggleFullscreen}>
       {isFullscreen ? (
-        <BiExitFullscreen size="20" className="mx-auto fill-current text-green" />
+        <BiExitFullscreen size="20" className="mx-auto fill-current text-accent" />
       ) : (
         <BiFullscreen size="20" className="mx-auto fill-current text-white opacity-70" />
       )}

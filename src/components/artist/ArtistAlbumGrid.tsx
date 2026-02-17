@@ -17,9 +17,9 @@ export default function ArtistAlbumGrid({ albums }: { albums: ArtistAlbum[] }) {
             <Link
               key={album.id}
               href={`/album/${album.id}`}
-              className="group p-3 rounded-lg bg-[#181818] hover:bg-[#282828] transition-colors"
+              className="group p-3 rounded-lg bg-[#181818] hover:bg-lineblack transition-colors"
             >
-              <div className="aspect-square rounded-md overflow-hidden bg-[#282828] mb-3">
+              <div className="aspect-square rounded-md overflow-hidden bg-lineblack mb-3">
                 {img ? (
                   <Image
                     src={img}

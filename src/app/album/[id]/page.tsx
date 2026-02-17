@@ -69,7 +69,7 @@ export default function AlbumPage() {
       <AlbumHeader album={album} />
 
       <div className="flex items-center gap-4 mb-6">
-        <button onClick={handlePlayAll} className="w-14 h-14 rounded-full bg-green flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
+        <button onClick={handlePlayAll} className="w-14 h-14 rounded-full bg-accent flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
           <FaPlay size={20} className="text-black ml-1" />
         </button>
         <button onClick={handleShuffle} className="text-lightgray hover:text-white transition-colors">
@@ -86,19 +86,19 @@ export default function AlbumPage() {
               onClick={() => playTrack(track, tracks)}
               className={`grid grid-cols-[32px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
             >
-              <span className={`text-sm text-center ${isCurrent ? "text-green" : "text-lightgray"}`}>
+              <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>
                 {isCurrent && isPlaying ? (
                   <span className="inline-flex items-end gap-[2px] h-3 justify-center">
-                    <span className="w-[2px] h-full bg-green animate-pulse rounded-full" />
-                    <span className="w-[2px] h-2/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
-                    <span className="w-[2px] h-1/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
+                    <span className="w-[2px] h-full bg-pink animate-pulse rounded-full" />
+                    <span className="w-[2px] h-2/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
+                    <span className="w-[2px] h-1/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
                   </span>
                 ) : (
                   idx + 1
                 )}
               </span>
               <div className="min-w-0">
-                <p className={`text-sm truncate ${isCurrent ? "text-green font-semibold" : "text-white"}`}>{track.name}</p>
+                <p className={`text-sm truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>{track.name}</p>
                 <p className="text-xs text-lightgray truncate">
                   {track.artists.map((a, i) => (
                     <span key={a.id}>

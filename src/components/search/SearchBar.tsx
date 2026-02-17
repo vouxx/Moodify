@@ -76,8 +76,8 @@ export default function SearchBar() {
 
   return (
     <div ref={containerRef} className="relative flex-1 max-w-[400px]">
-      <div className={`flex items-center gap-2 px-3 py-2 rounded-full transition-colors ${
-        focused ? "bg-[#3a3a3a]" : "bg-[#282828]"
+      <div className={`flex items-center gap-2 px-3 py-2 rounded-full transition-all ${
+        focused ? "bg-surface ring-1 ring-accent/30" : "bg-lineblack"
       }`}>
         <IoSearch className="text-lightgray flex-shrink-0" size={16} />
         <input
@@ -101,7 +101,7 @@ export default function SearchBar() {
       </div>
 
       {showDropdown && (
-        <div className="absolute top-full mt-2 left-0 right-0 bg-[#282828] rounded-lg shadow-2xl overflow-hidden z-50 max-h-[70vh] overflow-y-auto scrollbar-thin">
+        <div className="absolute top-full mt-2 left-0 right-0 bg-surface backdrop-blur-2xl backdrop-saturate-[1.8] border border-border rounded-2xl shadow-2xl shadow-black/20 overflow-hidden z-50 max-h-[70vh] overflow-y-auto scrollbar-thin">
           {/* 검색 중 */}
           {loading && (
             <div className="p-4 text-center text-sm text-lightgray">검색 중...</div>

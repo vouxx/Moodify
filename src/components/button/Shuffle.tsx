@@ -11,8 +11,7 @@ export default function ShuffleButton() {
     <Button title="무작위" onClick={toggleShuffle}>
       <IoMdShuffle
         size="22"
-        className={shuffle ? "" : "svgIcon"}
-        color={shuffle ? "#1db954" : undefined}
+        className={shuffle ? "text-pink" : "svgIcon"}
       />
     </Button>
   );

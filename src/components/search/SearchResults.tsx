@@ -33,10 +33,10 @@ export default function SearchResults({
       <div className="space-y-3 mt-6">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex items-center gap-3 p-2 rounded-lg animate-pulse">
-            <div className="w-12 h-12 rounded bg-[#282828] flex-shrink-0" />
+            <div className="w-12 h-12 rounded bg-lineblack flex-shrink-0" />
             <div className="flex-1 space-y-2 min-w-0">
-              <div className="h-3 w-32 bg-[#282828] rounded" />
-              <div className="h-2 w-24 bg-[#282828] rounded" />
+              <div className="h-3 w-32 bg-lineblack rounded" />
+              <div className="h-2 w-24 bg-lineblack rounded" />
             </div>
           </div>
         ))}
@@ -77,7 +77,7 @@ export default function SearchResults({
             className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
               tab === t.id
                 ? "bg-white text-black"
-                : "bg-[#282828] text-white hover:bg-[#3a3a3a]"
+                : "bg-lineblack text-white hover:bg-border"
             }`}
           >
             {t.label}
@@ -94,7 +94,7 @@ export default function SearchResults({
               <button
                 key={track.id}
                 onClick={() => handleTrackPlay(track, results.tracks)}
-                className="w-full flex items-center gap-2 sm:gap-3 p-2 rounded-lg transition-colors group text-left hover:bg-[#282828] cursor-pointer"
+                className="w-full flex items-center gap-2 sm:gap-3 p-2 rounded-lg transition-colors group text-left hover:bg-lineblack cursor-pointer"
               >
                 <span className="w-5 text-xs text-lightgray text-right group-hover:hidden flex-shrink-0">
                   {i + 1}
@@ -146,9 +146,9 @@ export default function SearchResults({
               <Link
                 key={artist.id}
                 href={`/artist/${artist.id}`}
-                className="group p-3 rounded-lg hover:bg-[#282828] transition-colors"
+                className="group p-3 rounded-lg hover:bg-lineblack transition-colors"
               >
-                <div className="w-full aspect-square rounded-full overflow-hidden bg-[#282828] mb-3">
+                <div className="w-full aspect-square rounded-full overflow-hidden bg-lineblack mb-3">
                   {artist.images?.[0] ? (
                     <Image
                       src={artist.images[0].url}
@@ -180,9 +180,9 @@ export default function SearchResults({
               <Link
                 key={album.id}
                 href={`/album/${album.id}`}
-                className="group p-3 rounded-lg hover:bg-[#282828] transition-colors"
+                className="group p-3 rounded-lg hover:bg-lineblack transition-colors"
               >
-                <div className="w-full aspect-square rounded-md overflow-hidden bg-[#282828] mb-3">
+                <div className="w-full aspect-square rounded-md overflow-hidden bg-lineblack mb-3">
                   {album.images?.[0] ? (
                     <Image
                       src={album.images[0].url}
@@ -216,9 +216,9 @@ export default function SearchResults({
               <Link
                 key={pl.id}
                 href={`/playlist/${pl.id}`}
-                className="group p-3 rounded-lg hover:bg-[#282828] transition-colors"
+                className="group p-3 rounded-lg hover:bg-lineblack transition-colors"
               >
-                <div className="w-full aspect-square rounded-md overflow-hidden bg-[#282828] mb-3">
+                <div className="w-full aspect-square rounded-md overflow-hidden bg-lineblack mb-3">
                   {pl.images?.[0] ? (
                     <Image
                       src={pl.images[0].url}

@@ -12,13 +12,46 @@ interface LyricsData {
   plain: string | null;
 }
 
+const CACHE_KEY = "moodify_lyrics_cache";
+const MAX_CACHE_SIZE = 50;
+
+function loadCachedLyrics(trackId: string): LyricsData | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const cache = JSON.parse(raw);
+    const entry = cache[trackId];
+    if (!entry) return null;
+    return {
+      synced: entry.synced ? parseSyncedLyrics(entry.synced) : null,
+      plain: entry.plain ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedLyrics(trackId: string, syncedRaw: string | null, plain: string | null) {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    const cache = raw ? JSON.parse(raw) : {};
+    // LRU: 오래된 항목 제거
+    const keys = Object.keys(cache);
+    if (keys.length >= MAX_CACHE_SIZE) {
+      delete cache[keys[0]];
+    }
+    cache[trackId] = { synced: syncedRaw, plain };
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+
 export default function LyricsPanel() {
   const { currentTrack, progress, seek, rightPanelTab, setRightPanelTab } = usePlayer();
   const [lyrics, setLyrics] = useState<LyricsData>({ synced: null, plain: null });
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const activeRef = useRef<HTMLParagraphElement>(null);
-  const cacheRef = useRef<Map<string, LyricsData>>(new Map());
+  const abortRef = useRef<AbortController | null>(null);
 
   const imageUrl = currentTrack?.album.images[0]?.url ?? null;
   const color = useAlbumColor(imageUrl);
@@ -35,11 +68,17 @@ export default function LyricsPanel() {
       return;
     }
 
-    const cached = cacheRef.current.get(trackId);
+    // localStorage 캐시 확인
+    const cached = loadCachedLyrics(trackId);
     if (cached) {
       setLyrics(cached);
       return;
     }
+
+    // 이전 요청 취소
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setLoading(true);
     try {
@@ -49,7 +88,9 @@ export default function LyricsPanel() {
         ...(durationSec ? { duration: String(durationSec) } : {}),
       });
 
-      const res = await fetch(`/api/lyrics?${params}`);
+      const res = await fetch(`/api/lyrics?${params}`, {
+        signal: controller.signal,
+      });
       const data = await res.json();
 
       const result: LyricsData = {
@@ -57,9 +98,11 @@ export default function LyricsPanel() {
         plain: data.plainLyrics ?? null,
       };
 
-      cacheRef.current.set(trackId, result);
+      // localStorage에 캐시
+      saveCachedLyrics(trackId, data.syncedLyrics, data.plainLyrics);
       setLyrics(result);
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setLyrics({ synced: null, plain: null });
     }
     setLoading(false);
@@ -67,6 +110,7 @@ export default function LyricsPanel() {
 
   useEffect(() => {
     if (isOpen) fetchLyrics();
+    return () => abortRef.current?.abort();
   }, [isOpen, fetchLyrics]);
 
   // 가사를 약간 앞당겨서 보여줌 (초 단위)
@@ -92,8 +136,8 @@ export default function LyricsPanel() {
   if (!isOpen) return null;
 
   const bgStyle = color
-    ? { background: `linear-gradient(to bottom, rgb(${color}) 0%, rgb(18,18,18) 50%)` }
-    : { background: "rgb(18,18,18)" };
+    ? { background: `linear-gradient(to bottom, rgb(${color}) 0%, var(--color-background) 50%)` }
+    : { background: "var(--color-background)" };
 
   const renderContent = () => {
     if (!currentTrack) {
@@ -101,7 +145,12 @@ export default function LyricsPanel() {
     }
 
     if (loading) {
-      return <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin" />;
+      return (
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
+          <p className="text-sm text-lightgray">가사 찾는 중...</p>
+        </div>
+      );
     }
 
     if (lyrics.synced && lyrics.synced.length > 0) {
@@ -144,7 +193,7 @@ export default function LyricsPanel() {
 
   return (
     <div
-      className="absolute inset-0 z-20 flex flex-col items-center rounded-lg overflow-hidden"
+      className="absolute inset-0 z-20 flex flex-col items-center rounded-xl overflow-hidden"
       style={bgStyle}
     >
       {/* 상단 바 */}
@@ -156,7 +205,7 @@ export default function LyricsPanel() {
               alt={currentTrack?.name ?? ""}
               width={40}
               height={40}
-              className="w-10 h-10 rounded shadow"
+              className="w-10 h-10 rounded-lg shadow"
             />
           )}
           <div className="min-w-0">

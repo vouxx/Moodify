@@ -8,7 +8,7 @@ import Image from "next/image";
 
 export default function RecentlyPlayed() {
   const { data: session } = useSession();
-  const { playTrack, loadQueue } = usePlayer();
+  const { playTrack, loadQueue, currentTrack, isPlaying } = usePlayer();
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
 
   useEffect(() => {
@@ -37,13 +37,14 @@ export default function RecentlyPlayed() {
       <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2">
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
+          const isCurrent = currentTrack?.id === track.id;
           return (
             <button
               key={track.id}
               onClick={() => handlePlay(track)}
               className="flex-shrink-0 w-[120px] group text-left"
             >
-              <div className="w-[120px] h-[120px] rounded-md overflow-hidden bg-[#282828] mb-2 relative">
+              <div className="w-[120px] h-[120px] rounded-md overflow-hidden bg-lineblack mb-2 relative">
                 {img ? (
                   <Image
                     src={img}
@@ -57,14 +58,22 @@ export default function RecentlyPlayed() {
                     ♪
                   </div>
                 )}
+                {isCurrent && isPlaying ? (
+                  <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                    <span className="flex items-end gap-[2px] h-4">
+                      <span className="eq-bar" /><span className="eq-bar" /><span className="eq-bar" />
+                    </span>
+                  </div>
+                ) : (
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
                   <span className="text-white text-2xl opacity-0 group-hover:opacity-100 transition-opacity">
                     ▶
                   </span>
                 </div>
+                )}
               </div>
-              <p className="text-xs text-white truncate">{track.name}</p>
-              <p className="text-[10px] text-lightgray truncate">
+              <p className={`text-xs truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>{track.name}</p>
+              <p className="text-xs text-lightgray truncate">
                 {track.artists.map((a) => a.name).join(", ")}
               </p>
             </button>

@@ -10,7 +10,7 @@ export default function AlbumHeader({ album }: { album: AlbumDetail }) {
 
   return (
     <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 mb-6">
-      <div className="w-48 h-48 sm:w-[232px] sm:h-[232px] rounded-lg overflow-hidden bg-[#282828] shrink-0 shadow-xl">
+      <div className="w-48 h-48 sm:w-[232px] sm:h-[232px] rounded-lg overflow-hidden bg-lineblack shrink-0 shadow-xl">
         {img ? (
           <Image src={img} alt={album.name} width={232} height={232} className="w-full h-full object-cover" />
         ) : (

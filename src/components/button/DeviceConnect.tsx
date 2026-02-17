@@ -121,17 +121,17 @@ export default function DeviceConnectButton() {
           <TbDeviceDesktop
             size="20"
             className={`transition-colors ${
-              thisDeviceActive || open ? "text-green opacity-100" : "text-white opacity-70"
+              thisDeviceActive || open ? "text-pink opacity-100" : "text-white opacity-70"
             }`}
           />
         </button>
         {thisDeviceActive && (
-          <span className="absolute left-1/2 -translate-x-1/2 -bottom-2 w-1 h-1 rounded-full bg-green" />
+          <span className="absolute left-1/2 -translate-x-1/2 -bottom-2 w-1 h-1 rounded-full bg-pink" />
         )}
       </div>
 
       {open && (
-        <div className="absolute bottom-10 right-0 w-72 bg-[#282828] rounded-lg shadow-2xl border border-[#383838] py-3 z-50">
+        <div className="absolute bottom-10 right-0 w-72 glass-panel py-3 z-50">
           <div className="px-4 mb-2">
             <h3 className="text-sm font-bold text-white">기기에 연결</h3>
           </div>
@@ -152,7 +152,7 @@ export default function DeviceConnectButton() {
                     onClick={() => transferPlayback(device.id)}
                     disabled={device.is_restricted}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/10 ${
-                      device.is_active ? "text-green" : "text-white"
+                      device.is_active ? "text-pink" : "text-white"
                     } ${device.is_restricted ? "opacity-40 cursor-not-allowed" : ""}`}
                   >
                     <DeviceIcon type={device.type} />
@@ -161,11 +161,11 @@ export default function DeviceConnectButton() {
                         {device.name}
                       </p>
                       {device.is_active && (
-                        <p className="text-xs text-green">현재 재생 중</p>
+                        <p className="text-xs text-pink">현재 재생 중</p>
                       )}
                     </div>
                     {device.is_active && (
-                      <span className="w-2 h-2 rounded-full bg-green flex-shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-pink flex-shrink-0" />
                     )}
                   </button>
                 </li>

@@ -9,7 +9,7 @@ export default function PlayingTrackButtons() {
   const shareUrl = currentTrack?.external_urls?.spotify;
 
   return (
-    <div className='flex flex-row flex-wrap justify-center items-center'>
+    <div className='flex flex-col items-center gap-0.5'>
       <Like />
       {shareUrl && <ShareButton url={shareUrl} title={currentTrack?.name ?? ""} size={16} />}
     </div>

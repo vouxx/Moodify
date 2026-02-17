@@ -2,62 +2,53 @@
 
 import Image from 'next/image';
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { MdHomeFilled, MdSearch, MdBarChart, MdPeople, MdAutoAwesome } from 'react-icons/md';
 import Logo from "@/static/img/logo.svg";
 
+const NAV_ITEMS = [
+  { href: "/", icon: MdHomeFilled, label: "홈" },
+  { href: "/search", icon: MdSearch, label: "검색" },
+  { href: "/for-you", icon: MdAutoAwesome, label: "나를 위한 추천" },
+  { href: "/stats", icon: MdBarChart, label: "통계" },
+  { href: "/listen-together", icon: MdPeople, label: "같이 듣기" },
+];
+
 export default function NavigationMenu({ collapsed }: { collapsed: boolean }) {
+  const pathname = usePathname();
+
   return (
-    <ul className={`text-left w-full rounded-lg bg-background ${collapsed ? 'p-2 pb-0' : 'p-3'}`}>
-      {!collapsed && (
-        <li>
-          <div className="flex items-center mb-4">
-            <Link href={'/'} className="block w-[130px]">
-              <Image src={Logo} alt="LOGO" className="block w-full"/>
+    <ul className={`text-left w-full ${collapsed ? 'p-2 pb-0' : 'p-3'}`}>
+      <li>
+        <div className={`flex items-center ${collapsed ? 'justify-center mb-2' : 'mb-4'}`}>
+          <Link href={'/'} className="flex items-center gap-2">
+            <Image src={Logo} alt="Moodify" width={32} height={32} className="shrink-0" />
+            {!collapsed && (
+              <span className="text-xl font-bold bg-gradient-to-r from-[#F7CAC9] via-[#c97282] to-[#92A8D1] bg-clip-text text-transparent translate-y-[2px]">
+                Moodify
+              </span>
+            )}
+          </Link>
+        </div>
+      </li>
+      {NAV_ITEMS.map(({ href, icon: Icon, label }) => {
+        const active = pathname === href;
+        return (
+          <li key={href} className={collapsed ? '' : 'h-10 text-sm leading-10 mb-0.5'}>
+            <Link href={href}>
+              <span className={`flex flex-row items-center h-full no-underline rounded-lg transition-all ${
+                collapsed
+                  ? `justify-center w-10 h-10 mx-auto ${active ? 'text-white bg-accent/20' : 'text-lightgray hover:text-white'}`
+                  : `justify-start px-2 ${active ? 'text-white bg-white/5' : 'text-lightgray hover:text-white hover:bg-white/5'}`
+              }`}>
+                <Icon className="text-xl" />
+                {!collapsed && <span className="ml-2 text-sm">{label}</span>}
+              </span>
             </Link>
-          </div>
-        </li>
-      )}
-      <li className={collapsed ? '' : 'text-lightgray h-10 text-sm leading-10 mb-1.5'}>
-        <Link href={'/'}>
-          <span className={`flex flex-row items-center h-full text-[#b3b3b3] no-underline ${collapsed ? 'justify-center w-10 h-10 mx-auto hover:text-white transition-colors' : 'justify-start'}`}>
-            <MdHomeFilled className="text-xl" />
-            {!collapsed && <span className="ml-2 text-sm">홈</span>}
-          </span>
-        </Link>
-      </li>
-      <li className={collapsed ? '' : 'text-lightgray h-10 text-sm leading-10'}>
-        <Link href={'/search'}>
-          <span className={`flex flex-row items-center h-full text-[#b3b3b3] no-underline ${collapsed ? 'justify-center w-10 h-10 mx-auto hover:text-white transition-colors' : 'justify-start'}`}>
-            <MdSearch className="text-xl" />
-            {!collapsed && <span className="ml-2 text-sm">검색</span>}
-          </span>
-        </Link>
-      </li>
-      <li className={collapsed ? '' : 'text-lightgray h-10 text-sm leading-10'}>
-        <Link href={'/for-you'}>
-          <span className={`flex flex-row items-center h-full text-[#b3b3b3] no-underline ${collapsed ? 'justify-center w-10 h-10 mx-auto hover:text-white transition-colors' : 'justify-start'}`}>
-            <MdAutoAwesome className="text-xl" />
-            {!collapsed && <span className="ml-2 text-sm">나를 위한 추천</span>}
-          </span>
-        </Link>
-      </li>
-      <li className={collapsed ? '' : 'text-lightgray h-10 text-sm leading-10'}>
-        <Link href={'/stats'}>
-          <span className={`flex flex-row items-center h-full text-[#b3b3b3] no-underline ${collapsed ? 'justify-center w-10 h-10 mx-auto hover:text-white transition-colors' : 'justify-start'}`}>
-            <MdBarChart className="text-xl" />
-            {!collapsed && <span className="ml-2 text-sm">통계</span>}
-          </span>
-        </Link>
-      </li>
-      <li className={collapsed ? '' : 'text-lightgray h-10 text-sm leading-10'}>
-        <Link href={'/listen-together'}>
-          <span className={`flex flex-row items-center h-full text-[#b3b3b3] no-underline ${collapsed ? 'justify-center w-10 h-10 mx-auto hover:text-white transition-colors' : 'justify-start'}`}>
-            <MdPeople className="text-xl" />
-            {!collapsed && <span className="ml-2 text-sm">같이 듣기</span>}
-          </span>
-        </Link>
-      </li>
+          </li>
+        );
+      })}
     </ul>
   )
 }

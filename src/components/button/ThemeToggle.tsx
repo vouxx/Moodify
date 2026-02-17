@@ -10,7 +10,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggleTheme}
       title={theme === "dark" ? "라이트 모드" : "다크 모드"}
-      className="flex items-center justify-center w-8 h-8 rounded-full bg-black/30 text-lightgray hover:text-white transition-colors"
+      className="flex items-center justify-center w-8 h-8 rounded-full bg-lineblack text-lightgray hover:text-white transition-colors"
     >
       {theme === "dark" ? <MdLightMode size={16} /> : <MdDarkMode size={16} />}
     </button>

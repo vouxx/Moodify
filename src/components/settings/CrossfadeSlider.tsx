@@ -28,13 +28,13 @@ export default function CrossfadeSlider({ value, onChange }: Props) {
       <button
         onClick={() => setOpen((s) => !s)}
         title="크로스페이드 설정"
-        className={`mx-1.5 transition-all duration-300 ease-in-out opacity-70 hover:opacity-100 ${value > 0 ? "text-green" : ""}`}
+        className={`mx-1.5 transition-all duration-300 ease-in-out opacity-70 hover:opacity-100 ${value > 0 ? "text-accent" : ""}`}
       >
         <MdTune size={18} />
       </button>
 
       {open && (
-        <div className="absolute bottom-full mb-2 right-0 bg-[#282828] rounded-lg p-4 shadow-2xl z-50 w-48">
+        <div className="absolute bottom-full mb-2 right-0 bg-surface backdrop-blur-2xl backdrop-saturate-[1.8] border border-border rounded-2xl p-4 shadow-lg shadow-black/10 z-50 w-48">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-lightgray">크로스페이드</span>
             <span className="text-xs text-white font-medium">

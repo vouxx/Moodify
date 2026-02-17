@@ -14,7 +14,7 @@ export default function PlaylistHeader({ playlist }: Props) {
   return (
     <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 mb-6">
       {/* 커버 이미지 */}
-      <div className="w-[192px] h-[192px] sm:w-[232px] sm:h-[232px] shrink-0 shadow-2xl rounded overflow-hidden bg-[#282828]">
+      <div className="w-[192px] h-[192px] sm:w-[232px] sm:h-[232px] shrink-0 shadow-2xl rounded overflow-hidden bg-lineblack">
         {coverUrl ? (
           <Image
             src={coverUrl}

@@ -11,9 +11,9 @@ import PlaybackControl from '@/components/playbackControlPanel/PlaybackControl';
 
 export default function Player() {
   return (
-    <div className='w-full h-20 md:h-24 box-border text-white z-10 flex flex-row flex-nowrap justify-between items-center px-2 md:px-4 border-t border-[#1f1f1f]'>
+    <div className='w-full h-20 md:h-24 box-border z-10 flex flex-row flex-nowrap justify-between items-center px-2 md:px-4 glass-player'>
       {/* 트랙 정보 - 모바일에서 축소 */}
-      <div className='min-w-0 flex-shrink-0 w-[140px] sm:w-[200px] md:min-w-[230px] md:max-w-[528px]'>
+      <div className='min-w-0 flex-shrink-0 w-[140px] sm:w-[240px] md:min-w-[300px] md:max-w-[528px]'>
         <div className='flex flex-row items-center'>
           <PlayingAlbumCover />
           <PlayingTrackInfo />

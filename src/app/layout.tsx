@@ -14,6 +14,7 @@ import KeyboardShortcuts from "@/components/common/KeyboardShortcuts";
 import DynamicBackground from "@/components/common/DynamicBackground";
 import { ToastProvider } from "@/components/common/Toast";
 import { ThemeProvider } from "@/lib/themeContext";
+import LandingScreen from "@/components/common/LandingScreen";
 
 export const metadata: Metadata = {
   title: 'Moodify | Feel the Music',
@@ -30,13 +31,14 @@ export default async function RootLayout({
   const session = await getServerSession(authOptions);
   return (
     <html lang="ko">
-      <body className="text-white bg-black">
+      <body className="text-white antialiased">
         <SessionProvider session={session}>
+          {session ? (
           <PlayerProvider>
           <ThemeProvider>
           <ToastProvider>
-            <div className='flex flex-col w-screen h-screen overflow-hidden text-white'>
-              <div className='flex flex-row flex-1 p-2 pb-0 min-h-0'>
+            <div className='flex flex-col w-screen h-screen overflow-hidden text-white gap-1.5 p-1.5'>
+              <div className='flex flex-row flex-1 gap-1.5 min-h-0'>
                 {/* LeftSide - 태블릿 이상 */}
                 <div className="hidden md:block">
                   <LeftSide />
@@ -58,6 +60,9 @@ export default async function RootLayout({
           </ToastProvider>
           </ThemeProvider>
           </PlayerProvider>
+          ) : (
+          <LandingScreen />
+          )}
         </SessionProvider>
       </body>
     </html>

@@ -42,7 +42,7 @@ export default function Like() {
   return (
     <Button onClick={toggle}>
       {saved
-        ? <AiFillHeart size='20' color='#1db954' />
+        ? <AiFillHeart size='20' className='text-pink' />
         : <AiOutlineHeart size='20' className='svgIcon' />
       }
     </Button>

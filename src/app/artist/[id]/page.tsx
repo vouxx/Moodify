@@ -25,19 +25,29 @@ export default function ArtistPage() {
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    const controller = new AbortController();
-    fetch(`/api/artists/${id}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
+    let cancelled = false;
+    setLoading(true);
+
+    fetch(`/api/artists/${id}`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`API error: ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
-        if (data) {
+        if (!cancelled && data) {
           setArtist(data.artist);
           setTopTracks(data.topTracks);
           setAlbums(data.albums);
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-    return () => controller.abort();
+      .catch((err) => {
+        if (!cancelled) console.error("[ArtistPage] fetch failed:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => { cancelled = true; };
   }, [status, id]);
 
   if (loading) {
@@ -64,7 +74,7 @@ export default function ArtistPage() {
       <ArtistHeader artist={artist} />
 
       <div className="flex items-center gap-4 mb-6">
-        <button onClick={handlePlayAll} className="w-14 h-14 rounded-full bg-green flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
+        <button onClick={handlePlayAll} className="w-14 h-14 rounded-full bg-accent flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
           <FaPlay size={20} className="text-black ml-1" />
         </button>
       </div>
@@ -83,18 +93,18 @@ export default function ArtistPage() {
                   onClick={() => playTrack(track, topTracks)}
                   className={`grid grid-cols-[32px_40px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
                 >
-                  <span className={`text-sm text-center ${isCurrent ? "text-green" : "text-lightgray"}`}>
+                  <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>
                     {isCurrent && isPlaying ? (
                       <span className="inline-flex items-end gap-[2px] h-3 justify-center">
-                        <span className="w-[2px] h-full bg-green animate-pulse rounded-full" />
-                        <span className="w-[2px] h-2/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
-                        <span className="w-[2px] h-1/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
+                        <span className="w-[2px] h-full bg-pink animate-pulse rounded-full" />
+                        <span className="w-[2px] h-2/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
+                        <span className="w-[2px] h-1/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
                       </span>
                     ) : (
                       idx + 1
                     )}
                   </span>
-                  <div className="w-10 h-10 rounded overflow-hidden bg-[#282828]">
+                  <div className="w-10 h-10 rounded overflow-hidden bg-lineblack">
                     {albumImg ? (
                       <Image src={albumImg} alt={track.album.name} width={40} height={40} className="w-full h-full object-cover" />
                     ) : (
@@ -102,7 +112,7 @@ export default function ArtistPage() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className={`text-sm truncate ${isCurrent ? "text-green font-semibold" : "text-white"}`}>{track.name}</p>
+                    <p className={`text-sm truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>{track.name}</p>
                     <p className="text-xs text-lightgray truncate">
                       <Link href={`/album/${track.album.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
                         {track.album.name}

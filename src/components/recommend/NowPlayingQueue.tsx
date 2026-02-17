@@ -50,7 +50,7 @@ function SortableQueueItem({ track, index, isCurrent, isPast, isPlaying, sortId,
       className={`
         flex items-center gap-1.5 px-1 py-1.5 rounded-md group/item
         transition-colors duration-150
-        ${isCurrent ? "bg-white/10 border-l-2 border-green" : "border-l-2 border-transparent hover:bg-white/5"}
+        ${isCurrent ? "bg-white/10 border-l-2 border-pink" : "border-l-2 border-transparent hover:bg-white/5"}
         ${isPast ? "opacity-40" : ""}
       `}
     >
@@ -67,40 +67,40 @@ function SortableQueueItem({ track, index, isCurrent, isPast, isPlaying, sortId,
       <div className="w-4 text-center shrink-0" onClick={onPlay}>
         {isCurrent && isPlaying ? (
           <div className="flex items-end justify-center gap-[2px] h-3">
-            <span className="w-[2px] h-full bg-green animate-pulse rounded-full" />
-            <span className="w-[2px] h-2/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
-            <span className="w-[2px] h-1/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
+            <span className="w-[2px] h-full bg-pink animate-pulse rounded-full" />
+            <span className="w-[2px] h-2/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
+            <span className="w-[2px] h-1/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
           </div>
         ) : isCurrent ? (
-          <span className="text-green text-[11px] font-bold">{index + 1}</span>
+          <span className="text-accent text-xs font-bold">{index + 1}</span>
         ) : (
-          <span className="text-[11px] text-lightgray/70">{index + 1}</span>
+          <span className="text-xs text-lightgray/70">{index + 1}</span>
         )}
       </div>
 
       {/* 앨범 커버 */}
-      <div className="w-9 h-9 rounded overflow-hidden shrink-0 bg-[#282828] cursor-pointer" onClick={onPlay}>
+      <div className="w-9 h-9 rounded overflow-hidden shrink-0 bg-lineblack cursor-pointer" onClick={onPlay}>
         {albumImg ? (
           <Image src={albumImg} alt={track.album.name} width={36} height={36} className="w-9 h-9 object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-lightgray/50 text-[10px]">♪</span>
+            <span className="text-lightgray/50 text-xs">♪</span>
           </div>
         )}
       </div>
 
       {/* 트랙 정보 */}
       <div className="min-w-0 flex-1 cursor-pointer" onClick={onPlay}>
-        <p className={`text-[12px] leading-4 truncate ${isCurrent ? "text-green font-semibold" : "text-white"}`}>
+        <p className={`text-xs leading-4 truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>
           {track.name}
         </p>
-        <p className="text-[10px] leading-3 text-lightgray/70 truncate mt-0.5">
+        <p className="text-xs leading-3 text-lightgray/70 truncate mt-0.5">
           {track.artists.map((a) => a.name).join(", ")}
         </p>
       </div>
 
       {/* 시간 / 삭제 */}
-      <span className="text-[10px] text-lightgray/50 shrink-0 tabular-nums group-hover/item:hidden">
+      <span className="text-xs text-lightgray/50 shrink-0 tabular-nums group-hover/item:hidden">
         {formatDuration(track.duration_ms)}
       </span>
       <button
@@ -147,7 +147,7 @@ export default function NowPlayingQueue() {
       <div className="px-4 py-3 flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-white">재생 목록</h3>
-          <p className="text-[11px] text-lightgray mt-0.5">
+          <p className="text-xs text-lightgray mt-0.5">
             {queue.length}곡
             {currentIndex >= 0 && ` · ${currentIndex + 1}번째 재생 중`}
           </p>

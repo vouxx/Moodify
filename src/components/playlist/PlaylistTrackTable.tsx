@@ -66,13 +66,13 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
               <div className="flex items-center justify-end">
                 {isCurrent && isPlaying ? (
                   <div className="flex items-end justify-center gap-[2px] h-3">
-                    <span className="w-[2px] h-full bg-green animate-pulse rounded-full" />
-                    <span className="w-[2px] h-2/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
-                    <span className="w-[2px] h-1/3 bg-green animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
+                    <span className="w-[2px] h-full bg-pink animate-pulse rounded-full" />
+                    <span className="w-[2px] h-2/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "150ms" }} />
+                    <span className="w-[2px] h-1/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
                   </div>
                 ) : (
                   <>
-                    <span className={`text-sm group-hover:hidden ${isCurrent ? "text-green" : "text-lightgray"}`}>
+                    <span className={`text-sm group-hover:hidden ${isCurrent ? "text-pink" : "text-lightgray"}`}>
                       {i + 1}
                     </span>
                     <span className="text-sm text-white hidden group-hover:block">
@@ -84,7 +84,7 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
 
               {/* 커버 + 제목 + 아티스트 */}
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded overflow-hidden shrink-0 bg-[#282828]">
+                <div className="w-10 h-10 rounded overflow-hidden shrink-0 bg-lineblack">
                   {albumImg ? (
                     <Image
                       src={albumImg}
@@ -100,7 +100,7 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className={`text-sm truncate ${isCurrent ? "text-green font-semibold" : "text-white"}`}>
+                  <p className={`text-sm truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>
                     {track.name}
                   </p>
                   <p className="text-xs text-lightgray truncate">

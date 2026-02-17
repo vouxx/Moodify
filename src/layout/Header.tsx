@@ -12,11 +12,11 @@ export default function Header() {
   return (
     <div id='header' className='relative p-4 px-4 md:px-8 h-16 box-border flex flex-row items-center justify-between gap-2'>
       <div className='flex gap-2 md:gap-4 flex-shrink-0'>
-        <button onClick={() => router.back()} title="뒤로 가기" className='hidden sm:flex justify-center items-center w-8 h-8 rounded-full bg-black/70 hover:bg-black/90 transition-colors cursor-pointer'>
-          <SlArrowLeft color='white' size={12}/>
+        <button onClick={() => router.back()} title="뒤로 가기" className='hidden sm:flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer'>
+          <SlArrowLeft className="text-white" size={11}/>
         </button>
-        <button onClick={() => router.forward()} title="앞으로 가기" className='hidden sm:flex justify-center items-center w-8 h-8 rounded-full bg-black/70 hover:bg-black/90 transition-colors cursor-pointer'>
-          <SlArrowRight color='white' size={12}/>
+        <button onClick={() => router.forward()} title="앞으로 가기" className='hidden sm:flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer'>
+          <SlArrowRight className="text-white" size={11}/>
         </button>
       </div>
       <SearchBar />

@@ -7,7 +7,7 @@ import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
 
 export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
-  const { playTrack, loadQueue } = usePlayer();
+  const { playTrack, loadQueue, currentTrack, isPlaying } = usePlayer();
 
   const handlePlay = (track: SpotifyTrack) => {
     loadQueue(tracks);
@@ -20,18 +20,28 @@ export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
     <div>
       <h2 className="text-lg font-bold mb-3">Top 트랙</h2>
       <div className="space-y-1">
-        {tracks.slice(0, 20).map((track, i) => (
+        {tracks.slice(0, 20).map((track, i) => {
+          const isCurrent = currentTrack?.id === track.id;
+          return (
           <button
             key={track.id}
             onClick={() => handlePlay(track)}
-            className="w-full flex items-center gap-2 sm:gap-3 p-2 rounded-lg transition-colors group text-left hover:bg-[#282828] cursor-pointer"
+            className={`w-full flex items-center gap-2 sm:gap-3 p-2 rounded-lg transition-colors group text-left cursor-pointer ${isCurrent ? "bg-white/5" : "hover:bg-lineblack"}`}
           >
-            <span className="w-6 text-sm text-lightgray text-right font-medium flex-shrink-0 group-hover:hidden">
+            {isCurrent && isPlaying ? (
+              <span className="w-6 flex items-end justify-center gap-[2px] h-3 flex-shrink-0">
+                <span className="eq-bar" /><span className="eq-bar" /><span className="eq-bar" />
+              </span>
+            ) : (
+            <>
+            <span className={`w-6 text-sm text-right font-medium flex-shrink-0 group-hover:hidden ${isCurrent ? "text-pink" : "text-lightgray"}`}>
               {i + 1}
             </span>
             <span className="w-6 text-sm text-white text-right hidden group-hover:block flex-shrink-0">
               &#9654;
             </span>
+            </>
+            )}
             {track.album.images[0] && (
               <Image
                 src={track.album.images[track.album.images.length - 1]?.url ?? track.album.images[0].url}
@@ -42,7 +52,7 @@ export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
               />
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-white truncate">{track.name}</p>
+              <p className={`text-sm truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>{track.name}</p>
               <p className="text-xs text-lightgray truncate">
                 {track.artists.map((a, j) => (
                   <span key={a.id}>
@@ -58,7 +68,8 @@ export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
               {formatDuration(track.duration_ms)}
             </span>
           </button>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

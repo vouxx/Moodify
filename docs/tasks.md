@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 9 완료 ✅
+## Current Phase: Phase 10 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -126,3 +126,20 @@
   - [x] `/api/moody-analyze` API 라우트 — Gemini 2.0 Flash 호출
   - [x] AI 실패 시 규칙 기반 폴백 자동 전환
   - [x] `.env`에 GEMINI_API_KEY 추가 + Vercel 환경변수 배포
+
+### Phase 10: UI/UX 디자인 개선 ✅
+- [x] 시작화면 배경 blob 애니메이션 강화 (속도 2.5배, 이동범위 확대, keyframe 4단계)
+- [x] 시작화면 "Moodify" 타이틀 그라디언트 텍스트 + 애니메이션 (Rose→Pink→Serenity 순환)
+- [x] 시작화면 등장 애니메이션 (아바타→타이틀→설명→버튼 순차 페이드인)
+- [x] 시작화면 레이아웃 강약중강약 조정 (타이틀 5xl/6xl, 설명 축소, 버튼 강조)
+- [x] 로고 리디자인 — Moody 글로우 링 SVG + 그라디언트 회전 애니메이션 + "Moodify" 텍스트
+- [x] 전체 폰트 사이즈 정리
+  - [x] 커스텀 사이즈 제거 (text-[10px]/[11px]/[12px] → text-xs 통일)
+  - [x] 페이지 헤더 통일 (text-2xl sm:text-3xl)
+  - [x] 서브텍스트 통일 (text-sm)
+  - [x] 왼쪽 패널 LibraryItems 플레이리스트명 text-base → text-sm
+- [x] 통계 페이지 TimeRangeSelector 선택 상태 색상 수정 (bg-white text-black → bg-accent text-white)
+- [x] PiP 모드 UI 리디자인
+  - [x] 앨범 커버 풀사이즈 정사각형 (280x280)
+  - [x] 마우스 호버 시 오버레이 (트랙 정보 + 컨트롤 페이드인)
+  - [x] 컨트롤 가운데 정렬

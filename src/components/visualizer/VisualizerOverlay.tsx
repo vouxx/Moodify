@@ -80,7 +80,7 @@ export default function VisualizerOverlay() {
   if (!isVisualizerOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center">
+    <div className="ctx-dark fixed inset-0 z-50 bg-black flex flex-col items-center justify-center">
       {/* 닫기 버튼 */}
       <button
         onClick={toggleVisualizer}
@@ -107,7 +107,7 @@ export default function VisualizerOverlay() {
           {imageUrl ? (
             <Image src={imageUrl} alt={currentTrack?.name ?? ""} width={320} height={320} className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full bg-[#282828] flex items-center justify-center text-6xl text-lightgray">&#9835;</div>
+            <div className="w-full h-full bg-lineblack flex items-center justify-center text-6xl text-lightgray">&#9835;</div>
           )}
         </div>
 
