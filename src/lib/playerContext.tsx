@@ -108,11 +108,47 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const currentTrack = currentIndex >= 0 ? queue[currentIndex] ?? null : null;
   const accessToken = session?.accessToken;
   const accessTokenRef = useRef(accessToken);
+  const prefsLoadedRef = useRef(false);
+  const prefsAppliedRef = useRef(false);
+  const savePrefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 토큰이 갱신되면 ref도 업데이트 (SDK 콜백에서 항상 최신 토큰 사용)
   useEffect(() => {
     accessTokenRef.current = accessToken;
   }, [accessToken]);
+
+  // 로그인 시 MongoDB에서 유저 설정 불러오기
+  useEffect(() => {
+    if (!session || prefsLoadedRef.current) return;
+    prefsLoadedRef.current = true;
+    fetch("/api/user/preferences")
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (!data?.preferences) return;
+        const p = data.preferences;
+        if (typeof p.volume === "number") setVolumeState(p.volume);
+        if (typeof p.crossfadeDuration === "number") setCrossfadeDurationState(p.crossfadeDuration);
+        if (typeof p.shuffle === "boolean") setShuffle(p.shuffle);
+        if (p.repeat === "off" || p.repeat === "all" || p.repeat === "one") setRepeat(p.repeat);
+        // 로드된 값이 적용된 후에만 저장 활성화 (초기값 덮어쓰기 방지)
+        setTimeout(() => { prefsAppliedRef.current = true; }, 500);
+      })
+      .catch(() => { prefsAppliedRef.current = true; });
+  }, [session]);
+
+  // 셔플/반복/볼륨/크로스페이드 변경 시 MongoDB에 저장 (디바운스)
+  useEffect(() => {
+    if (!prefsAppliedRef.current || !session) return;
+    if (savePrefTimerRef.current) clearTimeout(savePrefTimerRef.current);
+    savePrefTimerRef.current = setTimeout(() => {
+      fetch("/api/user/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shuffle, repeat, volume, crossfadeDuration }),
+      }).catch(() => {});
+    }, 1000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shuffle, repeat, volume, crossfadeDuration]);
 
   // SDK 스크립트 로드 + Player 초기화
   useEffect(() => {
