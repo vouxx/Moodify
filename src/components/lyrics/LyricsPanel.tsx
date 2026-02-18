@@ -6,6 +6,7 @@ import { useAlbumColor } from "@/lib/useAlbumColor";
 import { parseSyncedLyrics, type LyricLine } from "@/lib/lyrics";
 import Image from "next/image";
 import { IoClose } from "react-icons/io5";
+import LyricsAnalysis from "./LyricsAnalysis";
 
 interface LyricsData {
   synced: LyricLine[] | null;
@@ -154,6 +155,11 @@ export default function LyricsPanel() {
       );
     }
 
+    // 분석에 사용할 원본 가사 텍스트 추출
+    const plainText = lyrics.synced
+      ? lyrics.synced.map((l) => l.text).filter(Boolean).join("\n")
+      : lyrics.plain;
+
     if (lyrics.synced && lyrics.synced.length > 0) {
       return (
         <div className="w-full max-w-3xl overflow-y-auto flex-1 px-8 py-8 scrollbar-none">
@@ -173,6 +179,7 @@ export default function LyricsPanel() {
               {line.text || "\u00A0"}
             </p>
           ))}
+          <LyricsAnalysis lyrics={plainText} trackName={trackName} artistName={artistName} />
         </div>
       );
     }
@@ -185,6 +192,7 @@ export default function LyricsPanel() {
               {line || "\u00A0"}
             </p>
           ))}
+          <LyricsAnalysis lyrics={plainText} trackName={trackName} artistName={artistName} />
         </div>
       );
     }

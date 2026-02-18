@@ -23,6 +23,7 @@ import { detectAutoMood } from "@/lib/autoMood";
 import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer, MdSend, MdArrowBack, MdBookmark } from "react-icons/md";
 const MoodyPreferences = dynamic(() => import("@/components/recommend/MoodyPreferences"));
 import MoodyAvatar from "@/components/common/MoodyAvatar";
+import MoodyMessage from "@/components/common/MoodyMessage";
 import { getHomeGreeting } from "@/lib/moodyVoice";
 import type { MoodyProfile } from "@/types/user";
 
@@ -457,28 +458,22 @@ export default function Home() {
       </button>
 
       {/* Moody 헤더 (preferences 모드는 채팅 UI에 Moody가 있으므로 제외) */}
-      {mode !== "preferences" && (
-        <div className="flex items-center gap-3 mb-6">
-          <MoodyAvatar size="md" className="shrink-0" />
-          <div>
-            <p className="text-lg font-bold">
-              {mode === "auto" && "이런 음악 어때?"}
-              {mode === "quiz" && tracks.length === 0 && !quizComment && "몇 가지만 물어볼게!"}
-              {mode === "quiz" && quizComment && quizComment}
-              {mode === "manual" && "직접 골라봐!"}
-              {mode === "chat" && moodyComment && moodyComment}
-              {mode === "chat" && !moodyComment && "골라보는 중..."}
-            </p>
-            <p className="text-sm text-lightgray">
-              {mode === "auto" && (autoReason || "분위기에 맞는 음악을 골라줄게")}
-              {mode === "quiz" && !quizComment && "금방 끝나!"}
-              {mode === "quiz" && quizComment && "Moody가 골라본 음악이야"}
-              {mode === "manual" && "분위기와 기분을 선택해봐"}
-              {mode === "chat" && "Moody가 골라본 음악이야"}
-            </p>
-          </div>
-        </div>
-      )}
+      {mode !== "preferences" && (() => {
+        const msg =
+          mode === "auto" ? "이런 음악 어때?" :
+          mode === "quiz" && tracks.length === 0 && !quizComment ? "몇 가지만 물어볼게!" :
+          mode === "quiz" && quizComment ? quizComment :
+          mode === "manual" ? "직접 골라봐!" :
+          mode === "chat" && moodyComment ? moodyComment :
+          "골라보는 중...";
+        const sub =
+          mode === "auto" ? (autoReason || "분위기에 맞는 음악을 골라줄게") :
+          mode === "quiz" && !quizComment ? "금방 끝나!" :
+          mode === "quiz" ? "Moody가 골라본 음악이야" :
+          mode === "manual" ? "분위기와 기분을 선택해봐" :
+          "Moody가 골라본 음악이야";
+        return <MoodyMessage message={msg} sub={sub} size="lg" className="mb-6 md:mb-8" />;
+      })()}
 
       {/* 환경설정 모드 */}
       {mode === "preferences" && (

@@ -4,7 +4,7 @@ import { useEffect, useState, useRef, Suspense, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSearch, addSearchHistory, getSearchHistory, clearSearchHistory } from "@/lib/useSearch";
 import SearchResults from "@/components/search/SearchResults";
-import MoodyAvatar from "@/components/common/MoodyAvatar";
+import MoodyMessage from "@/components/common/MoodyMessage";
 import { IoSearch, IoClose, IoTimeOutline } from "react-icons/io5";
 import type { IconType } from "react-icons";
 import {
@@ -97,6 +97,9 @@ function SearchPageContent() {
 
   return (
     <div className="pb-4">
+      {/* Moody 인사 */}
+      <MoodyMessage message="뭐 듣고 싶어? 찾아줄게!" sub="분위기, 장르, 상황별로도 골라볼 수 있어" size="lg" className="mb-6 md:mb-8" />
+
       {/* 검색창 */}
       <div className="mb-6">
         <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-lineblack focus-within:bg-surface focus-within:ring-1 focus-within:ring-accent/30 transition-all">
@@ -132,6 +135,7 @@ function SearchPageContent() {
       {/* 검색어 없을 때: 탐색 콘텐츠 */}
       {!q && (
         <div className="space-y-8">
+
           {/* 최근 검색 */}
           {history.length > 0 && (
             <section>
@@ -158,15 +162,6 @@ function SearchPageContent() {
               </div>
             </section>
           )}
-
-          {/* Moody 인사 */}
-          <div className="flex items-center gap-3 mb-6">
-            <MoodyAvatar size="md" className="shrink-0" />
-            <div>
-              <p className="text-lg font-bold">뭐 듣고 싶어? 찾아줄게!</p>
-              <p className="text-xs text-lightgray">분위기, 장르, 상황별로도 골라볼 수 있어</p>
-            </div>
-          </div>
 
           {/* 분위기로 찾기 */}
           <section>

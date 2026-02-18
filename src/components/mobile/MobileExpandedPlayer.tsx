@@ -10,7 +10,7 @@ import {
   MdPlayArrow,
   MdPause,
 } from "react-icons/md";
-import { TbRepeat, TbRepeatOnce, TbArrowsShuffle } from "react-icons/tb";
+import { TbRepeat, TbRepeatOnce, TbArrowsShuffle, TbWaveSine } from "react-icons/tb";
 import { IoChevronDown } from "react-icons/io5";
 
 function formatTime(sec: number) {
@@ -27,12 +27,14 @@ export default function MobileExpandedPlayer() {
     duration,
     shuffle,
     repeat,
+    djMode,
     togglePlay,
     next,
     prev,
     seek,
     toggleShuffle,
     toggleRepeat,
+    toggleDjMode,
     isMobileExpanded,
     toggleMobileExpanded,
   } = usePlayer();
@@ -199,6 +201,19 @@ export default function MobileExpandedPlayer() {
             )}
           </button>
         </div>
+
+        {/* AI DJ 토글 */}
+        <button
+          onClick={toggleDjMode}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-colors ${
+            djMode
+              ? "bg-pink/20 text-pink border border-pink/30"
+              : "bg-white/5 text-white/50 border border-white/10"
+          }`}
+        >
+          <TbWaveSine size={14} />
+          AI DJ {djMode ? "ON" : "OFF"}
+        </button>
       </div>
     </div>
   );

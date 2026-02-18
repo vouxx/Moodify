@@ -102,6 +102,29 @@ export function getMoodProfileComment(topMoodLabel?: string): string {
   return `${topMoodLabel} 무드를 제일 자주 찾았네`;
 }
 
+/** Device — 기기 전환 코멘트 */
+export function getDeviceComment(deviceName: string): string {
+  if (deviceName.toLowerCase().includes("speaker")) {
+    return "스피커로 전환! 볼륨 올려볼까?";
+  }
+  if (deviceName.toLowerCase().includes("phone") || deviceName.toLowerCase().includes("mobile")) {
+    return "폰으로 전환했네! 이어폰 끼고 들어봐";
+  }
+  if (deviceName.toLowerCase().includes("tv")) {
+    return "TV에서 듣는 거 좋지! 빵빵하게 즐겨봐";
+  }
+  return "기기 전환 완료! 이어서 들어봐";
+}
+
+/** Diary — 음악 일기 인사 */
+export function getDiaryGreeting(nickname?: string): { message: string; sub: string } {
+  const call = nickname ? callName(nickname) + ", " : "";
+  return {
+    message: `${call}여기서 네 음악 기록을 모아볼 수 있어!`,
+    sub: "날짜를 눌러서 그날의 무드를 확인해봐",
+  };
+}
+
 /** FunFacts — 뱃지 진행 코멘트 */
 export function getBadgesComment(unlockedCount: number, totalCount: number): string {
   if (unlockedCount === totalCount) {

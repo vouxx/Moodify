@@ -8,7 +8,9 @@ import {
   TbDeviceSpeaker,
   TbDeviceTv,
   TbDevices,
+  TbRefresh,
 } from "react-icons/tb";
+import { IoVolumeHigh } from "react-icons/io5";
 import Button from "@/components/button/common/Button";
 
 const THIS_PLAYER_NAME = "Moodify Web Player";
@@ -95,6 +97,30 @@ export default function DeviceConnectButton() {
     }
   };
 
+  const volumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const setDeviceVolume = useCallback(
+    (deviceId: string, volume: number) => {
+      if (!session?.accessToken) return;
+      // 로컬 즉시 업데이트
+      setDevices((prev) =>
+        prev.map((d) => (d.id === deviceId ? { ...d, volume_percent: volume } : d))
+      );
+      // 디바운스 200ms
+      if (volumeTimerRef.current) clearTimeout(volumeTimerRef.current);
+      volumeTimerRef.current = setTimeout(() => {
+        fetch(
+          `https://api.spotify.com/v1/me/player/volume?volume_percent=${Math.round(volume)}&device_id=${deviceId}`,
+          {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${session.accessToken}` },
+          }
+        ).catch(() => {});
+      }, 200);
+    },
+    [session?.accessToken]
+  );
+
   const handleClick = () => {
     if (!open) fetchDevices();
     setOpen((v) => !v);
@@ -131,12 +157,20 @@ export default function DeviceConnectButton() {
       </div>
 
       {open && (
-        <div className="absolute bottom-10 right-0 w-72 glass-panel py-3 z-50">
-          <div className="px-4 mb-2">
+        <div className="absolute bottom-10 right-0 w-80 glass-panel py-3 z-50">
+          <div className="px-4 mb-2 flex items-center justify-between">
             <h3 className="text-sm font-bold text-white">기기에 연결</h3>
+            <button
+              onClick={fetchDevices}
+              disabled={loading}
+              className="p-1 text-white/40 hover:text-white transition-colors"
+              title="새로고침"
+            >
+              <TbRefresh size={16} className={loading ? "animate-spin" : ""} />
+            </button>
           </div>
 
-          {loading ? (
+          {loading && devices.length === 0 ? (
             <div className="flex justify-center py-6">
               <div className="w-5 h-5 border-2 border-[#535353] border-t-white rounded-full animate-spin" />
             </div>
@@ -145,29 +179,53 @@ export default function DeviceConnectButton() {
               사용 가능한 기기가 없습니다
             </p>
           ) : (
-            <ul>
+            <ul className="space-y-0.5">
               {devices.map((device) => (
-                <li key={device.id}>
-                  <button
-                    onClick={() => transferPlayback(device.id)}
-                    disabled={device.is_restricted}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/10 ${
-                      device.is_active ? "text-pink" : "text-white"
-                    } ${device.is_restricted ? "opacity-40 cursor-not-allowed" : ""}`}
+                <li key={device.id} className="px-2">
+                  <div
+                    className={`rounded-lg transition-colors ${
+                      device.is_active ? "bg-white/5" : ""
+                    }`}
                   >
-                    <DeviceIcon type={device.type} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">
-                        {device.name}
-                      </p>
+                    <button
+                      onClick={() => transferPlayback(device.id)}
+                      disabled={device.is_restricted}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-white/10 rounded-lg ${
+                        device.is_active ? "text-pink" : "text-white"
+                      } ${device.is_restricted ? "opacity-40 cursor-not-allowed" : ""}`}
+                    >
+                      <DeviceIcon type={device.type} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium truncate">
+                          {device.name}
+                        </p>
+                        {device.is_active && (
+                          <p className="text-xs text-pink">이 기기에서 재생 중</p>
+                        )}
+                      </div>
                       {device.is_active && (
-                        <p className="text-xs text-pink">현재 재생 중</p>
+                        <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse flex-shrink-0" />
                       )}
-                    </div>
-                    {device.is_active && (
-                      <span className="w-2 h-2 rounded-full bg-pink flex-shrink-0" />
+                    </button>
+
+                    {/* 볼륨 슬라이더 — 활성 기기만 */}
+                    {device.is_active && device.volume_percent !== null && (
+                      <div className="flex items-center gap-2 px-3 pb-2.5">
+                        <IoVolumeHigh size={14} className="text-white/40 shrink-0" />
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={device.volume_percent}
+                          onChange={(e) => setDeviceVolume(device.id, Number(e.target.value))}
+                          className="input_range flex-1"
+                        />
+                        <span className="text-[10px] text-white/30 w-7 text-right shrink-0">
+                          {device.volume_percent}%
+                        </span>
+                      </div>
                     )}
-                  </button>
+                  </div>
                 </li>
               ))}
             </ul>

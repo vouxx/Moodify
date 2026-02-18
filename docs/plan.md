@@ -105,6 +105,49 @@
 - React Strict Mode AbortController 이슈 수정
 - 기존 라우트 캐시 추가 + 불필요 호출 제거
 
+## Phase 13: UX 폴리싱 + API 안정화 ✅
+- 시작화면 문구/아바타 조정
+- 아티스트 페이지 403/400 → Search API 폴백 + limit 제거
+- React Strict Mode OFF (API 2배 호출 방지)
+- spotifyFetch 튜닝 (재시도 2회, 대기 3s 상한)
+- Playlists 큐 분리 (블로킹 해소)
+- MarqueeText 바운스 스크롤 컴포넌트
+- 패널 패딩 통일 (부모에서 일괄 관리)
+
+## Phase 14: 코드 최적화 + 리팩토링 ✅
+- 성능 최적화 (dynamic import, React.memo, image formats)
+- 중복 유틸리티 추출 (shuffle, getAlbumImage, calcGenreDistribution)
+- API 라우트 정리 (캐시, LRU, try-catch)
+- any 타입 제거 (4개 타입 인터페이스 정의)
+- 대형 파일 리팩토링 (page.tsx 599→536줄)
+- CSS 정리 (미사용 keyframes 제거)
+
+## Phase 15: 레거시 정리 + API 호출 최적화 ✅
+- 버그 수정 (플레이리스트 429, repeat "one" 리셋)
+- 미사용 파일 삭제 (token.ts, getProfile.js 등 5개)
+- axios 제거, TypeScript 5.9.3 업그레이드
+- spotifyFetch 큐 딜레이 200→100ms
+- for-you 장르 검색 통합 (5-7회 → 2회)
+- 5개 라우트 캐시 추가
+
+## Phase 16: 플레이리스트 상세페이지 429 안정화 ✅
+- API 패턴 앨범과 통일 (HTTP 에러 직접 반환)
+- 서버 Retry-After 존중 (최대 5초 cap, 1회 재시도)
+- 서버 캐시 TTL 5분 통일
+
+## Phase 17: 직접 선택 모드 카테고리 확장 ✅
+- Mood 5→10, Feeling 5→10 확장
+- 5개 카테고리 추가: Situation(10), Genre(12), Region(6), Decade(7), Tempo(4)
+- 총 선택지 10개 → 59개
+- Gemini 프롬프트 + 퀴즈 매핑 확장
+
+## Phase 18: 나를 위한 추천 5대 기능 확장 ✅
+- 숨겨진 보석 추천 (popularity < 40)
+- 관련 아티스트 트랙 + 대표곡 재생
+- 시간대별 리스닝 패턴 (5개 시간대 분석)
+- 무드 히스토리 (MongoDB, 타임라인)
+- 음악 취향 리포트 (/report, 6개 뱃지)
+
 ## Phase 19: 플레이리스트 전체 트랙 로딩 + 무한 스크롤 ✅
 - 플레이리스트 API: Spotify `next` URL 페이지네이션으로 전체 트랙 fetch (100개 제한 해제)
 - Spotify 응답 형식 다양성 대응 (`data.tracks` vs `data.items` 폴백)
@@ -146,3 +189,46 @@
 ## Phase 22: 문서화 업데이트 ✅
 - 전체 docs/ 파일 최신화 (누락된 Phase 20 기능 반영)
 - README.md 최신화 (전체 기능, 테스트, 프로젝트 구조)
+
+## Phase 23: 가사 무드 분석 ✅
+- Gemini 2.0 Flash에 가사 텍스트 전송 → 무드/테마/감정 분석 + Moody 코멘트
+- `src/app/api/lyrics-analyze/route.ts` — POST: { lyrics, trackName, artistName } → Gemini 분석, 10분 서버 캐시, 가사 3000자 제한
+- `src/components/lyrics/LyricsAnalysis.tsx` — 분석 결과 카드 (무드 뱃지 + 테마 태그 + Moody 코멘트)
+- `src/components/lyrics/LyricsPanel.tsx` — 가사 하단에 "이 가사 분석하기" 버튼 + LyricsAnalysis 연동
+- 재사용: `/api/moody-analyze` Gemini 호출 패턴, `getCache/setCache` 서버 캐시
+
+## Phase 24: AI DJ 모드 ✅
+- 큐 끝나기 전 자동으로 비슷한 트랙 추가 (Gemini 미사용, 규칙 기반)
+- `/api/dj-next` POST → Spotify recommendations API + 장르/에너지 기반 10곡
+- playerContext에 djMode 상태 + handleEnded()에 DJ 프리페치 로직
+- PlaybackControl + MobileExpandedPlayer에 DJ 토글 버튼
+
+## Phase 25: 음악 일기 ✅
+- 월별 캘린더 뷰 + 날짜별 무드 기록 + 메모 작성
+- MongoDB diary_notes 컬렉션 (mood_history는 불변)
+- CalendarGrid (무드 컬러 도트) + DayDetail (타임라인 + 메모 편집)
+- NavigationMenu에 "음악 일기" 링크
+
+## Phase 26: 취향 블렌드 ✅
+- 6자리 코드로 두 사용자 취향 비교
+- Jaccard 장르 유사도 40% + 무드 코사인 유사도 30% + 에너지 근접도 30%
+- MongoDB blends 컬렉션 (24시간 TTL), 5초 폴링 대기
+- BlendComparison (호환성 점수 시각화) + BlendPlaylist
+
+## Phase 27: PWA ✅
+- manifest.json + 앱 아이콘 + @ducanh2912/next-pwa
+- 오프라인 폴백 페이지 (MoodyAvatar + 메시지)
+- dev에서는 SW 비활성화
+
+## Phase 28: 디바이스 패널 강화 ✅
+- DeviceConnect에 볼륨 슬라이더 (200ms 디바운스)
+- 활성 기기 강조 + 새로고침 버튼
+- moodyVoice.ts에 getDeviceComment() 추가
+
+## Phase 29: UI 통일 + 네비게이션 리팩토링 + 일기 강화 ✅
+- 전 페이지 MoodyMessage size="lg" 통일
+- 분석 + 일기 → "Moody 노트" 탭 합침 (Next.js route group)
+- 블렌드/같이듣기 메뉴에서 제거
+- 일기 2컬럼 레이아웃 (캘린더 + 상세 반반)
+- 일기 무드 직접 선택 (10가지 무드 버튼)
+- 크로스페이드 아이콘 정렬

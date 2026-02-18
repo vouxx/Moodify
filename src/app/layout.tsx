@@ -1,5 +1,5 @@
 import { Inter } from "next/font/google";
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import "./globals.css";
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -17,14 +17,30 @@ import DynamicBackground from "@/components/common/DynamicBackground";
 import { ToastProvider } from "@/components/common/Toast";
 import { ThemeProvider } from "@/lib/themeContext";
 import LandingScreen from "@/components/common/LandingScreen";
+import ServiceWorkerRegister from "@/components/common/ServiceWorkerRegister";
 import MobileNav from "@/components/mobile/MobileNav";
 import MiniPlayer from "@/components/mobile/MiniPlayer";
 import MobileBottomSpacer from "@/components/mobile/MobileBottomSpacer";
+import MainContainer from "@/components/mobile/MainContainer";
 const MobileExpandedPlayer = dynamic(() => import("@/components/mobile/MobileExpandedPlayer"));
 
 export const metadata: Metadata = {
   title: 'Moodify | Feel the Music',
   description: '분위기, 날씨, 기분에 맞는 음악 추천 스트리밍',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Moodify',
+  },
+  icons: {
+    icon: '/icons/icon-192x192.png',
+    apple: '/icons/apple-touch-icon.png',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#c97282',
 }
 
 const inter = Inter({ subsets: ["latin"] });
@@ -43,7 +59,7 @@ export default async function RootLayout({
           <PlayerProvider>
           <ThemeProvider>
           <ToastProvider>
-            <div className='fixed inset-0 flex flex-col overflow-hidden text-white gap-1.5 p-1.5 pb-[60px] md:pb-1.5'>
+            <MainContainer>
               <div className='flex flex-row flex-1 min-h-0'>
                 {/* LeftSide - 태블릿 이상 */}
                 <div className="hidden md:block mr-1.5">
@@ -63,7 +79,7 @@ export default async function RootLayout({
               <div className="hidden md:block">
                 <Player />
               </div>
-            </div>
+            </MainContainer>
             <MobileNav />
             <MiniPlayer />
             <MobileExpandedPlayer />
@@ -76,6 +92,7 @@ export default async function RootLayout({
           <LandingScreen />
           )}
         </SessionProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

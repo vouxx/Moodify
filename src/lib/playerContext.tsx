@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useSession } from "next-auth/react";
 import type { SpotifyTrack } from "./spotify";
+import { extractDjContext } from "./djMode";
 
 declare global {
   interface Window {
@@ -46,6 +47,7 @@ interface PlayerState {
   isMobileExpanded: boolean;
   isVisualizerOpen: boolean;
   crossfadeDuration: number;
+  djMode: boolean;
 }
 
 interface PlayerActions {
@@ -72,6 +74,7 @@ interface PlayerActions {
   toggleMobileExpanded: () => void;
   toggleVisualizer: () => void;
   setCrossfadeDuration: (duration: number) => void;
+  toggleDjMode: () => void;
 }
 
 type PlayerContextValue = PlayerState & PlayerActions;
@@ -111,6 +114,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
   const [crossfadeDuration, setCrossfadeDurationState] = useState(0);
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
+  const [djMode, setDjMode] = useState(false);
+  const djFetchingRef = useRef(false);
   const previousVolumeRef = useRef(100);
   const volumeRef = useRef(100);
 
@@ -144,6 +149,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (typeof p.crossfadeDuration === "number") setCrossfadeDurationState(p.crossfadeDuration);
         if (typeof p.shuffle === "boolean") setShuffle(p.shuffle);
         if (p.repeat === "off" || p.repeat === "all" || p.repeat === "one") setRepeat(p.repeat);
+        if (typeof p.djMode === "boolean") setDjMode(p.djMode);
         // 로드된 값이 적용된 후에만 저장 활성화 (초기값 덮어쓰기 방지)
         setTimeout(() => { prefsAppliedRef.current = true; }, 500);
       })
@@ -158,11 +164,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       fetch("/api/user/preferences", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shuffle, repeat, volume, crossfadeDuration }),
+        body: JSON.stringify({ shuffle, repeat, volume, crossfadeDuration, djMode }),
       }).catch(() => {});
     }, 1000);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shuffle, repeat, volume, crossfadeDuration]);
+  }, [shuffle, repeat, volume, crossfadeDuration, djMode]);
 
   // SDK 스크립트 로드 + Player 초기화
   useEffect(() => {
@@ -294,6 +300,32 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    // DJ 모드: 큐 잔여 3곡 이하 시 자동 프리페치
+    if (djMode && !djFetchingRef.current) {
+      const remaining = queue.length - currentIndex - 1;
+      if (remaining <= 3) {
+        djFetchingRef.current = true;
+        const ctx = extractDjContext(queue.slice(Math.max(0, currentIndex - 4), currentIndex + 1));
+        fetch("/api/dj-next", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(ctx),
+        })
+          .then((r) => r.ok ? r.json() : null)
+          .then((data) => {
+            if (data?.tracks?.length > 0) {
+              const existingIds = new Set(queue.map((t) => t.id));
+              const newTracks = data.tracks.filter((t: SpotifyTrack) => !existingIds.has(t.id));
+              if (newTracks.length > 0) {
+                setQueue((prev) => [...prev, ...newTracks]);
+              }
+            }
+          })
+          .catch(() => {})
+          .finally(() => { djFetchingRef.current = false; });
+      }
+    }
+
     setCurrentIndex((prev) => {
       let nextIdx: number;
       if (shuffle) {
@@ -315,7 +347,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
     setPlayId((n) => n + 1);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repeat, shuffle, queue, currentIndex]);
+  }, [repeat, shuffle, queue, currentIndex, djMode]);
 
   // playId 변경 시 Spotify API로 재생 (playTrack/next/prev에서만 트리거)
   useEffect(() => {
@@ -472,6 +504,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setAnalysisDataState(tracks);
   }, []);
 
+  const toggleDjMode = useCallback(() => setDjMode((s) => !s), []);
   const toggleMobileExpanded = useCallback(() => setIsMobileExpanded((s) => !s), []);
   const toggleVisualizer = useCallback(() => setIsVisualizerOpen((s) => !s), []);
   const setCrossfadeDuration = useCallback((d: number) => setCrossfadeDurationState(d), []);
@@ -560,6 +593,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         audioFeatures,
         isVisualizerOpen,
         crossfadeDuration,
+        djMode,
         playTrack,
         loadQueue,
         togglePlay,
@@ -583,6 +617,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setAnalysisData,
         toggleVisualizer,
         setCrossfadeDuration,
+        toggleDjMode,
       }}
     >
       {children}

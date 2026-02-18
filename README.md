@@ -29,9 +29,10 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 - 다시 들어볼까? (재발견) + 유사 트랙 추천
 - 신곡 알림 (30일 내) + 계절 추천 + 관련 아티스트
 
-### 음악 취향 리포트
-- 장르 다양성 점수, 무드 프로필, 뱃지 시스템
-- Moody AI 개인화 코멘트
+### Moody 노트 (취향 분석 + 음악 일기)
+- **취향 분석**: 장르 다양성 점수, 무드 프로필, 뱃지 시스템, Moody AI 코멘트
+- **음악 일기**: 월별 캘린더 + 무드 직접 선택 (10가지) + 메모 작성
+- 탭 전환으로 두 기능 통합, 2컬럼 레이아웃 (PC)
 
 ### 플레이리스트
 - CRUD + 무한 스크롤 (IntersectionObserver)
@@ -39,13 +40,15 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 - 스마트 추천 (상위 아티스트 기반 트랙 제안)
 
 ### 기타
+- **가사 무드 분석**: Gemini AI로 가사 → 무드/테마/감정 분석 + Moody 코멘트
+- **AI DJ 모드**: 큐 끝나기 전 자동으로 비슷한 트랙 추가
 - **검색**: 트랙/아티스트/앨범/플레이리스트 통합 검색 (Ctrl+K)
 - **통계**: 탑 트랙/아티스트/장르 (기간별) + 6개 요약 카드
-- **같이 듣기**: 리스닝 룸 (코드 공유, 최대 8명, 5초 폴링)
-- **플레이어**: 셔플/반복, 크로스페이드, PiP, 전체화면 비주얼라이저
-- **모바일**: 하단 네비, 미니 플레이어, 풀스크린 확장 플레이어
+- **플레이어**: 셔플/반복, 크로스페이드, PiP, 전체화면 비주얼라이저, 디바이스 볼륨 제어
+- **모바일**: 하단 네비 (홈/검색/Pick/노트/보관함), 미니 플레이어, 풀스크린 확장 플레이어
 - **다크/라이트 테마**: Apple Liquid Glass 디자인
 - **Moody 개인화**: 닉네임 + 시간대/취향 기반 인사말
+- **PWA**: 설치 가능한 앱 + 오프라인 폴백
 
 ## 시작하기
 
@@ -101,14 +104,18 @@ npm run test:e2e:headed     # 브라우저 표시
 ```
 src/
 ├── app/                    # Next.js App Router
-│   ├── api/                # 31+ API 라우트
+│   ├── api/                # 35+ API 라우트
 │   ├── for-you/            # 나를 위한 추천
 │   ├── search/             # 검색
+│   ├── (moody-note)/       # Moody 노트 (공유 레이아웃)
+│   │   ├── report/         # 취향 분석
+│   │   └── diary/          # 음악 일기
 │   ├── stats/              # 통계 (→ /report 리다이렉트)
-│   ├── report/             # 취향 리포트
 │   ├── playlist/[id]/      # 플레이리스트 상세
 │   ├── artist/[id]/        # 아티스트 상세
 │   ├── album/[id]/         # 앨범 상세
+│   ├── blend/              # 취향 블렌드
+│   ├── offline/            # PWA 오프라인 페이지
 │   └── listen-together/    # 같이 듣기
 ├── components/             # React 컴포넌트 (~100개)
 │   ├── recommend/          # 추천 UI (25개)
@@ -116,7 +123,10 @@ src/
 │   ├── mobile/             # 모바일 전용 (Nav, MiniPlayer, ExpandedPlayer)
 │   ├── stats/              # 통계 (Overview 포함)
 │   ├── report/             # 리포트
-│   └── common/             # 공통 (Toast, MoodyAvatar, MoodyMessage, LandingScreen)
+│   ├── diary/              # 음악 일기 (CalendarGrid, DayDetail)
+│   ├── blend/              # 취향 블렌드
+│   ├── lyrics/             # 가사 (LyricsPanel, LyricsAnalysis)
+│   └── common/             # 공통 (Toast, MoodyAvatar, MoodyMessage, MyPageTabs, LandingScreen)
 ├── layout/                 # 레이아웃 (Header, LeftSide, Player, RightSide)
 ├── lib/                    # 유틸리티 + Context + 훅
 │   ├── playerContext.tsx    # 플레이어 전역 상태
@@ -124,6 +134,8 @@ src/
 │   ├── auth.ts             # NextAuth 설정
 │   ├── moodyVoice.ts       # Moody 캐릭터 인사말
 │   ├── estimateMood.ts     # 장르→무드 매핑
+│   ├── djMode.ts           # AI DJ 컨텍스트
+│   ├── blendCompare.ts     # 취향 비교 알고리즘
 │   └── recommend.ts        # 추천 매핑 로직
 ├── hooks/                  # 커스텀 훅
 │   └── useMoodyNickname.ts # 닉네임 관리

@@ -13,8 +13,6 @@ import TopTracksList from "@/components/stats/TopTracksList";
 import TimeRangeSelector from "@/components/stats/TimeRangeSelector";
 import MoodyMessage from "@/components/common/MoodyMessage";
 import MoodyAvatar from "@/components/common/MoodyAvatar";
-import { getReportGreeting } from "@/lib/moodyVoice";
-import { useMoodyNickname } from "@/hooks/useMoodyNickname";
 import type { TasteReport } from "@/types/report";
 import type { SpotifyTrack } from "@/lib/spotify";
 
@@ -42,7 +40,7 @@ interface RecentTrack {
 
 export default function ReportPage() {
   const { data: session, status } = useSession();
-  const nickname = useMoodyNickname();
+
 
   // 그룹 A: report 데이터
   const [report, setReport] = useState<TasteReport | null>(null);
@@ -129,11 +127,8 @@ export default function ReportPage() {
     );
   }
 
-  const reportGreeting = getReportGreeting(nickname);
-
   return (
-    <div className="pb-4">
-      <MoodyMessage message={reportGreeting.message} sub={reportGreeting.sub} size="lg" className="mb-6 md:mb-8" />
+    <>
 
       {/* 취향 요약 */}
       {report && (
@@ -192,6 +187,6 @@ export default function ReportPage() {
           </>
         )}
       </div>
-    </div>
+    </>
   );
 }

@@ -30,6 +30,11 @@
 | 2026-02-18 | 계절별 장르 매핑 | month 기반 봄(3-5)/여름(6-8)/가을(9-11)/겨울(12-2) → 계절별 Spotify 장르 검색 (indie-pop, tropical, singer-songwriter, ambient 등) |
 | 2026-02-18 | 플레이리스트 분석 Moody 코멘트 | 10+ 템플릿 기반 상황별 코멘트 (아티스트 수, 장르 다양성, 총 재생시간 등 조건) |
 | 2026-02-18 | Playwright 스모크 테스트 도입 | 빌드 검증 + 전체 라우트 로딩 확인으로 회귀 방지. 비로그인 상태에서 layout.tsx가 LandingScreen을 렌더링하므로 모든 라우트에서 동일한 셀렉터로 검증 가능 |
+| 2026-02-18 | 분석+일기 "Moody 노트" 합침 | 하단 네비 5개 제한 내에서 페이지 추가 대응. 유저 메뉴/For-You 등 대안 검토 후 탭 전환 방식 선택 |
+| 2026-02-18 | Next.js route group 공유 레이아웃 | `(moody-note)` route group으로 report+diary 레이아웃 공유 → 탭 전환 시 MoodyMessage+탭바 리렌더 방지, URL 영향 없음 |
+| 2026-02-18 | 일기 무드 직접 선택 | diary_notes에 mood 필드 추가. mood_history(자동 추천 기록)와 분리하되, 캘린더 도트에는 양쪽 무드 합산 표시 |
+| 2026-02-18 | 일기 2컬럼 고정 레이아웃 | 캘린더+상세 반반, 데스크탑에서 스크롤 없이 뷰포트 고정. 모바일은 1컬럼 스택 (md 브레이크포인트) |
+| 2026-02-18 | 블렌드/같이듣기 메뉴 제거 | 당장 서비스 안 할 기능은 네비에서 제외. 라우트/API는 유지하되 메뉴에서만 숨김 |
 
 ## 발견 사항
 
@@ -215,3 +220,18 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-18 | `/playlists/{id}/tracks?offset=` 403 Forbidden | 수동으로 offset URL을 만들면 403 반환 | Spotify 응답의 `next` URL을 그대로 사용해야 함 — 내부 토큰/파라미터 포함 |
 | 2026-02-18 | Spotify 응답 `data.tracks` 구조 불일치 | `data.tracks.items`가 직접 배열이 아닌 경우 존재 (`data.items` 등 변형) | `data.tracks ?? data.items ?? {}` 폴백 체인으로 다양한 응답 형식 대응 |
 | 2026-02-18 | Next.js Turbopack `fs` import 500 에러 | API 라우트에서 `import { appendFileSync } from "fs"` 사용 시 Turbopack 번들링 실패 → 500 Internal Server Error | API 라우트에서 Node.js `fs` 모듈 직접 import 지양, `console.error`로 대체 |
+| 2026-02-18 | Gemini 가사 분석 프롬프트 설계 | 가사 → 무드/테마/감정 분석에 moody-analyze와 동일 JSON-only 패턴 사용. temperature 0.7 (0.8보다 낮춤 → 안정적 분류), maxOutputTokens 1024 (분석 결과가 짧으므로) | 캐시키를 `trackName:artistName` 기반으로 설정 (동일 곡 재분석 방지) |
+| 2026-02-18 | 가사 분석 컴포넌트 위치 결정 | LyricsPanel 내부 synced/plain 가사 하단에 배치. 별도 패널이 아닌 가사 스크롤 영역 안에 포함 | 가사를 먼저 보고 자연스럽게 분석 버튼 발견하는 UX 흐름 |
+| 2026-02-18 | AI DJ 모드 Gemini 미사용 결정 | DJ 추천은 지연 민감 (트랙 끝나기 직전 프리페치). Gemini 호출 시 2~5초 지연 발생 | 규칙 기반: 시드 아티스트 top-tracks + related-artists 활용, 1분 캐시 |
+| 2026-02-18 | DJ 프리페치 타이밍 설계 | 큐 잔여 3곡 이하 시 handleEnded에서 fire-and-forget 프리페치. djFetchingRef로 중복 호출 방지 | 기존 큐에 없는 트랙만 추가 (seenIds 필터) |
+| 2026-02-18 | djMode 설정 영속화 | playerContext의 prefsLoad/prefsSave 기존 패턴에 djMode 추가. MongoDB user_preferences에 저장 | 디바이스 간 DJ 모드 상태 동기화 |
+| 2026-02-18 | 음악 일기 diary_notes 컬렉션 분리 | mood_history는 불변 이벤트 (추천 시 자동 기록), diary_notes는 편집 가능한 메모. 같은 컬렉션에 넣으면 구조가 혼재 | diary_notes: { spotifyId, date (YYYY-MM-DD), note, updatedAt }, upsert로 덮어쓰기 |
+| 2026-02-18 | MoodyAvatar size prop 타입 | size는 `"sm" | "md" | "lg" | "xl"` 문자열 enum. 숫자 전달 시 타입 에러 | `size="md"` 형태로 사용 |
+| 2026-02-18 | 취향 블렌드 비교 알고리즘 | Jaccard 장르 유사도 40% + 무드 코사인 유사도 30% + 에너지 근접도 30%. 에너지/발렌스는 인기도 기반 추정 (Audio Features API 폐지) | 100점 만점 → 5단계 레이블 (소울메이트/음악 친구/다양한 조합/정반대 매력/미지의 영역) |
+| 2026-02-18 | 블렌드 폴링 패턴 | 같이 듣기 rooms 패턴 재사용: 6자리 코드 생성, MongoDB 24시간 TTL, 오너는 5초 폴링으로 참여자 대기 | userA 데이터는 생성 시 수집, userB는 참여 시 수집 + 즉시 비교 |
+| 2026-02-18 | BlendPlaylist 제외 결정 | 블렌드 플레이리스트는 공통 아티스트 기반 트랙 수집 필요 → API 호출 증가 + rate limit 리스크. 비교 결과만으로 충분한 가치 제공 | 향후 필요 시 추가 가능 (공통 아티스트 top-tracks) |
+| 2026-02-18 | PWA next-pwa 미사용 결정 | @ducanh2912/next-pwa는 추가 의존성 + Turbopack 호환 불확실. 수동 SW가 더 가볍고 제어 용이 | public/sw.js + ServiceWorkerRegister 클라이언트 컴포넌트 (프로덕션 only) |
+| 2026-02-18 | themeColor viewport 이동 | Next.js 16에서 metadata.themeColor 경고 → viewport export로 분리 필요 | `export const viewport: Viewport = { themeColor: '#c97282' }` |
+| 2026-02-18 | PWA 아이콘 SVG→PNG 변환 | sharp-cli (npx sharp-cli) 사용. logo.svg를 512x512 뷰박스 아이콘으로 재작성 후 192/512/180 리사이즈 | maskable 아이콘은 동일 이미지 사용 (로고가 이미 여백 포함) |
+| 2026-02-18 | 디바이스 볼륨 제어 디바운스 | 드래그 중 매 이벤트마다 Spotify API 호출하면 429 발생 | 200ms 디바운스 + 로컬 즉시 UI 업데이트 + API는 디바운스 후 1회 호출 |
+| 2026-02-18 | 활성 기기 표시 개선 | 기존: text-pink + "현재 재생 중". 개선: green-400 pulse 도트 + "이 기기에서 재생 중" + bg-white/5 하이라이트 | 활성 기기에만 볼륨 슬라이더 표시 (비활성 기기 볼륨 제어는 Spotify API 미지원) |

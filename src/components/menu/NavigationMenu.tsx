@@ -4,15 +4,14 @@ import Image from 'next/image';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { MdHomeFilled, MdSearch, MdPeople, MdAutoAwesome, MdInsights } from 'react-icons/md';
+import { MdHomeFilled, MdSearch, MdAutoAwesome, MdPerson } from 'react-icons/md';
 import Logo from "@/static/img/logo.svg";
 
 const NAV_ITEMS = [
   { href: "/", icon: MdHomeFilled, label: "홈" },
   { href: "/search", icon: MdSearch, label: "검색" },
   { href: "/for-you", icon: MdAutoAwesome, label: "Moody Pick" },
-  { href: "/report", icon: MdInsights, label: "내 취향 분석" },
-  { href: "/listen-together", icon: MdPeople, label: "같이 듣기" },
+  { href: "/report", icon: MdPerson, label: "Moody 노트" },
 ];
 
 export default function NavigationMenu({ collapsed }: { collapsed: boolean }) {
@@ -33,7 +32,7 @@ export default function NavigationMenu({ collapsed }: { collapsed: boolean }) {
         </div>
       </li>
       {NAV_ITEMS.map(({ href, icon: Icon, label }) => {
-        const active = pathname === href;
+        const active = href === "/report" ? pathname === "/report" || pathname === "/diary" : pathname === href;
         return (
           <li key={href} className={collapsed ? 'mb-1' : 'h-10 text-sm leading-10 mb-0.5'}>
             <Link href={href}>

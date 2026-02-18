@@ -635,12 +635,130 @@
 
 ---
 
+## Phase 23: 가사 무드 분석 (2026-02-18) ✅
+
+**생성:**
+- `src/app/api/lyrics-analyze/route.ts` — Gemini 2.0 Flash 가사 분석 API (무드/테마/감정 + Moody 코멘트, 10분 캐시)
+- `src/components/lyrics/LyricsAnalysis.tsx` — 분석 결과 카드 (무드 뱃지 + 감정 뱃지 + #테마 태그 + Moody 코멘트)
+
+**수정:**
+- `src/components/lyrics/LyricsPanel.tsx` — LyricsAnalysis 컴포넌트 import + synced/plain 가사 하단에 분석 버튼 배치
+
+**문서:**
+- `docs/tasks.md` — Phase 23~28 체크리스트 추가
+- `docs/plan.md` — Phase 23~28 계획 추가
+- `docs/findings.md` — Gemini 가사 분석 프롬프트 설계, 컴포넌트 위치 결정
+- `docs/spec.md` — 가사 무드 분석 기능 명세 추가
+- `docs/progress.md` — Phase 23 작업 내역
+
+---
+
+## Phase 24: AI DJ 모드 (2026-02-18) ✅
+
+**생성:**
+- `src/app/api/dj-next/route.ts` — DJ 추천 API (시드 아티스트 top-tracks + related-artists, 1분 캐시)
+- `src/components/button/DjMode.tsx` — DJ 토글 버튼 (TbWaveSine 아이콘)
+- `src/lib/djMode.ts` — extractDjContext() + getDjComment()
+
+**수정:**
+- `src/lib/playerContext.tsx` — djMode 상태, toggleDjMode, handleEnded에 DJ 프리페치 로직, prefs 로드/저장
+- `src/components/playbackControlPanel/PlaybackControl.tsx` — DjModeButton 추가
+- `src/components/mobile/MobileExpandedPlayer.tsx` — AI DJ 토글 버튼 추가
+- `src/types/user.ts` — djMode 필드 추가
+- `src/app/api/user/preferences/route.ts` — djMode 저장/로드
+
+---
+
+## Phase 25: 음악 일기 (2026-02-18) ✅
+
+**생성:**
+- `src/app/diary/page.tsx` — 캘린더 페이지 (월 네비게이션 + 요약 + CalendarGrid + DayDetail)
+- `src/app/api/diary/route.ts` — GET: 월별 mood_history + diary_notes 조회, PUT: 메모 저장
+- `src/components/diary/CalendarGrid.tsx` — 월간 캘린더 (무드 컬러 도트, 메모 표시)
+- `src/components/diary/DayDetail.tsx` — 날짜 상세 (무드 뱃지 + 추천 횟수 + 메모 편집)
+- `src/types/diary.ts` — DiaryNote, DayData, MonthData 타입
+
+**수정:**
+- `src/components/menu/NavigationMenu.tsx` — "음악 일기" 링크 추가 (MdCalendarMonth)
+- `src/lib/moodyVoice.ts` — getDiaryGreeting() 추가
+
+---
+
+## Phase 26: 취향 블렌드 (2026-02-18) ✅
+
+**생성:**
+- `src/app/api/blend/route.ts` — POST: 블렌드 생성 (코드 생성 + 유저 데이터 수집)
+- `src/app/api/blend/[code]/route.ts` — GET: 블렌드 조회, PUT: 참여 + 비교 결과 계산
+- `src/app/blend/page.tsx` — 생성/참여 UI (같이 듣기 레이아웃 재사용)
+- `src/app/blend/[code]/page.tsx` — 대기 화면 + 비교 결과
+- `src/components/blend/BlendComparison.tsx` — 호환성 점수 원형 차트 + 장르 비교 시각화
+- `src/types/blend.ts` — BlendUserData, BlendResult, Blend 타입
+- `src/lib/blendCompare.ts` — computeBlendResult() (Jaccard+코사인+에너지 근접도)
+
+**수정:**
+- `src/components/menu/NavigationMenu.tsx` — "취향 블렌드" 링크 추가 (MdCompareArrows)
+
+---
+
+## Phase 27: PWA (2026-02-18) ✅
+
+**생성:**
+- `public/manifest.json` — PWA 매니페스트 (standalone, theme_color)
+- `public/icons/` — icon.svg, icon-192x192.png, icon-512x512.png, icon-maskable-512x512.png, apple-touch-icon.png
+- `public/sw.js` — Service Worker (오프라인 네비게이션 폴백)
+- `src/app/offline/page.tsx` — 오프라인 페이지 (MoodyAvatar + 재시도)
+- `src/components/common/ServiceWorkerRegister.tsx` — SW 등록 (프로덕션 only)
+
+**수정:**
+- `src/app/layout.tsx` — manifest + appleWebApp + viewport themeColor 메타데이터
+- `.gitignore` — /public/workbox-*.js 추가
+
+---
+
+## Phase 28: 디바이스 패널 강화 (2026-02-18) ✅
+
+**수정:**
+- `src/components/button/DeviceConnect.tsx` — 활성 기기 볼륨 슬라이더 (200ms 디바운스), 초록 도트 활성 표시, 새로고침 버튼, UI 레이아웃 개선 (w-80, rounded-lg 카드)
+- `src/lib/moodyVoice.ts` — getDeviceComment() 추가 (기기 타입별 코멘트)
+
+---
+
+## Phase 29: UI 통일 + 네비게이션 리팩토링 + 일기 강화 (2026-02-18) ✅
+
+**생성:**
+- `src/components/common/MyPageTabs.tsx` — 취향 분석 / 음악 일기 탭 전환 컴포넌트
+- `src/app/(moody-note)/layout.tsx` — 공유 레이아웃 (MoodyMessage + MyPageTabs 고정)
+- `src/app/(moody-note)/report/page.tsx` — 기존 report/page.tsx 이동
+- `src/app/(moody-note)/diary/page.tsx` — 기존 diary/page.tsx 이동 + 2컬럼 레이아웃
+
+**수정:**
+- `src/app/page.tsx` — 수동 MoodyAvatar+텍스트 → MoodyMessage size="lg" 교체
+- `src/app/search/page.tsx` — MoodyAvatar → MoodyMessage 교체, 최상단 배치
+- `src/components/menu/NavigationMenu.tsx` — 분석+일기 → "Moody 노트" 합침, 블렌드/같이듣기 제거
+- `src/components/mobile/MobileNav.tsx` — "노트" (MdPerson), /report+/diary active 로직
+- `src/components/settings/CrossfadeSlider.tsx` — flex items-center + icon size 20 정렬
+- `src/components/diary/DayDetail.tsx` — 무드 선택 10개 버튼 추가, flex 레이아웃 (textarea 확장), "향수로운"→"그리운"
+- `src/app/api/diary/route.ts` — mood 필드 저장/조회, diaryMoods 반환
+- `src/types/diary.ts` — mood 필드, diaryMoods 타입 추가
+
+**삭제:**
+- `src/app/report/page.tsx` — (moody-note) route group으로 이동
+- `src/app/diary/page.tsx` — (moody-note) route group으로 이동
+
+**주요 변경:**
+- 전 페이지 MoodyMessage size="lg" 통일 (홈/검색/For-You/Report/Diary)
+- Next.js route group `(moody-note)`로 report+diary 공유 레이아웃 → 탭 전환 시 레이아웃 점프 방지
+- 일기 2컬럼 (캘린더 50% + 상세 50%), 모바일은 1컬럼 스택
+- 일기 무드 직접 선택 기능 (mood_history 없이도 무드 기록 가능)
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 22 완료 (문서화 업데이트) |
-| 2 | 다음에 할 일은? | 앱 전체 API 호출량 근본 원인 조사 + 추가 최적화 |
+| 1 | 현재 어느 단계인가? | Phase 29 완료 (UI 통일 + 네비 리팩토링 + 일기 강화) |
+| 2 | 다음에 할 일은? | 전체 테스트 + 커밋/푸시 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위, popularity 기반 hidden gems, 시간대 분석 순수 함수, MongoDB mood_history fire-and-forget, 리포트 뱃지, Spotify next URL 필수 사용, Spotify 응답 형식 다양성 폴백, Turbopack fs import 제한, IntersectionObserver 무한 스크롤, 모바일 UI 분리 전략 (hidden md:block), Moody Voice 한국어 조사 처리, For-You API 단일 엔드포인트 11섹션 통합, 계절별 장르 매핑, 플레이리스트 분석 Moody 코멘트 템플릿, Playwright 비로그인 LandingScreen 패턴 |
-| 5 | 완료한 작업은? | Phase 1~22 완료 (Phase 16 근본 원인 조사 미완) |
+| 5 | 완료한 작업은? | Phase 1~29 완료 (Phase 16 근본 원인 조사 미완) |

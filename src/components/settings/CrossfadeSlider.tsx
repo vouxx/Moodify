@@ -24,13 +24,13 @@ export default function CrossfadeSlider({ value, onChange }: Props) {
   }, [open]);
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative flex items-center" ref={menuRef}>
       <button
         onClick={() => setOpen((s) => !s)}
         title="크로스페이드 설정"
         className={`mx-1.5 transition-all duration-300 ease-in-out opacity-70 hover:opacity-100 ${value > 0 ? "text-accent" : ""}`}
       >
-        <MdTune size={18} />
+        <MdTune size={20} />
       </button>
 
       {open && (

@@ -105,5 +105,8 @@ Temporary Items
 *.icloud
 certificates
 
+# PWA
+/public/workbox-*.js
+
 # IDE
 .idea/

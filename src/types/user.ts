@@ -8,6 +8,7 @@ export interface UserPreferences {
   moodyProfile?: MoodyProfile;
   blacklist?: Blacklist;
   pinnedPlaylists?: string[];
+  djMode?: boolean;
   updatedAt: Date;
 }
 
