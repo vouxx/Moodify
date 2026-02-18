@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const CACHE_TTL = 5 * 60 * 1000; // 5분
+const CACHE_TTL = 10 * 60 * 1000; // 10분 (API 호출 최소화)
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -12,7 +12,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `pl:${session.user?.email}`;
+  const cacheKey = `playlists:${session.user?.email}`;
   const cached = getCache<any>(cacheKey);
   if (cached) {
     return NextResponse.json(cached);
@@ -27,10 +27,10 @@ export async function GET() {
     ]);
 
     if (!res.ok) {
-      // 429일 때 Retry-After 헤더 존중, 에러 캐시로 재요청 폭주 방지
+      // Retry-After 헤더 존중, 최소 5분 캐시로 재요청 폭주 방지
       const retryAfter = parseInt(res.headers.get("Retry-After") || "300", 10);
-      const cacheTTL = Math.min(retryAfter * 1000, 5 * 60 * 1000); // 최대 5분
-      const empty = { playlists: [], retry: true, _s: res.status, _ra: res.headers.get("Retry-After") };
+      const cacheTTL = Math.max(retryAfter * 1000, 5 * 60 * 1000);
+      const empty = { playlists: [], retry: true };
       setCache(cacheKey, empty, cacheTTL);
       return NextResponse.json(empty);
     }
@@ -40,7 +40,7 @@ export async function GET() {
 
     let playlists = mapPlaylists(data);
 
-    // tracks.total이 안 오는 경우 → 개별 조회로 보충 (최대 5개, 429 시 중단)
+    // tracks.total 누락 시 개별 조회 (최대 5개, 429 시 중단)
     const missingCounts = playlists.filter((p: any) => p.tracksTotal === 0);
     if (missingCounts.length > 0 && missingCounts.length <= 5) {
       const countMap = new Map<string, number>();

@@ -27,7 +27,6 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const [fetchError, setFetchError] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
-  const [dbg, setDbg] = useState("");
 
   useEffect(() => {
     try {
@@ -69,7 +68,6 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
-        setDbg(JSON.stringify(data).slice(0, 500));
         const list: Playlist[] = data.playlists ?? [];
         if (list.length > 0) {
           setPlaylists(list);
@@ -182,7 +180,6 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
           <div className="text-lightgray text-sm p-1.5">로딩 중...</div>
         )}
 
-        {dbg && !collapsed && <div className="text-[9px] text-yellow-400 p-1 break-all leading-tight">{dbg}</div>}
         {fetched && playlists.length === 0 && !collapsed && (
           <div className="text-lightgray text-sm p-1.5">
             {fetchError ? "불러오기 실패. 잠시 후 다시 시도해주세요." : "플레이리스트가 없습니다"}
