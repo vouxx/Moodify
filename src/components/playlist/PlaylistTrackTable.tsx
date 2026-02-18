@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatDuration } from "@/lib/spotify";
@@ -14,6 +15,8 @@ interface Props {
   tracks: PlaylistTrackItem[];
   onPlay: (track: SpotifyTrack, index: number) => void;
 }
+
+const PAGE_SIZE = 50;
 
 function formatAddedDate(dateStr?: string): string {
   if (!dateStr) return "";
@@ -36,6 +39,32 @@ function formatAddedDate(dateStr?: string): string {
 
 export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
   const { currentTrack, isPlaying } = usePlayer();
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // tracks가 바뀌면 리셋
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [tracks]);
+
+  // IntersectionObserver로 무한 스크롤
+  const loadMore = useCallback(() => {
+    setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, tracks.length));
+  }, [tracks.length]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) loadMore(); },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loadMore]);
+
+  const visibleTracks = tracks.slice(0, visibleCount);
+  const hasMore = visibleCount < tracks.length;
 
   return (
     <div>
@@ -50,7 +79,7 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
 
       {/* 트랙 목록 */}
       <div className="mt-1">
-        {tracks.map((track, i) => {
+        {visibleTracks.map((track, i) => {
           const isCurrent = currentTrack?.id === track.id;
           const albumImg =
             track.album.images[track.album.images.length - 1]?.url ??
@@ -136,6 +165,13 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
           );
         })}
       </div>
+
+      {/* 무한 스크롤 감지 영역 */}
+      {hasMore && (
+        <div ref={sentinelRef} className="flex justify-center py-6">
+          <div className="w-6 h-6 border-2 border-lightgray border-t-white rounded-full animate-spin" />
+        </div>
+      )}
     </div>
   );
 }

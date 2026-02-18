@@ -1,21 +1,46 @@
 "use client";
 
-import { FaPlay } from "react-icons/fa";
+import { FaPlay, FaPause } from "react-icons/fa";
 import { IoMdShuffle } from "react-icons/io";
+import { IoAnalytics } from "react-icons/io5";
+import { usePlayer } from "@/lib/playerContext";
+import type { SpotifyTrack } from "@/lib/spotify";
 
 interface Props {
   onPlayAll: () => void;
   onShuffle: () => void;
+  tracks?: SpotifyTrack[];
 }
 
-export default function PlaylistActionBar({ onPlayAll, onShuffle }: Props) {
+export default function PlaylistActionBar({ onPlayAll, onShuffle, tracks }: Props) {
+  const { rightPanelTab, setRightPanelTab, setAnalysisData, queue, currentIndex, isPlaying, togglePlay } = usePlayer();
+  const isAnalysisOpen = rightPanelTab === "analysis";
+
+  // 현재 재생 중인 곡이 이 플레이리스트 소속인지 확인
+  const currentTrack = currentIndex >= 0 ? queue[currentIndex] : null;
+  const isThisPlaying = isPlaying && !!currentTrack && !!tracks?.some((t) => t.id === currentTrack.id);
+
+  const handleToggleAnalysis = () => {
+    if (isAnalysisOpen) {
+      setRightPanelTab("queue");
+      setAnalysisData(null);
+    } else if (tracks && tracks.length >= 3) {
+      setAnalysisData(tracks);
+      setRightPanelTab("analysis");
+    }
+  };
+
   return (
     <div className="flex items-center gap-4 mb-6">
       <button
-        onClick={onPlayAll}
+        onClick={isThisPlaying ? togglePlay : onPlayAll}
         className="w-14 h-14 rounded-full bg-accent flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
       >
-        <FaPlay className="text-black text-lg ml-0.5" />
+        {isThisPlaying ? (
+          <FaPause className="text-black text-lg" />
+        ) : (
+          <FaPlay className="text-black text-lg ml-0.5" />
+        )}
       </button>
 
       <button
@@ -24,6 +49,20 @@ export default function PlaylistActionBar({ onPlayAll, onShuffle }: Props) {
       >
         <IoMdShuffle size={28} />
       </button>
+
+      {tracks && tracks.length >= 3 && (
+        <button
+          onClick={handleToggleAnalysis}
+          className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+            isAnalysisOpen
+              ? "bg-pink/20 text-pink"
+              : "bg-lineblack text-lightgray hover:text-white"
+          }`}
+        >
+          <IoAnalytics size={14} />
+          분석
+        </button>
+      )}
     </div>
   );
 }

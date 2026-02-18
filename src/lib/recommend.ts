@@ -4,7 +4,7 @@ import type { WeatherCondition } from "./weather";
 export type Mood = "energetic" | "calm" | "happy" | "sad" | "romantic" | "dreamy" | "dark" | "groovy" | "epic" | "nostalgic";
 export type Feeling = "joyful" | "melancholy" | "focused" | "relaxed" | "workout" | "lonely" | "confident" | "sleepy" | "angry" | "adventurous";
 export type Situation = "studying" | "driving" | "cooking" | "dating" | "party" | "morning" | "latenight" | "cafe" | "travel" | "gaming";
-export type Genre = "pop" | "rock" | "hip-hop" | "r-n-b" | "jazz" | "classical" | "electronic" | "indie" | "metal" | "folk" | "acoustic" | "k-pop";
+export type Genre = "pop" | "rock" | "hip-hop" | "r-n-b" | "jazz" | "classical" | "electronic" | "indie" | "metal" | "folk" | "acoustic" | "k-pop" | "lo-fi";
 export type Region = "korea" | "us-uk" | "japan" | "latin" | "france" | "africa";
 export type Decade = "2020s" | "2010s" | "2000s" | "90s" | "80s" | "70s" | "older";
 export type Tempo = "slow" | "medium" | "fast" | "very-fast";
@@ -32,7 +32,7 @@ interface FeelingProfile {
   danceability: number;
 }
 
-const MOOD_MAP: Record<Mood, MoodProfile> = {
+export const MOOD_MAP: Record<Mood, MoodProfile> = {
   energetic: {
     label: "신나는",
     genres: ["pop", "dance", "edm"],
@@ -317,6 +317,7 @@ const GENRE_MAP: Record<Genre, { label: string; genres: string[] }> = {
   folk: { label: "포크", genres: ["folk"] },
   acoustic: { label: "어쿠스틱", genres: ["acoustic"] },
   "k-pop": { label: "K-Pop", genres: ["k-pop"] },
+  "lo-fi": { label: "Lo-fi", genres: ["lo-fi"] },
 };
 
 const REGION_MAP: Record<Region, { label: string; genres: string[] }> = {
@@ -398,6 +399,25 @@ export function getFeelingOptions() {
   }));
 }
 
+// 분위기/기분 → 검색 키워드 매핑
+const MOOD_KEYWORDS: Record<string, string> = {
+  energetic: "신나는", calm: "잔잔한", happy: "밝은", sad: "슬픈",
+  romantic: "로맨틱", dreamy: "dreamy", dark: "dark", groovy: "groove",
+  epic: "epic cinematic", nostalgic: "레트로",
+};
+
+const FEELING_KEYWORDS: Record<string, string> = {
+  joyful: "happy", melancholy: "sad", focused: "focus", relaxed: "chill",
+  workout: "workout hype", lonely: "lonely", confident: "confident hype",
+  sleepy: "sleep calm", angry: "aggressive", adventurous: "adventure",
+};
+
+const SITUATION_KEYWORDS: Record<string, string> = {
+  studying: "study focus", driving: "drive", cooking: "cooking jazz",
+  dating: "romantic", party: "party hype", morning: "morning fresh",
+  latenight: "late night", cafe: "cafe", travel: "travel", gaming: "gaming hype",
+};
+
 export function buildRecommendationParams(options: {
   mood?: Mood;
   weather?: WeatherCondition;
@@ -415,19 +435,26 @@ export function buildRecommendationParams(options: {
   if (options.feeling) profiles.push(FEELING_MAP[options.feeling]);
   if (options.situation) profiles.push(SITUATION_MAP[options.situation]);
 
-  // 장르/지역에서 추가 장르 수집
-  const extraGenres: string[] = [];
-  if (options.genre) extraGenres.push(...GENRE_MAP[options.genre].genres);
-  if (options.region) extraGenres.push(...REGION_MAP[options.region].genres);
+  // 유저가 직접 선택한 장르 (genre/region)
+  const explicitGenres: string[] = [];
+  if (options.genre) explicitGenres.push(...GENRE_MAP[options.genre].genres);
+  if (options.region) explicitGenres.push(...REGION_MAP[options.region].genres);
 
-  if (profiles.length === 0 && extraGenres.length === 0) {
-    return { seed_genres: ["pop"], limit: 20 };
-  }
+  // 분위기/기분/상황 → 검색 키워드 조합
+  const moodParts: string[] = [];
+  if (options.mood) moodParts.push(MOOD_KEYWORDS[options.mood] ?? "");
+  if (options.feeling) moodParts.push(FEELING_KEYWORDS[options.feeling] ?? "");
+  if (options.situation) moodParts.push(SITUATION_KEYWORDS[options.situation] ?? "");
+  const mood_keyword = moodParts.filter(Boolean).slice(0, 2).join(" ") || undefined;
 
-  // 장르 합산: 직접 선택 장르 우선, 프로필 장르 보충
+  // 프로필에서 파생된 장르 (분위기/기분에서 온 것)
   const profileGenres = Array.from(new Set(profiles.flatMap((p) => p.genres)));
-  const allGenres = Array.from(new Set([...extraGenres, ...profileGenres]));
-  const seed_genres = allGenres.slice(0, 5);
+
+  // seed_genres: 직접 선택 장르 우선, 없으면 프로필 장르
+  const allGenres = explicitGenres.length > 0
+    ? Array.from(new Set([...explicitGenres, ...profileGenres]))
+    : profileGenres;
+  const seed_genres = allGenres.length > 0 ? allGenres.slice(0, 5) : ["pop"];
 
   // audio features 평균
   const avg = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
@@ -441,14 +468,13 @@ export function buildRecommendationParams(options: {
       ? avg(danceProfiles.map((p) => p.danceability!))
       : undefined;
 
-  // 연대 → year_range
   const year_range = options.decade ? DECADE_MAP[options.decade].yearRange : undefined;
-
-  // 템포 → target_tempo
   const target_tempo = options.tempo ? TEMPO_MAP[options.tempo].tempo : undefined;
 
   return {
     seed_genres,
+    explicit_genres: explicitGenres.length > 0 ? explicitGenres : undefined,
+    mood_keyword,
     target_energy: target_energy !== undefined ? Math.round(target_energy * 100) / 100 : undefined,
     target_valence: target_valence !== undefined ? Math.round(target_valence * 100) / 100 : undefined,
     target_danceability:

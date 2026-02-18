@@ -1,10 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { usePlayer } from "@/lib/playerContext";
 import RightSide from "./RightSide";
 
 export default function RightSidePanel() {
-  const { sidebarOpen } = usePlayer();
+  const { sidebarOpen, rightPanelTab, setRightPanelTab } = usePlayer();
+  const pathname = usePathname();
+
+  // 페이지 이동 시 분석 패널 자동 닫기
+  useEffect(() => {
+    if (rightPanelTab === "analysis") {
+      setRightPanelTab("queue");
+    }
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div

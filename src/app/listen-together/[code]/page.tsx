@@ -70,7 +70,7 @@ export default function RoomPage() {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
         <p className="text-lg font-semibold mb-2">{error || "방을 찾을 수 없습니다"}</p>
-        <a href="/listen-together" className="text-sm text-accent hover:underline mt-2">
+        <a href="/listen-together" className="text-sm text-pink hover:underline mt-2">
           돌아가기
         </a>
       </div>
@@ -84,7 +84,7 @@ export default function RoomPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold">같이 듣기</h1>
           <div className="flex items-center gap-2 mt-1">
-            <span className="text-sm font-mono tracking-[0.2em] text-accent">{code}</span>
+            <span className="text-sm font-mono tracking-[0.2em] text-pink">{code}</span>
             <button onClick={handleCopyCode} className="text-lightgray hover:text-white transition-colors">
               <MdContentCopy size={14} />
             </button>
@@ -134,7 +134,7 @@ export default function RoomPage() {
       <RoomStatus room={room} />
 
       {/* 안내 */}
-      <div className="mt-4 p-3 rounded-lg bg-[#1a1a2e] border border-[#2a2a4e] text-xs text-lightgray">
+      <div className="mt-4 p-3 rounded-lg bg-lineblack border border-border text-xs text-lightgray">
         {isHost
           ? "음악을 재생하면 자동으로 참여자들에게 공유됩니다. 이 코드를 친구에게 공유하세요!"
           : "호스트의 재생 상태가 5초마다 동기화됩니다. Spotify Premium이 필요합니다."}

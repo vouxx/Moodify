@@ -49,7 +49,7 @@ const SortableQueueItem = memo(function SortableQueueItem({ track, index, isCurr
       ref={setNodeRef}
       style={style}
       className={`
-        flex items-center gap-1.5 px-1 py-1.5 rounded-md group/item
+        flex items-center gap-1.5 pl-1 pr-4 py-1.5 rounded-md group/item
         transition-colors duration-150
         ${isCurrent ? "bg-white/10 border-l-2 border-pink" : "border-l-2 border-transparent hover:bg-white/5"}
         ${isPast ? "opacity-40" : ""}
@@ -145,7 +145,7 @@ export default function NowPlayingQueue() {
 
   return (
     <div className="flex flex-col min-h-0 flex-1">
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between mb-2 pr-4">
         <div>
           <h3 className="text-sm font-bold text-white">재생 목록</h3>
           <p className="text-xs text-lightgray mt-0.5">

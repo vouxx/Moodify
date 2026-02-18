@@ -5,12 +5,24 @@ import { useSession } from "next-auth/react";
 import RecentlyPlayed from "@/components/recommend/RecentlyPlayed";
 import GenreRecommendations from "@/components/recommend/GenreRecommendations";
 import RecentlyPlayedRecommendations from "@/components/recommend/RecentlyPlayedRecommendations";
+import HiddenGems from "@/components/recommend/HiddenGems";
+import RelatedArtists from "@/components/recommend/RelatedArtists";
+import ListeningPatterns from "@/components/recommend/ListeningPatterns";
+import MoodHistory from "@/components/recommend/MoodHistory";
+import Rediscover from "@/components/recommend/Rediscover";
+import SimilarTracks from "@/components/recommend/SimilarTracks";
+import NewReleases from "@/components/recommend/NewReleases";
+import SeasonalTracks from "@/components/recommend/SeasonalTracks";
 import MoodyAvatar from "@/components/common/MoodyAvatar";
+import MoodyMessage from "@/components/common/MoodyMessage";
+import { getForYouGreeting } from "@/lib/moodyVoice";
+import { useMoodyNickname } from "@/hooks/useMoodyNickname";
 import Link from "next/link";
 import type { ForYouData } from "@/types/forYou";
 
 export default function ForYouPage() {
   const { data: session, status } = useSession();
+  const nickname = useMoodyNickname();
   const [data, setData] = useState<ForYouData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -45,20 +57,18 @@ export default function ForYouPage() {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
+        <MoodyAvatar size="lg" className="mb-4 mx-auto" />
         <h1 className="text-2xl font-bold mb-4">나를 위한 추천</h1>
-        <p className="text-lightgray">로그인하고 맞춤 추천을 받아보세요</p>
+        <p className="text-lightgray">로그인해주면 네 취향에 맞게 골라줄 수 있어!</p>
       </div>
     );
   }
 
+  const greeting = getForYouGreeting(nickname);
+
   return (
     <div className="pb-4">
-      <div className="mb-6 md:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold mb-1">나를 위한 추천</h1>
-        <p className="text-sm text-lightgray">
-          당신의 취향을 분석해서 골라봤어요
-        </p>
-      </div>
+      <MoodyMessage message={greeting.message} sub={greeting.sub} size="lg" className="mb-6 md:mb-8" />
 
       {/* Moody 추천 바로가기 카드 */}
       <Link
@@ -76,8 +86,24 @@ export default function ForYouPage() {
         </div>
       </Link>
 
+      <ListeningPatterns data={data?.listeningPatterns} />
+      <MoodHistory />
       <RecentlyPlayed tracks={data?.recentlyPlayed ?? []} />
+      <Rediscover tracks={data?.rediscover ?? []} />
+      <HiddenGems tracks={data?.hiddenGems ?? []} />
+      {data?.similarTracks && (
+        <SimilarTracks basedOn={data.similarTracks.basedOn} tracks={data.similarTracks.tracks} />
+      )}
+      <NewReleases releases={data?.newReleases ?? []} />
       <RecentlyPlayedRecommendations tracks={data?.recommendations ?? []} />
+      <RelatedArtists artists={data?.relatedArtists ?? []} />
+      {data?.seasonalTracks && (
+        <SeasonalTracks
+          season={data.seasonalTracks.season}
+          label={data.seasonalTracks.label}
+          tracks={data.seasonalTracks.tracks}
+        />
+      )}
       <GenreRecommendations sections={data?.genreSections ?? []} />
     </div>
   );

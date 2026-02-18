@@ -16,9 +16,9 @@ export default function TopArtistsList({ artists }: { artists: Artist[] }) {
 
   return (
     <div>
-      <h2 className="text-lg font-bold mb-3">Top 아티스트</h2>
+      <h2 className="text-lg font-bold mb-3">네가 가장 많이 들은 아티스트야</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-        {artists.slice(0, 50).map((artist, i) => (
+        {artists.slice(0, 10).map((artist, i) => (
           <Link
             key={artist.id}
             href={`/artist/${artist.id}`}

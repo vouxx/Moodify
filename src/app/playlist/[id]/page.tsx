@@ -7,6 +7,7 @@ import { usePlayer } from "@/lib/playerContext";
 import PlaylistHeader from "@/components/playlist/PlaylistHeader";
 import PlaylistActionBar from "@/components/playlist/PlaylistActionBar";
 import PlaylistTrackTable from "@/components/playlist/PlaylistTrackTable";
+import PlaylistRecommendations from "@/components/playlist/PlaylistRecommendations";
 import type { PlaylistDetail } from "@/types/playlist";
 import type { SpotifyTrack } from "@/lib/spotify";
 import { shuffle } from "@/lib/utils";
@@ -18,7 +19,7 @@ interface PlaylistTrackItem extends SpotifyTrack {
 export default function PlaylistDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { status } = useSession();
-  const { playTrack } = usePlayer();
+  const { playTrack, setRightPanelTab, setAnalysisData } = usePlayer();
 
   const [playlist, setPlaylist] = useState<PlaylistDetail | null>(null);
   const [tracks, setTracks] = useState<PlaylistTrackItem[]>([]);
@@ -27,18 +28,7 @@ export default function PlaylistDetailPage() {
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    // sessionStorage 캐시 확인
     const cacheKey = `playlist:${id}`;
-    try {
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        const data = JSON.parse(cached);
-        setPlaylist(data.playlist);
-        setTracks(data.tracks ?? []);
-        setLoading(false);
-        return;
-      }
-    } catch {}
 
     let cancelled = false;
 
@@ -63,6 +53,14 @@ export default function PlaylistDetailPage() {
     fetchPlaylist().finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [status, id]);
+
+  // 페이지 떠날 때 분석 패널 정리
+  useEffect(() => {
+    return () => {
+      setAnalysisData(null);
+      setRightPanelTab("queue");
+    };
+  }, [setAnalysisData, setRightPanelTab]);
 
   const handlePlayAll = () => {
     if (tracks.length > 0) playTrack(tracks[0], tracks);
@@ -94,8 +92,9 @@ export default function PlaylistDetailPage() {
   return (
     <div className="pb-4">
       <PlaylistHeader playlist={playlist} />
-      <PlaylistActionBar onPlayAll={handlePlayAll} onShuffle={handleShuffle} />
+      <PlaylistActionBar onPlayAll={handlePlayAll} onShuffle={handleShuffle} tracks={tracks} />
       <PlaylistTrackTable tracks={tracks} onPlay={handleTrackPlay} />
+      {tracks.length >= 3 && <PlaylistRecommendations playlistId={id} tracks={tracks} />}
     </div>
   );
 }

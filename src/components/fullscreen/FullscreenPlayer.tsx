@@ -39,7 +39,7 @@ export default function FullscreenPlayer() {
   if (!isFullscreen) return null;
 
   return (
-    <div className="ctx-dark fixed inset-0 z-[9999] bg-black flex items-center justify-center select-none">
+    <div className="ctx-dark fixed inset-0 z-[9999] bg-black hidden md:flex items-center justify-center select-none">
       {/* 블러 배경 */}
       {imageUrl && (
         <div className="absolute inset-0 overflow-hidden">

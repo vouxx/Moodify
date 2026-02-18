@@ -77,8 +77,8 @@ export default function SearchResults({
             onClick={() => setTab(t.id)}
             className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
               tab === t.id
-                ? "bg-white text-black"
-                : "bg-lineblack text-white hover:bg-border"
+                ? "bg-accent text-white"
+                : "bg-lineblack text-lightgray hover:bg-border hover:text-white"
             }`}
           >
             {t.label}

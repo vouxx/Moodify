@@ -24,6 +24,12 @@
 | 2026-02-18 | Spotify 429 직렬 큐 | 동시 API 호출로 인한 429 방지를 위해 `spotifyFetch`를 Promise chain 기반 직렬 큐로 구현, 요청 간 100ms 간격 |
 | 2026-02-18 | API 통합 엔드포인트 | for-you 페이지 14회 → 5~7회 호출 감소, 단일 `/api/for-you`로 데이터 공유 + 5분 캐시 |
 | 2026-02-18 | `me/top/artists` 이미 genres 포함 | 별도 `artists?ids=` 배치 호출 불필요 — 1 API 호출 절약 |
+| 2026-02-18 | 모바일 UI 분리 전략 | 데스크탑(LeftSide+Player)과 모바일(MobileNav+MiniPlayer+MobileExpandedPlayer) 완전 분리. `hidden md:block`/`md:hidden`으로 반응형 전환, layout.tsx에서 모바일 컴포넌트를 인증 영역 내부에 배치 |
+| 2026-02-18 | Moody Voice 한국어 조사 처리 | 닉네임 뒤 "이"/"가", "은"/"는" 조사를 마지막 문자의 받침 유무로 결정. `charCodeAt` 한글 유니코드 연산 사용 |
+| 2026-02-18 | For-You API 단일 엔드포인트 확장 | 4개 추천 섹션(rediscover, similarTracks, newReleases, seasonalTracks)을 기존 `/api/for-you`에 통합. 클라이언트 1회 fetch로 11개 섹션 데이터 수신 |
+| 2026-02-18 | 계절별 장르 매핑 | month 기반 봄(3-5)/여름(6-8)/가을(9-11)/겨울(12-2) → 계절별 Spotify 장르 검색 (indie-pop, tropical, singer-songwriter, ambient 등) |
+| 2026-02-18 | 플레이리스트 분석 Moody 코멘트 | 10+ 템플릿 기반 상황별 코멘트 (아티스트 수, 장르 다양성, 총 재생시간 등 조건) |
+| 2026-02-18 | Playwright 스모크 테스트 도입 | 빌드 검증 + 전체 라우트 로딩 확인으로 회귀 방지. 비로그인 상태에서 layout.tsx가 LandingScreen을 렌더링하므로 모든 라우트에서 동일한 셀렉터로 검증 가능 |
 
 ## 발견 사항
 
@@ -178,6 +184,11 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-18 | 패널 패딩 CSS 구조 | 자식 컴포넌트별 개별 패딩 → 불일치 발생. 해결: 부모(LeftSide, RightSide, layout)에서 일괄 관리 |
 | 2026-02-18 | `ssr: false` 서버 컴포넌트 제한 | Next.js 16에서 `next/dynamic`의 `ssr: false`는 Server Component에서 사용 불가. 컴포넌트가 이미 `"use client"` 선언 시 `ssr: false` 불필요 |
 | 2026-02-18 | Map 기반 LRU 캐시 | JavaScript Map은 삽입 순서를 보장 → `keys().next().value`로 가장 오래된 항목 접근 가능. get 시 delete+set으로 순서 갱신 |
+| 2026-02-18 | Spotify `next` URL 필수 사용 | `/playlists/{id}/tracks?offset=N` 수동 URL → 403 Forbidden. Spotify 응답의 `next` URL에 내부 인증 파라미터가 포함되어 있어 반드시 `next`를 따라가야 함 |
+| 2026-02-18 | Spotify 플레이리스트 응답 형식 다양성 | `data.tracks.items`가 표준이나, `data.items.items` 또는 `data.items` 직접 배열인 경우 존재. `data.tracks ?? data.items ?? {}` 폴백 필요 |
+| 2026-02-18 | Turbopack `fs` import 문제 | API 라우트에서 Node.js `fs` 모듈 import 시 Turbopack이 번들링 실패 → 500 에러. `console.error`로 대체하거나 서버 출력 리디렉션(`> /tmp/log`)으로 캡처 |
+| 2026-02-18 | IntersectionObserver 무한 스크롤 | `rootMargin: "200px"`로 뷰포트 200px 전에 미리 로드, tracks prop 변경 시 `visibleCount` 리셋 필요 |
+| 2026-02-18 | Playwright 비로그인 LandingScreen 패턴 | layout.tsx에서 session이 없으면 `{children}` 대신 `<LandingScreen />`을 렌더링 → 모든 라우트에서 동일한 LandingScreen 표시. `/stats`의 `redirect("/report")`도 실행되지 않음 (page 컴포넌트가 렌더링되지 않으므로) |
 
 ## 에러 기록
 
@@ -200,3 +211,7 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-18 | repeat "one" 한 번만 반복 | `endHandledRef.current`가 한 곡 반복 후 리셋되지 않음 (currentIndex 변경 시만 리셋) | handleEnded에서 repeat "one" 처리 후 1.5초 뒤 endHandledRef 리셋 |
 | 2026-02-18 | Spotify API 429 빈번 발생 | spotifyFetch 큐 200ms 딜레이 + for-you 7-8회 호출 + 미캐싱 라우트 | 큐 딜레이 100ms 축소, for-you 검색 2회로 통합, artist 병렬화, 5개 라우트 캐시 추가, albums 큐 제거 |
 | 2026-02-18 | 플레이리스트 상세 429 지속 | 사이드바(/api/playlists)는 sessionStorage 캐시로 성공, 상세(/api/playlists/[id])는 매번 새 호출 필요 → 이전 페이지에서 rate limit 이미 소진 | API 패턴 앨범과 통일 (HTTP 에러 직접 반환 + res.status===429 클라이언트 재시도) + 서버 Retry-After 존중 1회 재시도 |
+| 2026-02-18 | 플레이리스트 트랙 100개 제한 | Spotify `/playlists/{id}` 응답의 `tracks.items`가 최대 100개만 반환 | Spotify 응답의 `next` URL을 따라가며 전체 트랙 fetch (while loop) |
+| 2026-02-18 | `/playlists/{id}/tracks?offset=` 403 Forbidden | 수동으로 offset URL을 만들면 403 반환 | Spotify 응답의 `next` URL을 그대로 사용해야 함 — 내부 토큰/파라미터 포함 |
+| 2026-02-18 | Spotify 응답 `data.tracks` 구조 불일치 | `data.tracks.items`가 직접 배열이 아닌 경우 존재 (`data.items` 등 변형) | `data.tracks ?? data.items ?? {}` 폴백 체인으로 다양한 응답 형식 대응 |
+| 2026-02-18 | Next.js Turbopack `fs` import 500 에러 | API 라우트에서 `import { appendFileSync } from "fs"` 사용 시 Turbopack 번들링 실패 → 500 Internal Server Error | API 라우트에서 Node.js `fs` 모듈 직접 import 지양, `console.error`로 대체 |

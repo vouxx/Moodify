@@ -88,7 +88,7 @@ function adjustForRecentGenres(
   return base;
 }
 
-const MOOD_LABELS: Record<Mood, string> = {
+export const MOOD_LABELS: Record<Mood, string> = {
   energetic: "신나는",
   calm: "차분한",
   happy: "밝은",
@@ -101,7 +101,7 @@ const MOOD_LABELS: Record<Mood, string> = {
   nostalgic: "레트로",
 };
 
-const FEELING_LABELS: Record<Feeling, string> = {
+export const FEELING_LABELS: Record<Feeling, string> = {
   joyful: "행복한",
   melancholy: "우울한",
   focused: "집중하는",

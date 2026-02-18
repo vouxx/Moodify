@@ -2,40 +2,48 @@
 
 import { useState } from "react";
 import { MdArrowForward, MdCheck } from "react-icons/md";
+import type { IconType } from "react-icons";
+import {
+  LuMic, LuHeadphones, LuMusic, LuGuitar, LuLeaf, LuActivity,
+  LuDisc3, LuDisc, LuStar, LuRadio, LuCoffee, LuGlobe,
+  LuLaptop, LuDumbbell, LuNavigation, LuMoon, LuPartyPopper,
+  LuSofa, LuCookingPot, LuCar,
+  LuZap, LuCloud, LuWaves, LuShuffle,
+} from "react-icons/lu";
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 import type { MoodyProfile } from "@/types/user";
 
-const GENRE_OPTIONS = [
-  { id: "pop", label: "팝", emoji: "🎤" },
-  { id: "hip-hop", label: "힙합", emoji: "🎧" },
-  { id: "r-n-b", label: "R&B", emoji: "🎵" },
-  { id: "rock", label: "록", emoji: "🎸" },
-  { id: "indie", label: "인디", emoji: "🌿" },
-  { id: "electronic", label: "일렉트로닉", emoji: "🔊" },
-  { id: "jazz", label: "재즈", emoji: "🎷" },
-  { id: "classical", label: "클래식", emoji: "🎻" },
-  { id: "k-pop", label: "K-POP", emoji: "🇰🇷" },
-  { id: "acoustic", label: "어쿠스틱", emoji: "🪕" },
-  { id: "lo-fi", label: "로파이", emoji: "🍃" },
-  { id: "latin", label: "라틴", emoji: "💃" },
+const GENRE_OPTIONS: { id: string; label: string; icon: IconType }[] = [
+  { id: "pop", label: "팝", icon: LuMic },
+  { id: "hip-hop", label: "힙합", icon: LuHeadphones },
+  { id: "r-n-b", label: "R&B", icon: LuMusic },
+  { id: "rock", label: "록", icon: LuGuitar },
+  { id: "indie", label: "인디", icon: LuLeaf },
+  { id: "electronic", label: "일렉트로닉", icon: LuActivity },
+  { id: "jazz", label: "재즈", icon: LuDisc3 },
+  { id: "classical", label: "클래식", icon: LuDisc },
+  { id: "k-pop", label: "K-POP", icon: LuStar },
+  { id: "acoustic", label: "어쿠스틱", icon: LuRadio },
+  { id: "lo-fi", label: "로파이", icon: LuCoffee },
+  { id: "latin", label: "라틴", icon: LuGlobe },
 ];
 
-const SITUATION_OPTIONS = [
-  { id: "work", label: "일·공부할 때", emoji: "💻" },
-  { id: "workout", label: "운동할 때", emoji: "💪" },
-  { id: "commute", label: "이동할 때", emoji: "🚶" },
-  { id: "sleep", label: "잠들기 전", emoji: "🌙" },
-  { id: "party", label: "파티·모임", emoji: "🎉" },
-  { id: "chill", label: "혼자 쉴 때", emoji: "🛋️" },
-  { id: "cooking", label: "요리할 때", emoji: "🍳" },
-  { id: "driving", label: "드라이브", emoji: "🚗" },
+const SITUATION_OPTIONS: { id: string; label: string; icon: IconType }[] = [
+  { id: "work", label: "일·공부할 때", icon: LuLaptop },
+  { id: "workout", label: "운동할 때", icon: LuDumbbell },
+  { id: "commute", label: "이동할 때", icon: LuNavigation },
+  { id: "sleep", label: "잠들기 전", icon: LuMoon },
+  { id: "party", label: "파티·모임", icon: LuPartyPopper },
+  { id: "chill", label: "혼자 쉴 때", icon: LuSofa },
+  { id: "cooking", label: "요리할 때", icon: LuCookingPot },
+  { id: "driving", label: "드라이브", icon: LuCar },
 ];
 
-const MOOD_OPTIONS = [
-  { id: "upbeat", label: "밝고 에너지 넘치는", emoji: "⚡" },
-  { id: "chill", label: "잔잔하고 편안한", emoji: "☁️" },
-  { id: "deep", label: "깊고 감성적인", emoji: "🌊" },
-  { id: "any", label: "그때그때 달라", emoji: "🎲" },
+const MOOD_OPTIONS: { id: string; label: string; icon: IconType }[] = [
+  { id: "upbeat", label: "밝고 에너지 넘치는", icon: LuZap },
+  { id: "chill", label: "잔잔하고 편안한", icon: LuCloud },
+  { id: "deep", label: "깊고 감성적인", icon: LuWaves },
+  { id: "any", label: "그때그때 달라", icon: LuShuffle },
 ];
 
 interface Props {
@@ -120,6 +128,7 @@ export default function MoodyOnboarding({ onComplete }: Props) {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {GENRE_OPTIONS.map((g) => {
               const selected = favoriteGenres.includes(g.id);
+              const Icon = g.icon;
               return (
                 <button
                   key={g.id}
@@ -130,7 +139,7 @@ export default function MoodyOnboarding({ onComplete }: Props) {
                       : "bg-lineblack border border-transparent hover:border-border text-lightgray hover:text-white"
                   }`}
                 >
-                  <span>{g.emoji}</span>
+                  <Icon size={16} className="shrink-0" />
                   <span className="font-medium">{g.label}</span>
                   {selected && <MdCheck size={16} className="ml-auto text-accent" />}
                 </button>
@@ -148,6 +157,7 @@ export default function MoodyOnboarding({ onComplete }: Props) {
           <div className="grid grid-cols-2 gap-2">
             {SITUATION_OPTIONS.map((s) => {
               const selected = situations.includes(s.id);
+              const Icon = s.icon;
               return (
                 <button
                   key={s.id}
@@ -158,7 +168,7 @@ export default function MoodyOnboarding({ onComplete }: Props) {
                       : "bg-lineblack border border-transparent hover:border-border text-lightgray hover:text-white"
                   }`}
                 >
-                  <span>{s.emoji}</span>
+                  <Icon size={16} className="shrink-0" />
                   <span className="font-medium">{s.label}</span>
                   {selected && <MdCheck size={16} className="ml-auto text-accent" />}
                 </button>
@@ -176,6 +186,7 @@ export default function MoodyOnboarding({ onComplete }: Props) {
           <div className="grid gap-2">
             {MOOD_OPTIONS.map((m) => {
               const selected = moodPref === m.id;
+              const Icon = m.icon;
               return (
                 <button
                   key={m.id}
@@ -186,7 +197,7 @@ export default function MoodyOnboarding({ onComplete }: Props) {
                       : "bg-lineblack border border-transparent hover:border-border text-lightgray hover:text-white"
                   }`}
                 >
-                  <span className="text-xl">{m.emoji}</span>
+                  <Icon size={20} className="shrink-0" />
                   <span className="font-medium">{m.label}</span>
                   {selected && <MdCheck size={16} className="ml-auto text-accent" />}
                 </button>

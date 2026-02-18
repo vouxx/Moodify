@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { MdPeople, MdAdd } from "react-icons/md";
+import { MdAdd } from "react-icons/md";
+import MoodyAvatar from "@/components/common/MoodyAvatar";
 
 export default function ListenTogetherPage() {
   const { data: session, status } = useSession();
@@ -24,9 +25,9 @@ export default function ListenTogetherPage() {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <MdPeople size={48} className="text-lightgray mb-4" />
+        <MoodyAvatar size="lg" className="mb-4 mx-auto" />
         <h1 className="text-2xl font-bold mb-2">같이 듣기</h1>
-        <p className="text-lightgray">로그인 후 친구와 함께 음악을 들어보세요</p>
+        <p className="text-lightgray">로그인하면 친구랑 같이 음악 들을 수 있어!</p>
       </div>
     );
   }
@@ -73,10 +74,10 @@ export default function ListenTogetherPage() {
   return (
     <div className="pb-4 max-w-md mx-auto">
       <div className="text-center mb-8">
-        <MdPeople size={48} className="text-accent mx-auto mb-3" />
-        <h1 className="text-2xl sm:text-3xl font-bold mb-1">같이 듣기</h1>
+        <MoodyAvatar size="lg" className="mb-4 mx-auto" />
+        <h1 className="text-2xl sm:text-3xl font-bold mb-1">친구랑 같이 들어볼까?</h1>
         <p className="text-sm text-lightgray">
-          방을 만들거나 코드를 입력해서 참여하세요
+          방을 만들거나 코드로 참여해봐
         </p>
       </div>
 
@@ -84,12 +85,12 @@ export default function ListenTogetherPage() {
       <div className="bg-lineblack rounded-lg p-5 mb-4">
         <h2 className="font-semibold mb-2">새 방 만들기</h2>
         <p className="text-xs text-lightgray mb-4">
-          방을 만들고 친구에게 코드를 공유하세요
+          방 만들면 코드가 나와. 친구한테 보내줘!
         </p>
         <button
           onClick={handleCreate}
           disabled={creating}
-          className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-accent text-black rounded-full font-semibold text-sm hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-accent text-white rounded-full font-semibold text-sm hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
         >
           <MdAdd size={20} />
           {creating ? "생성 중..." : "방 만들기"}
@@ -100,7 +101,7 @@ export default function ListenTogetherPage() {
       <div className="bg-lineblack rounded-lg p-5">
         <h2 className="font-semibold mb-2">코드로 참여</h2>
         <p className="text-xs text-lightgray mb-4">
-          호스트가 공유한 6자리 코드를 입력하세요
+          호스트가 보내준 6자리 코드 입력해봐
         </p>
         <div className="flex gap-2">
           <input
@@ -117,7 +118,7 @@ export default function ListenTogetherPage() {
             disabled={joinCode.length < 6 || joining}
             className={`px-5 py-3 rounded-full text-sm font-semibold transition-all ${
               joinCode.length === 6 && !joining
-                ? "bg-white text-black hover:scale-105"
+                ? "bg-accent text-white hover:scale-105"
                 : "bg-border text-lightgray cursor-not-allowed"
             }`}
           >
@@ -127,7 +128,7 @@ export default function ListenTogetherPage() {
       </div>
 
       {error && (
-        <div className="mt-4 p-3 rounded-lg bg-[#3a1a1a] border border-[#5a2a2a] text-sm text-[#ff6b6b] text-center">
+        <div className="mt-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-sm text-red-400 text-center">
           {error}
         </div>
       )}

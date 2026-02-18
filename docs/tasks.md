@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 17 완료 ✅
+## Current Phase: Phase 22 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -268,3 +268,96 @@
 - [x] Gemini 프롬프트 + 유효성 검증 확장 (moody-analyze)
 - [x] 퀴즈 매핑 업데이트 (moodyQuiz.ts)
 - [x] autoMood 라벨 맵 확장
+
+### Phase 18: 나를 위한 추천 5대 기능 확장 ✅
+
+#### 18-1. 숨겨진 보석 추천 ✅
+- [x] SpotifyTrack에 popularity 필드 추가
+- [x] for-you API에서 popularity < 40 필터링 (최대 10곡)
+- [x] HiddenGems 컴포넌트 (수평 스크롤 트랙 카드)
+
+#### 18-2. 관련 아티스트 트랙 추천 ✅
+- [x] RelatedArtist에 topTracks 필드 추가
+- [x] for-you API에서 관련 아티스트 상위 5명 트랙 검색
+- [x] RelatedArtists 컴포넌트 강화 (아티스트 원형 + 대표곡 스크롤)
+
+#### 18-3. 시간대별 리스닝 패턴 ✅
+- [x] listeningPatterns.ts 순수 분석 함수 (5개 시간대)
+- [x] ListeningPatterns 시각화 컴포넌트 (카드 + 인사이트)
+- [x] for-you API에 분석 로직 추가, recently-played limit 50으로 확장
+
+#### 18-4. 무드 히스토리 ✅
+- [x] MongoDB mood_history 컬렉션 (POST 저장, GET 조회)
+- [x] 중복 방지 (1분 이내 동일 mood+feeling+mode 스킵)
+- [x] MoodHistory 자체 fetch 컴포넌트 (지난주 이맘때 + 타임라인)
+- [x] MOOD_LABELS/FEELING_LABELS export 추가
+- [x] 홈 페이지에서 추천 성공 시 fire-and-forget POST
+
+#### 18-5. 음악 취향 리포트 ✅
+- [x] /report 페이지 + /api/report API (10분 캐시)
+- [x] TasteOverview (취향 요약 + 4개 스탯 카드)
+- [x] GenreDiversity (다양성 점수 바 + 장르 분포)
+- [x] MoodProfile (무드 분포 차트)
+- [x] FunFacts (6개 뱃지 그리드)
+- [x] NavigationMenu에 "취향 리포트" 링크 추가
+- [x] 빌드 성공 확인
+
+### Phase 19: 플레이리스트 전체 트랙 로딩 + 무한 스크롤 ✅
+- [x] 플레이리스트 API — 100개 제한 해제, Spotify `next` URL 페이지네이션으로 전체 트랙 fetch
+- [x] Spotify 응답 형식 다양성 대응 (`data.tracks` vs `data.items` 폴백)
+- [x] `/playlists/{id}/tracks` 403 문제 해결 — 수동 URL 대신 Spotify `next` URL 사용
+- [x] fetchWithRetry 유틸 함수 추출 (429 Retry-After 존중)
+- [x] PlaylistTrackTable 무한 스크롤 (IntersectionObserver, 50개씩 렌더링)
+
+### Phase 20: 모바일 UI + Moody 개인화 + For-You 확장 + 플레이리스트 분석 ✅
+
+#### 20-1. 모바일 UI ✅
+- [x] `MobileNav.tsx` — 하단 5탭 네비게이션 (홈/검색/추천/통계/보관함)
+- [x] `MiniPlayer.tsx` — 미니 플레이어 (56px, 재생/일시정지/다음)
+- [x] `MobileExpandedPlayer.tsx` — 풀스크린 확장 플레이어 (스와이프 닫기, 앨범 컬러)
+- [x] `MobileBottomSpacer.tsx` — 하단 여백 (64px)
+- [x] `MobileLibrary.tsx` — 보관함 모달 (플레이리스트 목록 + 캐시)
+- [x] `layout.tsx` 모바일 레이어 통합 (pb-[60px], dynamic import)
+
+#### 20-2. Moody 개인화 시스템 ✅
+- [x] `moodyVoice.ts` — 8개 인사말 생성 함수 (시간대/닉네임/취향 기반, 한국어 조사 처리)
+- [x] `useMoodyNickname.ts` — 닉네임 fetch + sessionStorage 캐시 훅
+- [x] `MoodyMessage.tsx` — 아바타 + 메시지 재사용 컴포넌트
+- [x] `estimateMood.ts` — 장르→무드 매핑 (60+ 키워드, 10가지 무드)
+- [x] 홈/For-You 페이지에 Moody Voice 인사말 적용
+
+#### 20-3. For-You 추천 4섹션 확장 ✅
+- [x] `Rediscover.tsx` — 다시 들어볼까? (이전에 많이 듣던 곡 재발견)
+- [x] `SimilarTracks.tsx` — 이 곡이 좋았다면 (유사 트랙 추천)
+- [x] `NewReleases.tsx` — 신곡 알림 (좋아하는 아티스트 30일 내 신곡, NEW 뱃지)
+- [x] `SeasonalTracks.tsx` — 계절 추천 (봄/여름/가을/겨울 장르 매핑)
+- [x] `for-you/route.ts` — rediscover, similarTracks, newReleases, seasonalTracks 데이터 추가
+- [x] `forYou.ts` 타입 확장 (NewRelease, rediscover, similarTracks, seasonalTracks 필드)
+
+#### 20-4. 플레이리스트 분석 + 추천 ✅
+- [x] `PlaylistAnalysis.tsx` — 상위 아티스트, 유니크 통계, 평균/총 시간, Moody AI 코멘트
+- [x] `PlaylistRecommendations.tsx` — 상위 아티스트 기반 추천 + 바로 추가
+- [x] `playlist/[id]/page.tsx` 통합 (3곡 이상일 때 추천 표시)
+
+#### 20-5. 통계 확장 ✅
+- [x] `StatsOverview.tsx` — 6개 요약 카드 (플레이리스트/저장곡/청취시간/아티스트/평균길이/반복률)
+
+### Phase 21: Playwright E2E 스모크 테스트 ✅
+- [x] `playwright.config.ts` 생성 (Chromium, dev 서버 자동 시작, `e2e/` 디렉토리)
+- [x] `e2e/smoke.spec.ts` 작성 (14개 테스트)
+  - [x] 빌드 검증 (`next build` 성공 확인)
+  - [x] 비로그인 페이지 로딩 9개 라우트 (LandingScreen 렌더링 확인)
+  - [x] `/stats` 라우트 로딩 확인
+  - [x] DOM 구조 검증 (타이틀, lang, pageerror)
+- [x] `package.json` 스크립트 추가 (`test:e2e`, `test:e2e:ui`, `test:e2e:headed`)
+- [x] `.gitignore` 업데이트 (`/playwright-report/`, `/blob-report/`)
+- [x] Playwright Chromium 브라우저 설치
+- [x] 14/14 테스트 통과 확인
+
+### Phase 22: 문서화 업데이트 ✅
+- [x] `docs/spec.md` — For-You 4섹션, 모바일 UI, Moody 개인화, 플레이리스트 분석/추천, 통계 요약, Playwright 추가
+- [x] `docs/tasks.md` — Phase 20~22 체크리스트 추가
+- [x] `docs/plan.md` — Phase 20~22 계획 추가
+- [x] `docs/findings.md` — Playwright 비로그인 패턴, 모바일/개인화 결정사항 추가
+- [x] `docs/progress.md` — Phase 20~22 작업 내역 + 파일 목록 추가
+- [x] `README.md` — 전체 기능, 테스트, 프로젝트 구조 최신화

@@ -40,8 +40,10 @@ interface PlayerState {
   leftSidebarWidth: number;
   isFullscreen: boolean;
   isPip: boolean;
-  rightPanelTab: "queue" | "lyrics";
+  rightPanelTab: "queue" | "lyrics" | "analysis";
+  analysisData: SpotifyTrack[] | null;
   audioFeatures: AudioFeatures | null;
+  isMobileExpanded: boolean;
   isVisualizerOpen: boolean;
   crossfadeDuration: number;
 }
@@ -65,7 +67,9 @@ interface PlayerActions {
   playQueueIndex: (index: number) => void;
   reorderQueue: (oldIndex: number, newIndex: number) => void;
   removeFromQueue: (index: number) => void;
-  setRightPanelTab: (tab: "queue" | "lyrics") => void;
+  setRightPanelTab: (tab: "queue" | "lyrics" | "analysis") => void;
+  setAnalysisData: (tracks: SpotifyTrack[] | null) => void;
+  toggleMobileExpanded: () => void;
   toggleVisualizer: () => void;
   setCrossfadeDuration: (duration: number) => void;
 }
@@ -101,11 +105,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [leftSidebarWidth, setLeftSidebarWidthState] = useState(240);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPip, setIsPip] = useState(false);
-  const [rightPanelTab, setRightPanelTabState] = useState<"queue" | "lyrics">("queue");
+  const [rightPanelTab, setRightPanelTabState] = useState<"queue" | "lyrics" | "analysis">("queue");
+  const [analysisData, setAnalysisDataState] = useState<SpotifyTrack[] | null>(null);
   const [audioFeatures, setAudioFeatures] = useState<AudioFeatures | null>(null);
   const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
   const [crossfadeDuration, setCrossfadeDurationState] = useState(0);
+  const [isMobileExpanded, setIsMobileExpanded] = useState(false);
   const previousVolumeRef = useRef(100);
+  const volumeRef = useRef(100);
 
   const currentTrack = currentIndex >= 0 ? queue[currentIndex] ?? null : null;
   const accessToken = session?.accessToken;
@@ -128,7 +135,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       .then((data) => {
         if (!data?.preferences) return;
         const p = data.preferences;
-        if (typeof p.volume === "number") setVolumeState(p.volume);
+        if (typeof p.volume === "number") {
+          setVolumeState(p.volume);
+          volumeRef.current = p.volume;
+          // SDK가 이미 ready면 즉시 볼륨 적용
+          playerRef.current?.setVolume(p.volume / 100);
+        }
         if (typeof p.crossfadeDuration === "number") setCrossfadeDurationState(p.crossfadeDuration);
         if (typeof p.shuffle === "boolean") setShuffle(p.shuffle);
         if (p.repeat === "off" || p.repeat === "all" || p.repeat === "one") setRepeat(p.repeat);
@@ -160,11 +172,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const player = new window.Spotify.Player({
         name: "Moodify Web Player",
         getOAuthToken: (cb) => cb(accessTokenRef.current ?? ""),
-        volume: 1.0,
+        volume: volumeRef.current / 100,
       });
 
       player.addListener("ready", ({ device_id }) => {
         deviceIdRef.current = device_id;
+        // SDK ready 시 저장된 볼륨 적용 (preferences가 먼저 로드됐을 수 있음)
+        player.setVolume(volumeRef.current / 100);
         setSdkReady(true);
       });
 
@@ -403,6 +417,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const setVolume = useCallback((vol: number) => {
     setVolumeState(vol);
+    volumeRef.current = vol;
     // SDK 볼륨 조절은 디바운스 (드래그 중 과도한 호출 방지)
     if (volumeTimerRef.current) clearTimeout(volumeTimerRef.current);
     volumeTimerRef.current = setTimeout(() => {
@@ -448,10 +463,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setRightPanelTab = useCallback((tab: "queue" | "lyrics") => {
+  const setRightPanelTab = useCallback((tab: "queue" | "lyrics" | "analysis") => {
     setRightPanelTabState(tab);
+    if (tab === "analysis") setSidebarOpen(true);
   }, []);
 
+  const setAnalysisData = useCallback((tracks: SpotifyTrack[] | null) => {
+    setAnalysisDataState(tracks);
+  }, []);
+
+  const toggleMobileExpanded = useCallback(() => setIsMobileExpanded((s) => !s), []);
   const toggleVisualizer = useCallback(() => setIsVisualizerOpen((s) => !s), []);
   const setCrossfadeDuration = useCallback((d: number) => setCrossfadeDurationState(d), []);
 
@@ -533,7 +554,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         leftSidebarWidth,
         isFullscreen,
         isPip,
+        isMobileExpanded,
         rightPanelTab,
+        analysisData,
         audioFeatures,
         isVisualizerOpen,
         crossfadeDuration,
@@ -552,10 +575,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setLeftSidebarWidth,
         toggleFullscreen,
         togglePip,
+        toggleMobileExpanded,
         playQueueIndex,
         reorderQueue,
         removeFromQueue,
         setRightPanelTab,
+        setAnalysisData,
         toggleVisualizer,
         setCrossfadeDuration,
       }}

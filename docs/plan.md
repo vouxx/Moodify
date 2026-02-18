@@ -104,3 +104,45 @@
 - `/api/for-you` 통합 엔드포인트 (14 → 5~7 호출)
 - React Strict Mode AbortController 이슈 수정
 - 기존 라우트 캐시 추가 + 불필요 호출 제거
+
+## Phase 19: 플레이리스트 전체 트랙 로딩 + 무한 스크롤 ✅
+- 플레이리스트 API: Spotify `next` URL 페이지네이션으로 전체 트랙 fetch (100개 제한 해제)
+- Spotify 응답 형식 다양성 대응 (`data.tracks` vs `data.items` 폴백)
+- `fetchWithRetry` 유틸 추출 (429 Retry-After 존중)
+- PlaylistTrackTable: IntersectionObserver 무한 스크롤 (50개씩 렌더링)
+
+## Phase 20: 모바일 UI + Moody 개인화 + For-You 확장 + 플레이리스트 분석 ✅
+
+### 20-1. 모바일 UI
+- 하단 5탭 네비게이션 (MobileNav) + 미니 플레이어 (MiniPlayer)
+- 풀스크린 확장 플레이어 (MobileExpandedPlayer) — 스와이프 닫기 + 앨범 컬러
+- 보관함 모달 (MobileLibrary) + 하단 여백 (MobileBottomSpacer)
+- layout.tsx 모바일 레이어 통합
+
+### 20-2. Moody 개인화 시스템
+- moodyVoice.ts — 8개 인사말 생성 함수 (시간대/닉네임/취향 기반)
+- useMoodyNickname 훅 — 닉네임 fetch + sessionStorage 캐시
+- MoodyMessage 컴포넌트 — 아바타 + 메시지 재사용
+- estimateMood.ts — 장르→무드 매핑 (60+ 키워드)
+
+### 20-3. For-You 추천 4섹션 확장
+- Rediscover (다시 듣기) + SimilarTracks (유사 트랙)
+- NewReleases (신곡 알림, 30일 내) + SeasonalTracks (계절별)
+- for-you API + ForYouData 타입 확장
+
+### 20-4. 플레이리스트 분석 + 추천
+- PlaylistAnalysis — 상위 아티스트, 통계, Moody AI 코멘트
+- PlaylistRecommendations — 상위 아티스트 기반 추천 + 바로 추가
+
+### 20-5. 통계 확장
+- StatsOverview — 6개 요약 카드
+
+## Phase 21: Playwright E2E 스모크 테스트 ✅
+- `playwright.config.ts` — Chromium only, dev 서버 자동 시작, `e2e/` 디렉토리
+- `e2e/smoke.spec.ts` — 14개 테스트 (빌드 검증 + 9개 라우트 LandingScreen + /stats 로딩 + DOM 구조 3개)
+- `package.json` — `test:e2e`, `test:e2e:ui`, `test:e2e:headed` 스크립트
+- `.gitignore` — Playwright 아티팩트 경로 추가
+
+## Phase 22: 문서화 업데이트 ✅
+- 전체 docs/ 파일 최신화 (누락된 Phase 20 기능 반영)
+- README.md 최신화 (전체 기능, 테스트, 프로젝트 구조)

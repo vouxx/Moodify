@@ -31,7 +31,7 @@ export default function PlaylistHeader({ playlist }: Props) {
       </div>
 
       {/* 정보 */}
-      <div className="flex flex-col justify-end text-center sm:text-left">
+      <div className="flex flex-col justify-end text-center sm:text-left min-w-0 flex-1">
         <span className="text-xs font-bold uppercase text-lightgray">
           플레이리스트
         </span>

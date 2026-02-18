@@ -2,12 +2,17 @@
 
 import { usePlayer } from "@/lib/playerContext";
 import NowPlayingQueue from "@/components/recommend/NowPlayingQueue";
+import PlaylistAnalysis from "@/components/playlist/PlaylistAnalysis";
 
 export default function RightSide() {
-  const { queue } = usePlayer();
+  const { queue, rightPanelTab, analysisData } = usePlayer();
+
+  if (rightPanelTab === "analysis" && analysisData && analysisData.length >= 3) {
+    return <PlaylistAnalysis tracks={analysisData} />;
+  }
 
   return (
-    <div className="w-full h-full flex flex-col pl-3 pr-4 py-4">
+    <div className="w-full h-full flex flex-col pl-3 pr-0 py-4">
       {queue.length > 0 ? (
         <NowPlayingQueue />
       ) : (

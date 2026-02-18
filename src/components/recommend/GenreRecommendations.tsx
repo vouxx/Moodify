@@ -21,9 +21,9 @@ export default function GenreRecommendations({ sections }: Props) {
 
   const getSectionTitle = (section: ForYouSection) => {
     if (section.type === "artist") {
-      return `${section.label} 팬이라면`;
+      return `${section.label} 팬이잖아, 이것도 들어봐`;
     }
-    return `${section.label} 좋아하시네요`;
+    return `${section.label} 좋아하잖아, 이것도 들어봐`;
   };
 
   return (
@@ -31,7 +31,7 @@ export default function GenreRecommendations({ sections }: Props) {
       {sections.map(({ section, tracks }) => (
         <div key={section.name}>
           <h2 className="text-lg font-bold mb-3">{getSectionTitle(section)}</h2>
-          <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2">
+          <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
             {tracks.map((track) => {
               const img = track.album.images[0]?.url;
               return (

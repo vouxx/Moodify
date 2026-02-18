@@ -7,6 +7,7 @@ export interface UserPreferences {
   repeat: "off" | "all" | "one";
   moodyProfile?: MoodyProfile;
   blacklist?: Blacklist;
+  pinnedPlaylists?: string[];
   updatedAt: Date;
 }
 

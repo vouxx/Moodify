@@ -505,14 +505,142 @@
 - 연대 선택 시 Spotify 검색에 `year:2020-2029` 형식 필터 추가
 - 템포 선택 시 target_tempo BPM 값 설정
 
+## Phase 18: 나를 위한 추천 5대 기능 확장 ✅
+
+### 2026-02-18 - 숨은 명곡 + 관련 아티스트 트랙 + 리스닝 패턴 + 무드 히스토리 + 취향 리포트
+
+**생성 파일:**
+- `src/components/recommend/HiddenGems.tsx` — 숨은 명곡 수평 스크롤 섹션
+- `src/components/recommend/ListeningPatterns.tsx` — 시간대별 리스닝 패턴 카드
+- `src/components/recommend/MoodHistory.tsx` — 무드 히스토리 (자체 fetch, 타임라인)
+- `src/lib/listeningPatterns.ts` — 시간대 분석 순수 함수 (5개 시간대, 장르 집계, 인사이트)
+- `src/types/moodHistory.ts` — MoodHistoryEntry, MoodHistorySummary 타입
+- `src/types/report.ts` — TasteReport, Badge 타입
+- `src/app/api/mood-history/route.ts` — GET/POST 무드 히스토리 API (MongoDB)
+- `src/app/api/report/route.ts` — 통합 취향 리포트 API (10분 캐시)
+- `src/app/report/page.tsx` — 취향 리포트 페이지
+- `src/components/report/TasteOverview.tsx` — 취향 요약 + 4개 스탯 카드
+- `src/components/report/GenreDiversity.tsx` — 장르 다양성 점수 + 분포 차트
+- `src/components/report/MoodProfile.tsx` — 무드 분포 차트
+- `src/components/report/FunFacts.tsx` — 뱃지 그리드 (6개)
+
+**수정 파일:**
+- `src/lib/spotify.ts` — SpotifyTrack에 popularity 필드 추가, extractTrack 포함
+- `src/types/forYou.ts` — hiddenGems, listeningPatterns, RelatedArtist.topTracks 추가
+- `src/app/api/for-you/route.ts` — hidden gems 필터링, 관련 아티스트 트랙 검색, 리스닝 패턴 분석, limit 50 확장
+- `src/components/recommend/RelatedArtists.tsx` — 아티스트 원형 + 대표곡 트랙 스크롤 + usePlayer
+- `src/lib/autoMood.ts` — MOOD_LABELS, FEELING_LABELS export
+- `src/app/page.tsx` — saveMoodHistory fire-and-forget POST 추가
+- `src/app/for-you/page.tsx` — ListeningPatterns, MoodHistory, HiddenGems 섹션 추가
+- `src/components/menu/NavigationMenu.tsx` — "취향 리포트" (/report) 링크 추가
+
+## Phase 19: 플레이리스트 전체 트랙 로딩 + 무한 스크롤 ✅
+
+### 2026-02-18 - 전체 트랙 fetch + 50개씩 무한 스크롤
+
+**수정 파일**:
+- `src/app/api/playlists/[id]/route.ts` — 전면 리팩터링: `findItemsArray` 제거 → `tracksObj` 폴백 체인, `fetchWithRetry` 유틸 추출, Spotify `next` URL 따라가며 전체 트랙 fetch (while loop), 수동 offset URL 403 문제 해결
+- `src/components/playlist/PlaylistTrackTable.tsx` — IntersectionObserver 기반 무한 스크롤 (50개씩 렌더링), `sentinelRef` 감지 영역 + 로딩 스피너, tracks 변경 시 visibleCount 리셋
+
+**주요 변경**:
+- 플레이리스트 트랙 100개 제한 해제 → 전체 트랙 로딩 (394개 확인)
+- `/playlists/{id}/tracks?offset=N` 수동 URL → 403 Forbidden 발생 → Spotify 응답의 `next` URL 사용으로 해결
+- Spotify 응답 형식 다양성 대응: `data.tracks ?? data.items ?? {}` 폴백
+- 프론트엔드는 50개씩 IntersectionObserver로 무한 스크롤 렌더링 (DOM 부하 분산)
+- Turbopack에서 `fs` 모듈 import 시 500 에러 발견 → `console.error`로 대체
+
+## Phase 20: 모바일 UI + Moody 개인화 + For-You 확장 + 플레이리스트 분석 ✅
+
+### 2026-02-18 - 모바일 UI + Moody Voice + For-You 4섹션 + 플레이리스트 분석
+
+**생성 파일 (모바일 UI)**:
+- `src/components/mobile/MobileNav.tsx` — 하단 5탭 네비게이션 (홈/검색/추천/통계/보관함, 태블릿 이상 숨김)
+- `src/components/mobile/MiniPlayer.tsx` — 미니 플레이어 (56px, 현재 트랙 + 재생/일시정지/다음)
+- `src/components/mobile/MobileExpandedPlayer.tsx` — 풀스크린 확장 플레이어 (앨범 컬러 추출, 스와이프 닫기)
+- `src/components/mobile/MobileBottomSpacer.tsx` — 하단 여백 (64px)
+- `src/components/mobile/MobileLibrary.tsx` — 보관함 모달 (플레이리스트 목록 + sessionStorage 캐시)
+
+**생성 파일 (Moody 개인화)**:
+- `src/lib/moodyVoice.ts` — Moody 캐릭터 인사말 8개 함수 (getHomeGreeting, getForYouGreeting, getStatsComment, getReportGreeting, getTasteOverviewComment, getGenreDiversityComment, getMoodProfileComment, getBadgesComment), 한국어 조사 처리
+- `src/hooks/useMoodyNickname.ts` — 닉네임 fetch + sessionStorage 캐시 훅
+- `src/components/common/MoodyMessage.tsx` — 아바타 + 메시지 + 부제목 재사용 컴포넌트
+- `src/lib/estimateMood.ts` — 장르→무드 매핑 (60+ 키워드, 10가지 무드 타입)
+
+**생성 파일 (For-You 확장)**:
+- `src/components/recommend/Rediscover.tsx` — "다시 들어볼까?" 카드 캐러셀
+- `src/components/recommend/SimilarTracks.tsx` — "이 곡이 좋았다면" 유사 트랙 캐러셀
+- `src/components/recommend/NewReleases.tsx` — 신곡 알림 (30일 내, NEW 뱃지, 아티스트+발매일)
+- `src/components/recommend/SeasonalTracks.tsx` — 계절 추천 (봄/여름/가을/겨울 아이콘 + 장르)
+
+**생성 파일 (플레이리스트 분석)**:
+- `src/components/playlist/PlaylistAnalysis.tsx` — 상위 5 아티스트, 유니크 통계, 평균/총 시간, Moody AI 코멘트 (10+ 템플릿)
+- `src/components/playlist/PlaylistRecommendations.tsx` — 상위 아티스트 기반 추천 + 바로 추가
+
+**생성 파일 (통계)**:
+- `src/components/stats/StatsOverview.tsx` — 6개 요약 카드 (플레이리스트/저장곡/청취시간/아티스트/평균길이/반복률)
+
+**수정 파일**:
+- `src/app/layout.tsx` — 모바일 컴포넌트 5개 import + 렌더링, pb-[60px] md:pb-1.5 패딩
+- `src/app/for-you/page.tsx` — Rediscover, SimilarTracks, NewReleases, SeasonalTracks 통합, MoodyMessage + moodyVoice 인사말, useMoodyNickname
+- `src/app/page.tsx` — getHomeGreeting + useMoodyNickname + 채팅 모드
+- `src/app/playlist/[id]/page.tsx` — PlaylistAnalysis + PlaylistRecommendations 통합 (3곡 이상)
+- `src/app/api/for-you/route.ts` — rediscover, similarTracks, newReleases, seasonalTracks 데이터 추가, getSeasonConfig 함수
+- `src/types/forYou.ts` — NewRelease 타입, ForYouData에 rediscover, similarTracks, newReleases, seasonalTracks 필드 추가
+
+**주요 변경**:
+- 모바일 완전 대응: 데스크탑(LeftSide+Player)과 모바일(MobileNav+MiniPlayer+ExpandedPlayer) 분리
+- Moody Voice: 시간대/닉네임/취향 기반 개인화 인사말 → 각 페이지 헤더에 적용
+- For-You 페이지: 7섹션 → 11섹션 확장 (rediscover, similar, newReleases, seasonal 추가)
+- 플레이리스트 분석: 우측 패널 탭에 분석 표시 + 하단에 스마트 추천
+- `/api/for-you` 단일 엔드포인트에서 11개 섹션 데이터 통합 제공
+
+## Phase 21: Playwright E2E 스모크 테스트 ✅
+
+### 2026-02-18 - Playwright 설정 + 14개 스모크 테스트
+
+**생성 파일**:
+- `playwright.config.ts` — Playwright 설정 (Chromium only, `e2e/` testDir, dev 서버 자동 시작, baseURL `127.0.0.1:3000`)
+- `e2e/smoke.spec.ts` — 14개 스모크 테스트 (4그룹)
+
+**수정 파일**:
+- `package.json` — `test:e2e`, `test:e2e:ui`, `test:e2e:headed` 스크립트 추가
+- `.gitignore` — `/playwright-report/`, `/blob-report/` 추가
+
+**테스트 구성 (14개)**:
+| 그룹 | 테스트 수 | 내용 |
+|------|-----------|------|
+| Build verification | 1 | `next build` 성공 확인 (timeout 180s) |
+| Unauthenticated page loading | 9 | `/`, `/for-you`, `/search`, `/report`, `/listen-together`, `/playlist/test-id`, `/artist/test-id`, `/album/test-id`, `/signin` — HTTP 200 + "Moodify" 텍스트 + "시작하기" 버튼 visible + console error 없음 |
+| /stats route | 1 | `/stats` HTTP 200 + LandingScreen 확인 |
+| DOM structure | 3 | 타이틀 "Moodify", `<html lang="ko">`, pageerror 없음 |
+
+**주요 발견**:
+- 비로그인 시 layout.tsx가 `<LandingScreen />`을 렌더링하므로 모든 라우트에서 동일한 UI
+- `/stats`의 `redirect("/report")`는 비로그인 시 실행되지 않음 (page 컴포넌트가 렌더링되지 않으므로)
+- NextAuth 세션 fetch 에러는 필터링하여 false positive 방지
+
+**결과**: 14/14 통과 (22.5s)
+
+## Phase 22: 문서화 업데이트 ✅
+
+### 2026-02-18 - 전체 docs + README.md 최신화
+
+**수정 파일**:
+- `docs/spec.md` — For-You 4섹션, 모바일 UI, Moody 개인화, 플레이리스트 분석/추천, 통계 요약, Playwright 추가
+- `docs/tasks.md` — Phase 20~22 체크리스트 추가, Current Phase 22로 업데이트
+- `docs/plan.md` — Phase 20~22 계획 추가
+- `docs/findings.md` — 모바일 UI 분리 전략, Moody Voice 조사 처리, For-You API 확장, 계절 장르 매핑, 플레이리스트 코멘트, Playwright 패턴 추가
+- `docs/progress.md` — Phase 20~22 작업 내역 + 파일 목록 추가, 5-Question Reboot 업데이트
+- `README.md` — 전체 기능, 테스트, 프로젝트 구조, 환경변수 최신화
+
 ---
 
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 17 완료 (직접 선택 모드 카테고리 확장) |
+| 1 | 현재 어느 단계인가? | Phase 22 완료 (문서화 업데이트) |
 | 2 | 다음에 할 일은? | 앱 전체 API 호출량 근본 원인 조사 + 추가 최적화 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위 (직접선택→프로필) |
-| 5 | 완료한 작업은? | Phase 1~17 완료 (Phase 16 근본 원인 조사 미완) |
+| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위, popularity 기반 hidden gems, 시간대 분석 순수 함수, MongoDB mood_history fire-and-forget, 리포트 뱃지, Spotify next URL 필수 사용, Spotify 응답 형식 다양성 폴백, Turbopack fs import 제한, IntersectionObserver 무한 스크롤, 모바일 UI 분리 전략 (hidden md:block), Moody Voice 한국어 조사 처리, For-You API 단일 엔드포인트 11섹션 통합, 계절별 장르 매핑, 플레이리스트 분석 Moody 코멘트 템플릿, Playwright 비로그인 LandingScreen 패턴 |
+| 5 | 완료한 작업은? | Phase 1~22 완료 (Phase 16 근본 원인 조사 미완) |

@@ -19,7 +19,7 @@ export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
 
   return (
     <div>
-      <h2 className="text-lg font-bold mb-3">Top 트랙</h2>
+      <h2 className="text-lg font-bold mb-3">네가 가장 많이 들은 곡이야</h2>
       <div className="space-y-1">
         {tracks.slice(0, 50).map((track, i) => {
           const isCurrent = currentTrack?.id === track.id;

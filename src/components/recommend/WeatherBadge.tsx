@@ -1,15 +1,17 @@
 "use client";
 
 import type { WeatherData } from "@/lib/weather";
+import type { IconType } from "react-icons";
+import { LuSun, LuCloud, LuCloudRain, LuCloudDrizzle, LuCloudLightning, LuSnowflake, LuCloudFog, LuCloudSun } from "react-icons/lu";
 
-const WEATHER_EMOJI: Record<string, string> = {
-  clear: "☀️",
-  clouds: "☁️",
-  rain: "🌧️",
-  drizzle: "🌦️",
-  thunderstorm: "⛈️",
-  snow: "❄️",
-  mist: "🌫️",
+const WEATHER_ICONS: Record<string, IconType> = {
+  clear: LuSun,
+  clouds: LuCloud,
+  rain: LuCloudRain,
+  drizzle: LuCloudDrizzle,
+  thunderstorm: LuCloudLightning,
+  snow: LuSnowflake,
+  mist: LuCloudFog,
 };
 
 interface Props {
@@ -40,13 +42,13 @@ export default function WeatherBadge({ weather, loading }: Props) {
     );
   }
 
-  const emoji = WEATHER_EMOJI[weather.condition] ?? "🌤️";
+  const WeatherIcon = WEATHER_ICONS[weather.condition] ?? LuCloudSun;
 
   return (
     <div>
       <h3 className="text-sm font-semibold text-lightgray mb-3">현재 날씨</h3>
       <div className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-lineblack text-white">
-        <span className="text-2xl">{emoji}</span>
+        <WeatherIcon size={28} className="shrink-0" />
         <div>
           <p className="text-sm font-medium">
             {weather.city} {weather.temp}°C

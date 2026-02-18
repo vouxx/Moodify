@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     }
 
     const data = await res.json();
-    const artists = (data.items ?? []).map((a: any) => ({
+    let artists = (data.items ?? []).map((a: any) => ({
       id: a.id,
       name: a.name,
       images: a.images ?? [],
@@ -40,6 +40,49 @@ export async function GET(req: NextRequest) {
       followers: a.followers?.total ?? 0,
       popularity: a.popularity ?? 0,
     }));
+
+    // Dev mode에서 장르가 비어있으면 검색 API로 장르 추출
+    const hasGenres = artists.some((a: any) => a.genres.length > 0);
+    if (!hasGenres && artists.length > 0) {
+      // 1차: /artists?ids= 로 시도
+      const ids = artists.map((a: any) => a.id);
+      const batchRes = await spotifyFetch(
+        `${SPOTIFY_API}/artists?ids=${ids.slice(0, 50).join(",")}`,
+        { headers: { Authorization: `Bearer ${session.accessToken}` } }
+      );
+      const genreMap = new Map<string, string[]>();
+      if (batchRes.ok) {
+        const batchData = await batchRes.json();
+        for (const a of batchData.artists ?? []) {
+          if (a?.genres?.length > 0) genreMap.set(a.id, a.genres);
+        }
+      }
+
+      // 2차: batch에서도 장르가 없으면 아티스트명으로 검색
+      if (genreMap.size === 0) {
+        for (const artist of artists.slice(0, 10)) {
+          const q = artist.name.replace(/[^a-zA-Z0-9\u3000-\u9FFF\uAC00-\uD7AF\s]/g, "").trim();
+          if (!q) continue;
+          const searchRes = await spotifyFetch(
+            `${SPOTIFY_API}/search?${new URLSearchParams({ q, type: "artist", limit: "1", market: "KR" })}`,
+            { headers: { Authorization: `Bearer ${session.accessToken}` } }
+          );
+          if (!searchRes.ok) continue;
+          const searchData = await searchRes.json();
+          const found = searchData.artists?.items?.[0];
+          if (found?.genres?.length > 0) {
+            genreMap.set(artist.id, found.genres);
+          }
+        }
+      }
+
+      if (genreMap.size > 0) {
+        artists = artists.map((a: any) => ({
+          ...a,
+          genres: genreMap.get(a.id) ?? a.genres,
+        }));
+      }
+    }
 
     const genreDistribution = calcGenreDistribution(artists);
 

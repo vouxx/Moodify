@@ -23,6 +23,7 @@ import { detectAutoMood } from "@/lib/autoMood";
 import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer, MdSend, MdArrowBack, MdBookmark } from "react-icons/md";
 const MoodyPreferences = dynamic(() => import("@/components/recommend/MoodyPreferences"));
 import MoodyAvatar from "@/components/common/MoodyAvatar";
+import { getHomeGreeting } from "@/lib/moodyVoice";
 import type { MoodyProfile } from "@/types/user";
 
 export default function Home() {
@@ -47,6 +48,7 @@ export default function Home() {
   const [moodyComment, setMoodyComment] = useState("");
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [nickname, setNickname] = useState<string | undefined>();
 
   // 온보딩 체크
   useEffect(() => {
@@ -57,6 +59,7 @@ export default function Home() {
         if (!data?.preferences?.moodyProfile?.onboardingDone) {
           setShowOnboarding(true);
         }
+        setNickname(data?.preferences?.moodyProfile?.nickname || undefined);
         setOnboardingChecked(true);
       })
       .catch(() => setOnboardingChecked(true));
@@ -121,6 +124,23 @@ export default function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mood, feeling, session, mode]);
 
+  // 추천 성공 시 무드 히스토리 저장 (fire-and-forget)
+  const saveMoodHistory = useCallback((currentMode: string, currentMood: string | null, currentFeeling: string | null, trackCount: number) => {
+    if (!currentMood || !currentFeeling) return;
+    fetch("/api/mood-history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mood: currentMood,
+        feeling: currentFeeling,
+        situation: situation || undefined,
+        mode: currentMode,
+        trackCount,
+        weather: weather?.condition,
+      }),
+    }).catch(() => {});
+  }, [situation, weather]);
+
   const fetchRecommendations = useCallback(async () => {
     if (!session) return;
     if (!mood && !feeling && !weather && !situation && !genre && !region && !decade && !tempo) return;
@@ -159,12 +179,13 @@ export default function Home() {
       }
 
       setTracks(data.tracks);
+      saveMoodHistory(mode, mood, feeling, data.tracks.length);
     } catch {
       setError("네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.");
     } finally {
       setTracksLoading(false);
     }
-  }, [session, mood, feeling, weather, situation, genre, region, decade, tempo]);
+  }, [session, mood, feeling, weather, situation, genre, region, decade, tempo, mode, saveMoodHistory]);
 
   const goHome = () => {
     setMode("home");
@@ -264,6 +285,7 @@ export default function Home() {
         if (retryData.tracks?.length > 0) {
           setTracks(retryData.tracks);
           setError(null);
+          saveMoodHistory("chat", analyzedMood, analyzedFeeling, retryData.tracks.length);
           return;
         }
         setError("Spotify 요청 제한에 걸렸어요. 잠시 후 다시 시도해주세요.");
@@ -281,6 +303,7 @@ export default function Home() {
       }
 
       setTracks(data.tracks);
+      saveMoodHistory("chat", analyzedMood, analyzedFeeling, data.tracks.length);
     } catch {
       setError("네트워크 오류가 발생했습니다.");
     } finally {
@@ -336,20 +359,20 @@ export default function Home() {
   // 홈 화면 (ChatGPT/Gemini 스타일)
   if (mode === "home") {
     return (
-      <div className="flex flex-col items-center h-full px-4">
+      <div className="flex flex-col items-center h-full px-4 gap-6">
         {/* 메인 콘텐츠 - 세로 가운데 */}
         <div className="flex flex-col items-center my-auto">
           <MoodyAvatar size="xl" />
 
-          <h1 className="text-2xl sm:text-3xl font-bold text-center mt-6">
-            안녕! 오늘 어떤 음악이 듣고 싶어?
+          <h1 className="text-2xl sm:text-3xl font-bold text-center mt-8">
+            {getHomeGreeting(nickname)}
           </h1>
-          <p className="text-sm text-lightgray text-center mt-2 mb-5">
+          <p className="text-sm text-lightgray text-center mt-2 mb-8">
             Moody가 딱 맞는 음악을 골라줄게
           </p>
 
           {/* 액션 버튼들 */}
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-2.5">
           <button
             onClick={switchToAuto}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
@@ -382,7 +405,7 @@ export default function Home() {
         </div>
 
         {/* 입력창 */}
-        <div className="w-full max-w-xl mb-3">
+        <div className="w-full max-w-xl mb-4">
           <div className="flex items-center gap-2 bg-lineblack rounded-full px-5 py-3 border border-border focus-within:border-accent/30 transition-colors">
             <input
               type="text"

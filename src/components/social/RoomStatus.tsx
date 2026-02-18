@@ -8,7 +8,7 @@ export default function RoomStatus({ room }: { room: ListeningRoom }) {
     <div className="bg-lineblack rounded-lg p-4">
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-semibold">참여자 ({room.participants.length}/8)</h3>
-        <div className="flex items-center gap-1 text-xs text-accent">
+        <div className="flex items-center gap-1 text-xs text-pink">
           <span className="w-2 h-2 rounded-full bg-pink animate-pulse" />
           실시간
         </div>
@@ -16,13 +16,13 @@ export default function RoomStatus({ room }: { room: ListeningRoom }) {
       <div className="space-y-2">
         {room.participants.map((p) => (
           <div key={p.spotifyId} className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-full bg-[#535353] flex items-center justify-center">
+            <div className="w-7 h-7 rounded-full bg-border flex items-center justify-center">
               <MdPerson size={16} />
             </div>
             <span className="text-sm">
               {p.name}
               {p.spotifyId === room.hostSpotifyId && (
-                <span className="ml-1 text-xs text-accent">(호스트)</span>
+                <span className="ml-1 text-xs text-pink">(호스트)</span>
               )}
             </span>
           </div>

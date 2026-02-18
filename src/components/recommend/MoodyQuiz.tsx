@@ -3,8 +3,24 @@
 import { useState } from "react";
 import { QUIZ_QUESTIONS, quizToMoodFeeling, type QuizAnswer } from "@/lib/moodyQuiz";
 import { MdArrowBack } from "react-icons/md";
+import type { IconType } from "react-icons";
+import {
+  LuFlame, LuSmile, LuMeh, LuFrown, LuCloudRain,
+  LuLaptop, LuDumbbell, LuSofa, LuNavigation, LuMoon,
+  LuZap, LuMusic, LuLeaf,
+  LuSun, LuCloudMoon, LuHeart, LuSnowflake,
+  LuSearch, LuHouse, LuShuffle,
+} from "react-icons/lu";
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 import type { Mood, Feeling } from "@/lib/recommend";
+
+const QUIZ_ICONS: Record<string, Record<string, IconType>> = {
+  day: { best: LuFlame, good: LuSmile, normal: LuMeh, bad: LuFrown, worst: LuCloudRain },
+  activity: { work: LuLaptop, workout: LuDumbbell, chill: LuSofa, commute: LuNavigation, sleep: LuMoon },
+  energy: { high: LuZap, medium: LuMusic, low: LuLeaf },
+  vibe: { bright: LuSun, dark: LuCloudMoon, sweet: LuHeart, cool: LuSnowflake },
+  novelty: { new: LuSearch, familiar: LuHouse, any: LuShuffle },
+};
 
 interface QuizResult {
   mood: Mood;
@@ -112,6 +128,7 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
       <div className="grid gap-3">
         {current.options.map((opt) => {
           const selected = answers[current.key] === opt.value;
+          const Icon = QUIZ_ICONS[current.key]?.[opt.value];
           return (
             <button
               key={opt.value}
@@ -122,7 +139,7 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
                   : "bg-lineblack border border-transparent hover:bg-border hover:border-accent/10 text-lightgray hover:text-white"
               }`}
             >
-              <span className="text-xl">{opt.emoji}</span>
+              {Icon && <Icon size={20} className="shrink-0" />}
               <span className="text-sm font-medium">{opt.label}</span>
             </button>
           );

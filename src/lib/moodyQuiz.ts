@@ -11,7 +11,7 @@ export interface QuizAnswer {
 export interface QuizQuestion {
   key: keyof QuizAnswer;
   question: string;
-  options: { value: string; label: string; emoji: string }[];
+  options: { value: string; label: string }[];
 }
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
@@ -19,50 +19,50 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     key: "day",
     question: "오늘 하루 어땠어?",
     options: [
-      { value: "best", label: "최고였어", emoji: "🔥" },
-      { value: "good", label: "좋았어", emoji: "😊" },
-      { value: "normal", label: "그냥 그래", emoji: "😐" },
-      { value: "bad", label: "별로야", emoji: "😞" },
-      { value: "worst", label: "최악이야", emoji: "😢" },
+      { value: "best", label: "최고였어" },
+      { value: "good", label: "좋았어" },
+      { value: "normal", label: "그냥 그래" },
+      { value: "bad", label: "별로야" },
+      { value: "worst", label: "최악이야" },
     ],
   },
   {
     key: "activity",
     question: "지금 뭐 하고 있어?",
     options: [
-      { value: "work", label: "일·공부", emoji: "💻" },
-      { value: "workout", label: "운동", emoji: "💪" },
-      { value: "chill", label: "쉬는 중", emoji: "🛋️" },
-      { value: "commute", label: "이동 중", emoji: "🚶" },
-      { value: "sleep", label: "잠들기 전", emoji: "🌙" },
+      { value: "work", label: "일·공부" },
+      { value: "workout", label: "운동" },
+      { value: "chill", label: "쉬는 중" },
+      { value: "commute", label: "이동 중" },
+      { value: "sleep", label: "잠들기 전" },
     ],
   },
   {
     key: "energy",
     question: "어떤 에너지가 필요해?",
     options: [
-      { value: "high", label: "빵빵하게", emoji: "⚡" },
-      { value: "medium", label: "적당히", emoji: "🎵" },
-      { value: "low", label: "잔잔하게", emoji: "🍃" },
+      { value: "high", label: "빵빵하게" },
+      { value: "medium", label: "적당히" },
+      { value: "low", label: "잔잔하게" },
     ],
   },
   {
     key: "vibe",
     question: "어떤 분위기가 끌려?",
     options: [
-      { value: "bright", label: "밝고 경쾌", emoji: "☀️" },
-      { value: "dark", label: "어둡고 묵직", emoji: "🌑" },
-      { value: "sweet", label: "달콤한", emoji: "🍯" },
-      { value: "cool", label: "쿨하고 세련된", emoji: "🧊" },
+      { value: "bright", label: "밝고 경쾌" },
+      { value: "dark", label: "어둡고 묵직" },
+      { value: "sweet", label: "달콤한" },
+      { value: "cool", label: "쿨하고 세련된" },
     ],
   },
   {
     key: "novelty",
     question: "새로운 곡 vs 익숙한 곡?",
     options: [
-      { value: "new", label: "새로운 발견", emoji: "🔍" },
-      { value: "familiar", label: "익숙한 느낌", emoji: "🏠" },
-      { value: "any", label: "상관없어", emoji: "🎲" },
+      { value: "new", label: "새로운 발견" },
+      { value: "familiar", label: "익숙한 느낌" },
+      { value: "any", label: "상관없어" },
     ],
   },
 ];

@@ -50,11 +50,19 @@ export async function PUT(req: NextRequest) {
 
     const res = await spotifyFetch(`${SPOTIFY_API}?ids=${id}`, {
       method: "PUT",
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        "Content-Type": "application/json",
+      },
     });
 
     if (!res.ok) {
-      return NextResponse.json({ error: "Spotify API error" }, { status: res.status });
+      const body = await res.text().catch(() => "");
+      console.error(`[tracks/like] PUT ${res.status}:`, body);
+      return NextResponse.json(
+        { error: "Spotify API error", status: res.status, spotifyError: body },
+        { status: res.status },
+      );
     }
 
     invalidateCache(`liked:${id}`);
@@ -79,11 +87,19 @@ export async function DELETE(req: NextRequest) {
 
     const res = await spotifyFetch(`${SPOTIFY_API}?ids=${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        "Content-Type": "application/json",
+      },
     });
 
     if (!res.ok) {
-      return NextResponse.json({ error: "Spotify API error" }, { status: res.status });
+      const body = await res.text().catch(() => "");
+      console.error(`[tracks/like] DELETE ${res.status}:`, body);
+      return NextResponse.json(
+        { error: "Spotify API error", status: res.status, spotifyError: body },
+        { status: res.status },
+      );
     }
 
     invalidateCache(`liked:${id}`);

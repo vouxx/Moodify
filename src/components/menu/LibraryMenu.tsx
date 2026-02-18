@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { LuLibrary } from "react-icons/lu";
 import { TbLayoutSidebarLeftCollapseFilled, TbLayoutSidebarLeftExpandFilled } from "react-icons/tb";
 import { IoAdd } from "react-icons/io5";
@@ -17,7 +17,7 @@ interface Playlist {
   tracksTotal: number;
 }
 
-const CACHE_KEY = "spotify_playlists";
+const CACHE_KEY = "spotify_playlists_v2";
 
 export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const { toggleLeftSidebar } = usePlayer();
@@ -26,6 +26,8 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const [fetched, setFetched] = useState(false);
   const [fetchError, setFetchError] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
+  const [dbg, setDbg] = useState("");
 
   useEffect(() => {
     try {
@@ -34,6 +36,18 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
     } catch {}
   }, []);
 
+  // 핀 상태 가져오기
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    fetch("/api/user/preferences")
+      .then((r) => r.json())
+      .then((data) => {
+        const pins: string[] = data.preferences?.pinnedPlaylists ?? [];
+        if (pins.length > 0) setPinnedIds(new Set(pins));
+      })
+      .catch(() => {});
+  }, [status]);
+
   useEffect(() => {
     if (status !== "authenticated") return;
 
@@ -41,27 +55,28 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
     let retryTimer: ReturnType<typeof setTimeout>;
     setFetchError(false);
 
-    // sessionStorage에 캐시가 있으면 fetch 안 함
+    // 캐시가 있으면 우선 표시 (stale)
     try {
       const cached = sessionStorage.getItem(CACHE_KEY);
       if (cached) {
         const list = JSON.parse(cached);
-        if (list.length > 0) { setPlaylists(list); setFetched(true); return; }
+        if (list.length > 0) { setPlaylists(list); setFetched(true); }
       }
     } catch {}
 
+    // 항상 서버에서 최신 데이터 가져옴 (revalidate)
     fetch("/api/playlists")
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
+        setDbg(JSON.stringify(data).slice(0, 500));
         const list: Playlist[] = data.playlists ?? [];
         if (list.length > 0) {
           setPlaylists(list);
           setFetched(true);
           sessionStorage.setItem(CACHE_KEY, JSON.stringify(list));
         } else if (data.retry) {
-          // 1회만 재시도
-          retryTimer = setTimeout(() => {
+          retryTimer = setTimeout(() => {  // 10초 후 재시도
             if (cancelled) return;
             fetch("/api/playlists")
               .then((r) => r.json())
@@ -75,7 +90,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
                 setFetched(true);
               })
               .catch(() => { if (!cancelled) { setFetchError(true); setFetched(true); } });
-          }, 3000);
+          }, 10_000);
         } else {
           setFetched(true);
         }
@@ -87,6 +102,33 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
       });
     return () => { cancelled = true; clearTimeout(retryTimer); };
   }, [status]);
+
+  const togglePin = useCallback((playlistId: string) => {
+    setPinnedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(playlistId)) {
+        next.delete(playlistId);
+      } else {
+        next.add(playlistId);
+      }
+      // 서버에 저장
+      fetch("/api/user/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinnedPlaylists: [...next] }),
+      }).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  // 핀된 플레이리스트를 상단에 정렬
+  const sortedPlaylists = [...playlists].sort((a, b) => {
+    const aPinned = pinnedIds.has(a.id);
+    const bPinned = pinnedIds.has(b.id);
+    if (aPinned && !bPinned) return -1;
+    if (!aPinned && bPinned) return 1;
+    return 0;
+  });
 
   const showLoading = playlists.length === 0 && !fetched && status !== "unauthenticated";
 
@@ -110,7 +152,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
           <div className="flex flex-row items-center justify-between h-10 leading-10">
             <span className="flex flex-row items-center text-lightgray">
               <LuLibrary className="text-lg shrink-0" />
-              <span className="ml-2">라이브러리</span>
+              <span className="ml-2">플레이리스트</span>
             </span>
             <div className="flex items-center">
               {status === "authenticated" && (
@@ -140,21 +182,23 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
           <div className="text-lightgray text-sm p-1.5">로딩 중...</div>
         )}
 
+        {dbg && !collapsed && <div className="text-[9px] text-yellow-400 p-1 break-all leading-tight">{dbg}</div>}
         {fetched && playlists.length === 0 && !collapsed && (
           <div className="text-lightgray text-sm p-1.5">
             {fetchError ? "불러오기 실패. 잠시 후 다시 시도해주세요." : "플레이리스트가 없습니다"}
           </div>
         )}
 
-        {playlists.map((pl) => (
+        {sortedPlaylists.map((pl) => (
           <LibraryItems
             key={pl.id}
             id={pl.id}
             coverimg={pl.image}
             plname={pl.name}
-            listattr="플레이리스트"
-            usename={pl.owner}
+            tracksTotal={pl.tracksTotal}
             collapsed={collapsed}
+            isPinned={pinnedIds.has(pl.id)}
+            onTogglePin={() => togglePin(pl.id)}
           />
         ))}
       </div>

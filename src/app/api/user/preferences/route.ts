@@ -42,7 +42,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { theme, crossfadeDuration, volume, shuffle, repeat, moodyProfile, blacklist } = body;
+    const { theme, crossfadeDuration, volume, shuffle, repeat, moodyProfile, blacklist, pinnedPlaylists } = body;
 
     const update: Record<string, unknown> = { updatedAt: new Date() };
     if (theme === "dark" || theme === "light") update.theme = theme;
@@ -50,8 +50,13 @@ export async function PUT(req: NextRequest) {
     if (typeof volume === "number") update.volume = volume;
     if (typeof shuffle === "boolean") update.shuffle = shuffle;
     if (repeat === "off" || repeat === "all" || repeat === "one") update.repeat = repeat;
-    if (moodyProfile && typeof moodyProfile === "object") update.moodyProfile = moodyProfile;
+    if (moodyProfile && typeof moodyProfile === "object") {
+      for (const [key, value] of Object.entries(moodyProfile)) {
+        update[`moodyProfile.${key}`] = value;
+      }
+    }
     if (blacklist && typeof blacklist === "object") update.blacklist = blacklist;
+    if (Array.isArray(pinnedPlaylists)) update.pinnedPlaylists = pinnedPlaylists;
 
     const client = await clientPromise;
     const db = client.db(DB_NAME);

@@ -4,14 +4,14 @@ import Image from 'next/image';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { MdHomeFilled, MdSearch, MdBarChart, MdPeople, MdAutoAwesome } from 'react-icons/md';
+import { MdHomeFilled, MdSearch, MdPeople, MdAutoAwesome, MdInsights } from 'react-icons/md';
 import Logo from "@/static/img/logo.svg";
 
 const NAV_ITEMS = [
   { href: "/", icon: MdHomeFilled, label: "홈" },
   { href: "/search", icon: MdSearch, label: "검색" },
-  { href: "/for-you", icon: MdAutoAwesome, label: "나를 위한 추천" },
-  { href: "/stats", icon: MdBarChart, label: "통계" },
+  { href: "/for-you", icon: MdAutoAwesome, label: "Moody Pick" },
+  { href: "/report", icon: MdInsights, label: "내 취향 분석" },
   { href: "/listen-together", icon: MdPeople, label: "같이 듣기" },
 ];
 
