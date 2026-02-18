@@ -135,13 +135,13 @@ export default function MoodyOnboarding({ onComplete }: Props) {
                   onClick={() => toggleGenre(g.id)}
                   className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-all ${
                     selected
-                      ? "bg-accent/15 border border-accent/30 text-white"
+                      ? "bg-pink/15 border border-pink/30 text-white"
                       : "bg-lineblack border border-transparent hover:border-border text-lightgray hover:text-white"
                   }`}
                 >
                   <Icon size={16} className="shrink-0" />
                   <span className="font-medium">{g.label}</span>
-                  {selected && <MdCheck size={16} className="ml-auto text-accent" />}
+                  {selected && <MdCheck size={16} className="ml-auto text-pink" />}
                 </button>
               );
             })}
@@ -164,13 +164,13 @@ export default function MoodyOnboarding({ onComplete }: Props) {
                   onClick={() => toggleSituation(s.id)}
                   className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-all ${
                     selected
-                      ? "bg-accent/15 border border-accent/30 text-white"
+                      ? "bg-pink/15 border border-pink/30 text-white"
                       : "bg-lineblack border border-transparent hover:border-border text-lightgray hover:text-white"
                   }`}
                 >
                   <Icon size={16} className="shrink-0" />
                   <span className="font-medium">{s.label}</span>
-                  {selected && <MdCheck size={16} className="ml-auto text-accent" />}
+                  {selected && <MdCheck size={16} className="ml-auto text-pink" />}
                 </button>
               );
             })}
@@ -193,13 +193,13 @@ export default function MoodyOnboarding({ onComplete }: Props) {
                   onClick={() => setMoodPref(m.id)}
                   className={`flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm transition-all ${
                     selected
-                      ? "bg-accent/15 border border-accent/30 text-white"
+                      ? "bg-pink/15 border border-pink/30 text-white"
                       : "bg-lineblack border border-transparent hover:border-border text-lightgray hover:text-white"
                   }`}
                 >
                   <Icon size={20} className="shrink-0" />
                   <span className="font-medium">{m.label}</span>
-                  {selected && <MdCheck size={16} className="ml-auto text-accent" />}
+                  {selected && <MdCheck size={16} className="ml-auto text-pink" />}
                 </button>
               );
             })}
