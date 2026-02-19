@@ -232,3 +232,22 @@
 - 일기 2컬럼 레이아웃 (캘린더 + 상세 반반)
 - 일기 무드 직접 선택 (10가지 무드 버튼)
 - 크로스페이드 아이콘 정렬
+
+## Phase 30: 게스트 모드 + 데이터 영속성 + 로딩 최적화 ✅
+
+### 30-1. 게스트 모드
+- AppGate 클라이언트 컴포넌트로 세션/게스트 분기 (layout.tsx Server Component 제약 우회)
+- localStorage `moodify_guest` 플래그로 비로그인 앱 진입 허용
+- 기능 버튼 클릭 시 `signIn("spotify")` 리다이렉트
+- 비로그인 전용 안내 화면: for-you, report, diary에 Moody 캐릭터 + 기능 카드
+
+### 30-2. 데이터 영속성
+- localStorage + MongoDB 이중 저장 전략 (즉시 복원 + 서버 영속)
+- 플레이리스트 핀: localStorage 마운트 즉시 복원 → 서버 데이터 도착 시 동기화
+- 온보딩: localStorage 먼저 체크 → 서버 확인 → 서버 실패해도 재질문 방지
+- Preferences API: prefetch.ts 모듈 캐시로 page.tsx, LibraryMenu, playerContext 3곳 통합
+
+### 30-3. 로딩 최적화
+- Dynamic import 7개 (코드 스플리팅으로 초기 번들 축소)
+- Preconnect/DNS-prefetch로 Spotify CDN 사전 연결
+- 프로덕션 console 제거 + 패키지 tree-shaking 강화

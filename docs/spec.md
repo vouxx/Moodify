@@ -180,6 +180,24 @@
 - 프로덕션에서만 SW 등록
 - 오프라인 페이지 (MoodyAvatar + 재시도 버튼)
 
+### 20. 게스트 모드 (비로그인 접근)
+- **시작하기 → 게스트 진입**: Spotify 로그인 없이 앱 UI 탐색 가능
+- **AppGate 컴포넌트**: 세션/게스트 플래그(localStorage) 기반 라우팅
+- **로그인 유도**: 기능 버튼 클릭 시 Spotify OAuth 리다이렉트
+- **비로그인 안내 화면**: Moody Pick / Moody 노트 / 음악 일기 각각 Moody 캐릭터 + 기능 소개 카드 + 로그인 CTA
+- **홈 페이지 배너**: 비로그인 시 "음악 추천을 받으려면 Spotify 로그인이 필요해요" 안내
+
+### 21. 데이터 영속성 강화
+- **플레이리스트 핀**: localStorage + MongoDB 이중 저장 (새로고침 후 즉시 복원)
+- **온보딩 상태**: localStorage + MongoDB 이중 체크 (서버 실패 시에도 재질문 방지)
+- **Preferences API 통합 캐시**: 모듈 레벨 캐시로 3곳 동시 호출 → 1회 네트워크 요청 (30초 TTL)
+
+### 22. 프로덕션 로딩 최적화
+- **Dynamic imports**: Player, RightSidePanel, FullscreenPlayer, KeyboardShortcuts, MobileNav, MiniPlayer, MobileExpandedPlayer 7개 컴포넌트 코드 스플리팅
+- **Preconnect/DNS-prefetch**: Spotify CDN (i.scdn.co, api.spotify.com, sdk.scdn.co) 사전 연결
+- **Console 제거**: 프로덕션 빌드에서 error/warn 제외 console 자동 제거
+- **패키지 최적화**: react-icons/md, react-icons/lu optimizePackageImports 추가
+
 ## 기술 요구사항
 
 - Next.js 16 (Turbopack) + App Router

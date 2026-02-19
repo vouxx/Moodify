@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 29 완료 ✅
+## Current Phase: Phase 30 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -440,3 +440,29 @@
   - [x] `diaryMoods` 타입/상태 추가
 - [x] textarea 영역 확장 — flex-1로 남은 공간 꽉 채움
 - [x] "향수로운" → "그리운" 라벨 수정
+
+### Phase 30: 게스트 모드 + 데이터 영속성 + 로딩 최적화 ✅
+
+#### 30-1. 게스트 모드 (비로그인 접근) ✅
+- [x] `AppGate.tsx` 클라이언트 컴포넌트 — 세션/게스트 플래그(localStorage) 기반 분기
+- [x] `layout.tsx` — LandingScreen 조건 제거, AppGate 래퍼로 교체
+- [x] `page.tsx` — 비로그인 시 홈 UI 표시 + 로그인 배너 + `requireAuth()` 가드
+- [x] 비로그인 안내 화면 — for-you, report, diary 각각 Moody 캐릭터 + 기능 소개 카드 + 로그인 CTA
+
+#### 30-2. 데이터 영속성 강화 ✅
+- [x] 플레이리스트 핀 localStorage 백업 — `LibraryMenu.tsx` 마운트 시 즉시 복원 + 서버 동기화
+- [x] 온보딩 완료 localStorage 저장 — `page.tsx`에서 서버 PUT 전 localStorage 즉시 저장
+- [x] Preferences API 통합 캐시 — `prefetch.ts` 모듈 레벨 캐시 (30초 TTL, 3곳 동시 호출 → 1회)
+
+#### 30-3. 프로덕션 로딩 최적화 ✅
+- [x] Dynamic imports 7개 컴포넌트 (Player, RightSidePanel, FullscreenPlayer 등)
+- [x] Preconnect/DNS-prefetch (i.scdn.co, api.spotify.com, sdk.scdn.co)
+- [x] `next.config.mjs` — removeConsole (프로덕션), optimizePackageImports 추가
+- [x] `playerContext.tsx` — fetchPreferences 공유 캐시 사용
+
+#### 30-4. 문서화 ✅
+- [x] `docs/spec.md` — 섹션 20~22 추가
+- [x] `docs/tasks.md` — Phase 30 체크리스트
+- [x] `docs/plan.md` — Phase 30 계획
+- [x] `docs/findings.md` — Phase 30 기술 결정/발견
+- [x] `docs/progress.md` — Phase 30 작업 내역 + 5-Question Reboot Check

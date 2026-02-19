@@ -235,3 +235,8 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-18 | PWA 아이콘 SVG→PNG 변환 | sharp-cli (npx sharp-cli) 사용. logo.svg를 512x512 뷰박스 아이콘으로 재작성 후 192/512/180 리사이즈 | maskable 아이콘은 동일 이미지 사용 (로고가 이미 여백 포함) |
 | 2026-02-18 | 디바이스 볼륨 제어 디바운스 | 드래그 중 매 이벤트마다 Spotify API 호출하면 429 발생 | 200ms 디바운스 + 로컬 즉시 UI 업데이트 + API는 디바운스 후 1회 호출 |
 | 2026-02-18 | 활성 기기 표시 개선 | 기존: text-pink + "현재 재생 중". 개선: green-400 pulse 도트 + "이 기기에서 재생 중" + bg-white/5 하이라이트 | 활성 기기에만 볼륨 슬라이더 표시 (비활성 기기 볼륨 제어는 Spotify API 미지원) |
+| 2026-02-19 | 게스트 모드 AppGate 아키텍처 | layout.tsx가 Server Component → 클라이언트 상태(localStorage) 접근 불가 → AppGate 클라이언트 컴포넌트로 래핑. PlayerProvider 바깥에 배치하여 비로그인 시 SDK 초기화 방지 |
+| 2026-02-19 | localStorage + MongoDB 이중 저장 | 핀/온보딩 데이터가 서버 PUT 실패 시 초기화되는 문제 → localStorage 즉시 저장 + 서버 비동기 동기화. 마운트 시 localStorage 먼저 읽어 빠른 복원 |
+| 2026-02-19 | Preferences API 모듈 캐시 | page.tsx, LibraryMenu, playerContext 3곳이 동시에 /api/user/preferences 호출 → prefetch.ts에서 Promise 공유 + 30초 TTL 캐시로 1회 네트워크 요청 통합 |
+| 2026-02-19 | Server Component에서 ssr:false 불가 | layout.tsx에서 `dynamic(() => import(...), { ssr: false })` 빌드 에러 → `ssr: false` 옵션 제거. "use client" 컴포넌트는 이미 클라이언트 렌더링이므로 불필요 |
+| 2026-02-19 | Vercel CLI 프로젝트 연결 주의 | `vercel --prod` 실행 시 기존 프로젝트 미연결 → 새 프로젝트 자동 생성. `vercel link --project <name>` 으로 명시적 연결 필요. `--scope` 플래그로 팀 지정 |

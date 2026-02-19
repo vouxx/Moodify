@@ -753,12 +753,37 @@
 
 ---
 
+## Phase 30: 게스트 모드 + 데이터 영속성 + 로딩 최적화 (2026-02-19) ✅
+
+**생성:**
+- `src/lib/prefetch.ts` — Preferences API 모듈 레벨 캐시 (Promise 공유 + 30초 TTL)
+- `src/components/common/AppGate.tsx` — 세션/게스트 모드 게이트 컴포넌트
+
+**수정:**
+- `src/app/layout.tsx` — LandingScreen 조건 → AppGate 래퍼, dynamic imports 7개 추가, preconnect/dns-prefetch 3개 추가
+- `src/app/page.tsx` — 게스트 모드 지원, 온보딩 localStorage 백업, requireAuth() 가드, 비로그인 배너
+- `src/components/menu/LibraryMenu.tsx` — 핀 localStorage 백업 (마운트 즉시 복원 + 서버 동기화)
+- `src/lib/playerContext.tsx` — fetchPreferences 공유 캐시 사용
+- `next.config.mjs` — removeConsole (프로덕션), optimizePackageImports 추가
+- `src/app/for-you/page.tsx` — 비로그인 Moody 캐릭터 안내 화면
+- `src/app/(moody-note)/report/page.tsx` — 비로그인 Moody 캐릭터 안내 화면
+- `src/app/(moody-note)/diary/page.tsx` — 비로그인 Moody 캐릭터 안내 화면
+
+**커밋:**
+- `5b0caf3` — feat: 게스트 모드 + 핀 영구저장 + 온보딩 스킵 + 로딩 최적화
+- `875d3ee` — feat: 비로그인 시 Moody Pick/노트/일기 안내 화면 추가
+
+**배포:**
+- Vercel CLI `vercel --prod --scope vouxxs-projects` → vouxx-moodify.vercel.app 반영
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 29 완료 (UI 통일 + 네비 리팩토링 + 일기 강화) |
-| 2 | 다음에 할 일은? | 전체 테스트 + 커밋/푸시 |
+| 1 | 현재 어느 단계인가? | Phase 30 완료 (게스트 모드 + 데이터 영속성 + 로딩 최적화) |
+| 2 | 다음에 할 일은? | 사용자 요청 대기 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위, popularity 기반 hidden gems, 시간대 분석 순수 함수, MongoDB mood_history fire-and-forget, 리포트 뱃지, Spotify next URL 필수 사용, Spotify 응답 형식 다양성 폴백, Turbopack fs import 제한, IntersectionObserver 무한 스크롤, 모바일 UI 분리 전략 (hidden md:block), Moody Voice 한국어 조사 처리, For-You API 단일 엔드포인트 11섹션 통합, 계절별 장르 매핑, 플레이리스트 분석 Moody 코멘트 템플릿, Playwright 비로그인 LandingScreen 패턴 |
-| 5 | 완료한 작업은? | Phase 1~29 완료 (Phase 16 근본 원인 조사 미완) |
+| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위, popularity 기반 hidden gems, 시간대 분석 순수 함수, MongoDB mood_history fire-and-forget, 리포트 뱃지, Spotify next URL 필수 사용, Spotify 응답 형식 다양성 폴백, Turbopack fs import 제한, IntersectionObserver 무한 스크롤, 모바일 UI 분리 전략 (hidden md:block), Moody Voice 한국어 조사 처리, For-You API 단일 엔드포인트 11섹션 통합, 계절별 장르 매핑, 플레이리스트 분석 Moody 코멘트 템플릿, Playwright 비로그인 LandingScreen 패턴, AppGate 게스트 모드 아키텍처 (Server Component 우회), localStorage+MongoDB 이중 저장 패턴, Preferences API 모듈 캐시, Vercel CLI 프로젝트 연결 주의 |
+| 5 | 완료한 작업은? | Phase 1~30 완료 (Phase 16 근본 원인 조사 미완) |
