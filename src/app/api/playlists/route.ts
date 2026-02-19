@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const CACHE_TTL = 10 * 60 * 1000; // 10분 (API 호출 최소화)
+const CACHE_TTL = 10 * 60 * 1000; // 10분
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -20,14 +20,14 @@ export async function GET() {
 
   try {
     const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const fetchOpts = { headers, cache: "no-store" as const };
 
     const [res, savedRes] = await Promise.all([
-      fetch(`${SPOTIFY_API}/me/playlists?limit=50`, { headers }),
-      fetch(`${SPOTIFY_API}/me/tracks?limit=1`, { headers }),
+      fetch(`${SPOTIFY_API}/me/playlists?limit=50`, fetchOpts),
+      fetch(`${SPOTIFY_API}/me/tracks?limit=1`, fetchOpts),
     ]);
 
     if (!res.ok) {
-      // Retry-After 헤더 존중, 최소 5분 캐시로 재요청 폭주 방지
       const retryAfter = parseInt(res.headers.get("Retry-After") || "300", 10);
       const cacheTTL = Math.max(retryAfter * 1000, 5 * 60 * 1000);
       const empty = { playlists: [], retry: true };
@@ -38,33 +38,44 @@ export async function GET() {
     const data = await res.json();
     const savedTotal = savedRes.ok ? (await savedRes.json()).total ?? 0 : 0;
 
-    let playlists = mapPlaylists(data);
+    const userId = session.user?.id ?? "";
+    const playlists = mapPlaylists(data, userId);
 
-    // tracks.total 누락 시 개별 조회 (최대 5개, 429 시 중단)
-    const missingCounts = playlists.filter((p: any) => p.tracksTotal === 0);
-    if (missingCounts.length > 0 && missingCounts.length <= 5) {
-      const countMap = new Map<string, number>();
-      for (const p of missingCounts) {
-        try {
-          const r = await fetch(`${SPOTIFY_API}/playlists/${p.id}?fields=tracks.total`, { headers });
-          if (r.ok) {
+    // 곡 수 순차 조회 (rate limit 방지: 3개씩 배치 + 간격)
+    const BATCH = 3;
+    const countMap = new Map<string, number>();
+    let rateLimited = false;
+
+    for (let i = 0; i < playlists.length && !rateLimited; i += BATCH) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 200));
+      const batch = playlists.slice(i, i + BATCH);
+      const results = await Promise.allSettled(
+        batch.map((p: any) =>
+          fetch(
+            `${SPOTIFY_API}/playlists/${p.id}?fields=tracks(total)`,
+            fetchOpts,
+          ).then(async (r) => {
+            if (r.status === 429) { rateLimited = true; return null; }
+            if (!r.ok) return null;
             const d = await r.json();
-            const total = d?.tracks?.total;
-            if (total !== undefined) countMap.set(p.id, total);
-          } else if (r.status === 429) {
-            break;
-          }
-        } catch {}
-      }
-      if (countMap.size > 0) {
-        playlists = playlists.map((p: any) => ({
-          ...p,
-          tracksTotal: countMap.get(p.id) ?? p.tracksTotal,
-        }));
+            return { id: p.id, total: d?.tracks?.total };
+          }),
+        ),
+      );
+
+      for (const r of results) {
+        if (r.status === "fulfilled" && r.value && r.value.total != null) {
+          countMap.set(r.value.id, r.value.total);
+        }
       }
     }
 
-    const result = { playlists, savedTotal };
+    const enriched = playlists.map((p: any) => ({
+      ...p,
+      tracksTotal: countMap.get(p.id) ?? p.tracksTotal,
+    }));
+
+    const result = { playlists: enriched, savedTotal };
     setCache(cacheKey, result, CACHE_TTL);
 
     return NextResponse.json(result);
@@ -73,19 +84,24 @@ export async function GET() {
   }
 }
 
-function mapPlaylists(data: any) {
+function mapPlaylists(data: any, userId: string) {
   const items = data.items ?? [];
-  return items.map((item: any) => {
-    const tracks = item.tracks;
-    const tracksTotal = typeof tracks === "object" && tracks !== null
-      ? (tracks.total ?? 0)
-      : 0;
-    return {
-      id: item.id,
-      name: item.name,
-      image: item.images?.[0]?.url ?? null,
-      owner: item.owner?.display_name ?? "",
-      tracksTotal,
-    };
-  });
+  return items
+    .filter((item: any) => item.owner?.id === userId)
+    .map((item: any) => {
+      const tracks = item.tracks;
+      let tracksTotal = 0;
+      if (typeof tracks === "number") {
+        tracksTotal = tracks;
+      } else if (typeof tracks === "object" && tracks !== null) {
+        tracksTotal = tracks.total ?? 0;
+      }
+      return {
+        id: item.id,
+        name: item.name,
+        image: item.images?.[0]?.url ?? null,
+        owner: item.owner?.display_name ?? "",
+        tracksTotal,
+      };
+    });
 }

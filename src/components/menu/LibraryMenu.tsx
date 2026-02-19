@@ -18,7 +18,7 @@ interface Playlist {
   tracksTotal: number;
 }
 
-const CACHE_KEY = "spotify_playlists_v2";
+const CACHE_KEY = "spotify_playlists_v3";
 const PIN_STORAGE_KEY = "moodify_pinned_playlists";
 
 export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
