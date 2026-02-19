@@ -1,6 +1,6 @@
 "use client";
 
-import { useSession, signIn } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useState, useEffect } from "react";
 import MoodyAvatar from "./MoodyAvatar";
 
@@ -66,12 +66,6 @@ export default function AppGate({ children }: { children: React.ReactNode }) {
             className="px-12 py-3.5 rounded-full font-semibold text-lg text-pink transition-all duration-300 hover:scale-105 cursor-pointer backdrop-blur-xl border border-glass-border bg-surface shadow-[0_2px_20px_0_var(--color-glass-shadow),inset_0_0.5px_0_0_var(--color-glass-highlight)] hover:border-pink/40 hover:shadow-[0_4px_24px_0_rgba(201,114,130,0.15)] focus:outline-transparent"
           >
             시작하기
-          </button>
-          <button
-            onClick={() => signIn("spotify", { callbackUrl: "/" })}
-            className="text-sm text-lightgray/60 hover:text-lightgray transition-colors"
-          >
-            Spotify 계정으로 로그인
           </button>
         </div>
       </div>

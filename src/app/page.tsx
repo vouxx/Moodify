@@ -381,20 +381,6 @@ export default function Home() {
   if (mode === "home") {
     return (
       <div className="flex flex-col items-center h-full px-4 gap-6">
-        {/* 비로그인 안내 배너 */}
-        {!session && (
-          <div className="w-full max-w-xl mt-2 p-3 rounded-xl bg-pink/10 border border-pink/20 text-sm text-center">
-            <span className="text-lightgray">음악 추천을 받으려면 </span>
-            <button
-              onClick={() => signIn("spotify", { callbackUrl: "/" })}
-              className="text-pink font-semibold hover:underline"
-            >
-              Spotify 로그인
-            </button>
-            <span className="text-lightgray">이 필요해요</span>
-          </div>
-        )}
-
         {/* 메인 콘텐츠 - 세로 가운데 */}
         <div className="flex flex-col items-center my-auto">
           <MoodyAvatar size="xl" />
@@ -438,6 +424,20 @@ export default function Home() {
           </button>
           </div>
         </div>
+
+        {/* 비로그인 안내 */}
+        {!session && (
+          <div className="w-full max-w-xl p-3 rounded-xl bg-pink/10 border border-pink/20 text-sm text-center">
+            <span className="text-lightgray">음악 추천을 받으려면 </span>
+            <button
+              onClick={() => signIn("spotify", { callbackUrl: "/" })}
+              className="text-pink font-semibold hover:underline"
+            >
+              Spotify 로그인
+            </button>
+            <span className="text-lightgray">이 필요해요</span>
+          </div>
+        )}
 
         {/* 입력창 */}
         <div className="w-full max-w-xl mb-4">

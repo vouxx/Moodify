@@ -46,7 +46,7 @@ export default function ForYouPage() {
     return () => { cancelled = true; };
   }, [session?.accessToken]);
 
-  if (status === "loading" || (loading && !data)) {
+  if (status === "loading") {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
@@ -85,6 +85,14 @@ export default function ForYouPage() {
         >
           Spotify 로그인하고 받아보기
         </button>
+      </div>
+    );
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
       </div>
     );
   }

@@ -110,7 +110,7 @@ export default function ReportPage() {
   }, [session?.accessToken, timeRange, fetchStats]);
 
   // --- 로딩 / 비로그인 ---
-  if (status === "loading" || (reportLoading && !report)) {
+  if (status === "loading") {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
@@ -149,6 +149,14 @@ export default function ReportPage() {
         >
           Spotify 로그인하고 확인하기
         </button>
+      </div>
+    );
+  }
+
+  if (reportLoading && !report) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
       </div>
     );
   }
