@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">
   <defs>
-    <linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="14" y1="3" x2="23.53" y2="19.5">
+    <linearGradient id="ringGrad" gradientUnits="userSpaceOnUse" x1="8" y1="5" x2="21" y2="23">
       <stop offset="0%" stop-color="#F7CAC9"/>
-      <stop offset="100%" stop-color="#c97282"/>
-    </linearGradient>
-    <linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="23.53" y1="19.5" x2="4.47" y2="19.5">
-      <stop offset="0%" stop-color="#c97282"/>
+      <stop offset="50%" stop-color="#c97282"/>
       <stop offset="100%" stop-color="#92A8D1"/>
     </linearGradient>
-    <linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="4.47" y1="19.5" x2="14" y2="3">
-      <stop offset="0%" stop-color="#92A8D1"/>
-      <stop offset="100%" stop-color="#F7CAC9"/>
+    <linearGradient id="ringHL" gradientUnits="userSpaceOnUse" x1="14" y1="3" x2="14" y2="25">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.85)"/>
+      <stop offset="50%" stop-color="rgba(255,255,255,0.25)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0.05)"/>
     </linearGradient>
     <filter id="glow">
-      <feGaussianBlur stdDeviation="1.2" result="blur"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="0.8" result="g"/>
+      <feColorMatrix in="g" type="matrix"
+        values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.4 0" result="sg"/>
       <feMerge>
-        <feMergeNode in="blur"/>
+        <feMergeNode in="sg"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
@@ -24,9 +24,14 @@
     .spin { animation: logo-spin 4s linear infinite; transform-origin: 14px 14px; }
     @keyframes logo-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   </style>
-  <g class="spin" filter="url(#glow)">
-    <path d="M 14 3 A 11 11 0 0 1 23.53 19.5" fill="none" stroke="url(#g1)" stroke-width="2" stroke-linecap="round"/>
-    <path d="M 23.53 19.5 A 11 11 0 0 1 4.47 19.5" fill="none" stroke="url(#g2)" stroke-width="2" stroke-linecap="round"/>
-    <path d="M 4.47 19.5 A 11 11 0 0 1 14 3" fill="none" stroke="url(#g3)" stroke-width="2" stroke-linecap="round"/>
+  <g class="spin">
+    <!-- Glass ring - color layer -->
+    <circle cx="14" cy="14" r="9" fill="none" stroke="url(#ringGrad)" stroke-width="2.5" filter="url(#glow)" opacity="0.85"/>
+    <!-- Glass ring - highlight layer -->
+    <circle cx="14" cy="14" r="9" fill="none" stroke="url(#ringHL)" stroke-width="2" opacity="0.5"/>
+    <!-- Thin bright outer rim -->
+    <circle cx="14" cy="14" r="10.2" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="0.2"/>
+    <!-- Specular highlight -->
+    <path d="M 9 7.5 A 9 9 0 0 1 19 6" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="0.5" stroke-linecap="round"/>
   </g>
 </svg>
