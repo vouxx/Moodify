@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 30 완료 ✅
+## Current Phase: Phase 31 진행 중 🔄
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -466,3 +466,20 @@
 - [x] `docs/plan.md` — Phase 30 계획
 - [x] `docs/findings.md` — Phase 30 기술 결정/발견
 - [x] `docs/progress.md` — Phase 30 작업 내역 + 5-Question Reboot Check
+
+### Phase 31: 사이드바 플레이리스트 버그 수정 🔄
+
+#### 31-1. 플레이리스트 곡 수 0곡 표시 버그 수정 🔄
+- [x] 원인 분석: Spotify `/me/playlists`가 `tracks` 필드 미반환 확인
+- [x] 원인 분석: `?fields=tracks.total` → 빈 `{}` 반환 (Spotify fields 문법 오류)
+- [x] 원인 분석: Turbopack 환경에서 `fs` import → try/catch 전체 삼킴 → 빈 응답 반환
+- [x] `cache: "no-store"` 추가 — Next.js 프로덕션 fetch 캐싱 방지
+- [x] fields 문법 수정 — `tracks.total` → `tracks(total)` (Spotify API 정식 문법)
+- [x] 모든 플레이리스트 병렬 개별 조회 — 3개씩 배치 + 200ms 간격 (rate limit 방지)
+- [ ] 프로덕션 배포 후 확인
+
+#### 31-2. 타인 소유 플레이리스트 필터링
+- [x] `mapPlaylists`에 `owner.id === userId` 필터 추가 — 내가 만든 플레이리스트만 표시
+
+#### 31-3. 클라이언트 캐시 무효화
+- [x] sessionStorage 캐시 키 버전 업 — `spotify_playlists_v2` → `spotify_playlists_v3`

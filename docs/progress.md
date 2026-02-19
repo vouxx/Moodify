@@ -778,12 +778,31 @@
 
 ---
 
+## Phase 31: 사이드바 플레이리스트 버그 수정 (2026-02-19) 🔄
+
+**수정:**
+- `src/app/api/playlists/route.ts` — 전면 리팩터링
+  - `cache: "no-store"` 추가 (Next.js 프로덕션 fetch 캐싱 방지)
+  - `owner.id === userId` 필터 추가 (타인 소유 플레이리스트 제외)
+  - 모든 플레이리스트 곡 수 병렬 개별 조회 (3개씩 배치 + 200ms 간격)
+  - Spotify fields 문법 수정: `tracks.total` → `tracks(total)`
+  - enrichment 5개 제한 제거
+- `src/components/menu/LibraryMenu.tsx` — sessionStorage 캐시 키 `v2` → `v3`
+
+**주요 발견:**
+- Spotify `/me/playlists` 응답에서 `tracks` 필드가 아예 누락됨 (undefined)
+- Spotify `?fields=tracks.total` → 빈 `{}` 반환, `?fields=tracks(total)` → 정상 반환
+- Turbopack 환경에서 `fs` 모듈 import 시 에러 → 외부 try/catch가 삼켜서 전체 API가 빈 응답 반환
+- Next.js 프로덕션에서 `fetch` 기본 캐싱으로 Spotify API 응답 고정될 수 있음
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 30 완료 (게스트 모드 + 데이터 영속성 + 로딩 최적화) |
-| 2 | 다음에 할 일은? | 사용자 요청 대기 |
+| 1 | 현재 어느 단계인가? | Phase 31 진행 중 (사이드바 플레이리스트 버그 수정) |
+| 2 | 다음에 할 일은? | 프로덕션 배포 후 곡 수 표시 확인 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위, popularity 기반 hidden gems, 시간대 분석 순수 함수, MongoDB mood_history fire-and-forget, 리포트 뱃지, Spotify next URL 필수 사용, Spotify 응답 형식 다양성 폴백, Turbopack fs import 제한, IntersectionObserver 무한 스크롤, 모바일 UI 분리 전략 (hidden md:block), Moody Voice 한국어 조사 처리, For-You API 단일 엔드포인트 11섹션 통합, 계절별 장르 매핑, 플레이리스트 분석 Moody 코멘트 템플릿, Playwright 비로그인 LandingScreen 패턴, AppGate 게스트 모드 아키텍처 (Server Component 우회), localStorage+MongoDB 이중 저장 패턴, Preferences API 모듈 캐시, Vercel CLI 프로젝트 연결 주의 |
-| 5 | 완료한 작업은? | Phase 1~30 완료 (Phase 16 근본 원인 조사 미완) |
+| 5 | 완료한 작업은? | Phase 1~30 완료, Phase 31 진행 중 (Phase 16 근본 원인 조사 미완) |

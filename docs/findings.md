@@ -240,3 +240,8 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-19 | Preferences API 모듈 캐시 | page.tsx, LibraryMenu, playerContext 3곳이 동시에 /api/user/preferences 호출 → prefetch.ts에서 Promise 공유 + 30초 TTL 캐시로 1회 네트워크 요청 통합 |
 | 2026-02-19 | Server Component에서 ssr:false 불가 | layout.tsx에서 `dynamic(() => import(...), { ssr: false })` 빌드 에러 → `ssr: false` 옵션 제거. "use client" 컴포넌트는 이미 클라이언트 렌더링이므로 불필요 |
 | 2026-02-19 | Vercel CLI 프로젝트 연결 주의 | `vercel --prod` 실행 시 기존 프로젝트 미연결 → 새 프로젝트 자동 생성. `vercel link --project <name>` 으로 명시적 연결 필요. `--scope` 플래그로 팀 지정 |
+| 2026-02-19 | Spotify `/me/playlists` tracks 필드 누락 | 문서상 `tracks: { href, total }` 반환이나, 실제 응답에서 `tracks` 필드가 undefined로 누락됨. 개별 `/playlists/{id}` 조회로 보완 필요 |
+| 2026-02-19 | Spotify fields 쿼리 문법 | `?fields=tracks.total` → 빈 `{}` 반환. 올바른 문법은 `?fields=tracks(total)` (중첩 필드는 괄호 표기) |
+| 2026-02-19 | Turbopack `fs` import → API 전체 실패 | API 라우트에서 `import { writeFileSync } from "fs"` → Turbopack 에러 → 외부 try/catch가 삼켜서 `{ playlists: [], retry: true }` 반환. API 라우트에서 Node.js fs 모듈 절대 사용 금지 |
+| 2026-02-19 | Next.js 프로덕션 fetch 캐싱 | Route Handler 내 `fetch()` 호출이 기본적으로 Data Cache에 캐싱됨. `cache: "no-store"` 명시해야 매번 fresh fetch |
+| 2026-02-19 | Spotify rate limit 배치 전략 | 10개 동시 요청 → 429 빈번 발생. 3개씩 배치 + 200ms 간격이 안전한 수준 |
