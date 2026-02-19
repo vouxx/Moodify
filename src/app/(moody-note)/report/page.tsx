@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import TasteOverview from "@/components/report/TasteOverview";
 import GenreDiversity from "@/components/report/GenreDiversity";
 import MoodProfile from "@/components/report/MoodProfile";
@@ -121,8 +121,34 @@ export default function ReportPage() {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <MoodyAvatar size="lg" className="mb-4 mx-auto" />
-        <MoodyMessage message="로그인하면 취향 분석을 볼 수 있어!" sub="로그인하고 나만의 취향을 확인해보자" size="lg" />
+        <MoodyAvatar size="xl" className="mb-6 mx-auto" animate />
+        <h1 className="text-2xl font-bold mb-2">Moody 노트</h1>
+        <p className="text-lightgray mb-1">
+          내가 너의 <span className="text-pink font-semibold">음악 취향을 분석</span>해줄게
+        </p>
+        <p className="text-lightgray/70 text-sm mb-6">
+          어떤 장르를 좋아하는지, 언제 음악을 많이 듣는지,<br />
+          너만의 음악 DNA를 알려줄게
+        </p>
+        <div className="grid grid-cols-2 gap-2 w-full max-w-xs mb-6">
+          {[
+            { emoji: "📊", text: "장르 다양성 분석" },
+            { emoji: "🎭", text: "무드 프로필" },
+            { emoji: "🏅", text: "재미있는 뱃지" },
+            { emoji: "📅", text: "음악 일기" },
+          ].map((item) => (
+            <div key={item.text} className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-lineblack text-sm text-lightgray">
+              <span>{item.emoji}</span>
+              <span>{item.text}</span>
+            </div>
+          ))}
+        </div>
+        <button
+          onClick={() => signIn("spotify", { callbackUrl: "/report" })}
+          className="px-8 py-3 rounded-full font-semibold text-sm text-white bg-accent hover:bg-accent-hover transition-all hover:scale-105"
+        >
+          Spotify 로그인하고 확인하기
+        </button>
       </div>
     );
   }

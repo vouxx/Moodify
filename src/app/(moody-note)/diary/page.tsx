@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
+import MoodyAvatar from "@/components/common/MoodyAvatar";
 import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 import CalendarGrid from "@/components/diary/CalendarGrid";
 import DayDetail from "@/components/diary/DayDetail";
@@ -68,8 +69,32 @@ export default function DiaryPage() {
 
   if (status !== "authenticated") {
     return (
-      <div className="flex items-center justify-center h-full text-white/40 text-sm">
-        로그인이 필요합니다
+      <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
+        <MoodyAvatar size="xl" className="mb-6 mx-auto" animate />
+        <h1 className="text-2xl font-bold mb-2">음악 일기</h1>
+        <p className="text-lightgray mb-1">
+          매일 <span className="text-pink font-semibold">어떤 음악을 들었는지</span> 기록해줄게
+        </p>
+        <p className="text-lightgray/70 text-sm mb-6">
+          캘린더에 그날의 무드와 메모를 남기고<br />
+          나만의 음악 다이어리를 만들어보자
+        </p>
+        <div className="flex gap-3 mb-6">
+          {["🎵", "📝", "🗓️"].map((emoji, i) => (
+            <div
+              key={i}
+              className="w-14 h-14 rounded-2xl bg-lineblack flex items-center justify-center text-2xl"
+            >
+              {emoji}
+            </div>
+          ))}
+        </div>
+        <button
+          onClick={() => signIn("spotify", { callbackUrl: "/diary" })}
+          className="px-8 py-3 rounded-full font-semibold text-sm text-white bg-accent hover:bg-accent-hover transition-all hover:scale-105"
+        >
+          Spotify 로그인하고 시작하기
+        </button>
       </div>
     );
   }

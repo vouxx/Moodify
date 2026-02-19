@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import RecentlyPlayed from "@/components/recommend/RecentlyPlayed";
 import GenreRecommendations from "@/components/recommend/GenreRecommendations";
 import RecentlyPlayedRecommendations from "@/components/recommend/RecentlyPlayedRecommendations";
@@ -57,9 +57,34 @@ export default function ForYouPage() {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <MoodyAvatar size="lg" className="mb-4 mx-auto" />
-        <h1 className="text-2xl font-bold mb-4">나를 위한 추천</h1>
-        <p className="text-lightgray">로그인해주면 네 취향에 맞게 골라줄 수 있어!</p>
+        <MoodyAvatar size="xl" className="mb-6 mx-auto" animate />
+        <h1 className="text-2xl font-bold mb-2">Moody Pick</h1>
+        <p className="text-lightgray mb-1">
+          여기는 내가 <span className="text-pink font-semibold">너만을 위해</span> 골라주는 공간이야
+        </p>
+        <p className="text-lightgray/70 text-sm mb-6">
+          최근 들은 음악, 좋아하는 장르, 숨겨진 명곡까지<br />
+          전부 분석해서 딱 맞는 음악을 찾아줄게
+        </p>
+        <div className="grid grid-cols-2 gap-2 w-full max-w-xs mb-6">
+          {[
+            { emoji: "🎯", text: "취향 저격 추천" },
+            { emoji: "💎", text: "숨겨진 명곡 발굴" },
+            { emoji: "🔄", text: "다시 듣고 싶은 곡" },
+            { emoji: "🆕", text: "신곡 알림" },
+          ].map((item) => (
+            <div key={item.text} className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-lineblack text-sm text-lightgray">
+              <span>{item.emoji}</span>
+              <span>{item.text}</span>
+            </div>
+          ))}
+        </div>
+        <button
+          onClick={() => signIn("spotify", { callbackUrl: "/for-you" })}
+          className="px-8 py-3 rounded-full font-semibold text-sm text-white bg-accent hover:bg-accent-hover transition-all hover:scale-105"
+        >
+          Spotify 로그인하고 받아보기
+        </button>
       </div>
     );
   }
