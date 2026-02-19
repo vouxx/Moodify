@@ -12,6 +12,7 @@ import {
 import { useSession } from "next-auth/react";
 import type { SpotifyTrack } from "./spotify";
 import { extractDjContext } from "./djMode";
+import { fetchPreferences } from "./prefetch";
 
 declare global {
   interface Window {
@@ -131,13 +132,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     accessTokenRef.current = accessToken;
   }, [accessToken]);
 
-  // 로그인 시 MongoDB에서 유저 설정 불러오기
+  // 로그인 시 MongoDB에서 유저 설정 불러오기 (공유 캐시 사용)
   useEffect(() => {
     if (!session || prefsLoadedRef.current) return;
     prefsLoadedRef.current = true;
-    fetch("/api/user/preferences")
-      .then((res) => res.ok ? res.json() : null)
-      .then((data) => {
+    fetchPreferences()
+      .then((data: any) => {
         if (!data?.preferences) return;
         const p = data.preferences;
         if (typeof p.volume === "number") {

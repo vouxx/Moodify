@@ -8,6 +8,7 @@ import { IoAdd } from "react-icons/io5";
 import { usePlayer } from "@/lib/playerContext";
 import LibraryItems from "./LibraryItems";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
+import { fetchPreferences } from "@/lib/prefetch";
 
 interface Playlist {
   id: string;
@@ -18,6 +19,7 @@ interface Playlist {
 }
 
 const CACHE_KEY = "spotify_playlists_v2";
+const PIN_STORAGE_KEY = "moodify_pinned_playlists";
 
 export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const { toggleLeftSidebar } = usePlayer();
@@ -28,6 +30,14 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
 
+  // 1) localStorage에서 핀 즉시 복원 (깜빡임 방지)
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(PIN_STORAGE_KEY);
+      if (stored) setPinnedIds(new Set(JSON.parse(stored)));
+    } catch {}
+  }, []);
+
   useEffect(() => {
     try {
       const cached = sessionStorage.getItem(CACHE_KEY);
@@ -35,14 +45,16 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
     } catch {}
   }, []);
 
-  // 핀 상태 가져오기
+  // 2) 서버에서 핀 상태 가져와서 동기화 (공유 캐시 사용)
   useEffect(() => {
     if (status !== "authenticated") return;
-    fetch("/api/user/preferences")
-      .then((r) => r.json())
-      .then((data) => {
-        const pins: string[] = data.preferences?.pinnedPlaylists ?? [];
-        if (pins.length > 0) setPinnedIds(new Set(pins));
+    fetchPreferences()
+      .then((data: any) => {
+        const pins: string[] = data?.preferences?.pinnedPlaylists ?? [];
+        if (pins.length > 0) {
+          setPinnedIds(new Set(pins));
+          localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(pins));
+        }
       })
       .catch(() => {});
   }, [status]);
@@ -109,12 +121,19 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
       } else {
         next.add(playlistId);
       }
-      // 서버에 저장
+
+      const arr = [...next];
+
+      // localStorage에 즉시 저장 (새로고침해도 유지)
+      localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(arr));
+
+      // 서버에도 저장 (백그라운드)
       fetch("/api/user/preferences", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pinnedPlaylists: [...next] }),
+        body: JSON.stringify({ pinnedPlaylists: arr }),
       }).catch(() => {});
+
       return next;
     });
   }, []);

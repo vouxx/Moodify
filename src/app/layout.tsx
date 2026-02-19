@@ -7,22 +7,23 @@ import SessionProvider from '@/components/common/SessionProvider'
 import { PlayerProvider } from '@/lib/playerContext'
 import LeftSide from "@/layout/LeftSide";
 import Header from "@/layout/Header";
-import Player from "@/layout/Player";
-import RightSidePanel from "@/layout/RightSidePanel";
 import dynamic from "next/dynamic";
 
+const Player = dynamic(() => import("@/layout/Player"));
+const RightSidePanel = dynamic(() => import("@/layout/RightSidePanel"));
 const FullscreenPlayer = dynamic(() => import("@/components/fullscreen/FullscreenPlayer"));
 const KeyboardShortcuts = dynamic(() => import("@/components/common/KeyboardShortcuts"));
+const MobileNav = dynamic(() => import("@/components/mobile/MobileNav"));
+const MiniPlayer = dynamic(() => import("@/components/mobile/MiniPlayer"));
+const MobileExpandedPlayer = dynamic(() => import("@/components/mobile/MobileExpandedPlayer"));
+
 import DynamicBackground from "@/components/common/DynamicBackground";
 import { ToastProvider } from "@/components/common/Toast";
 import { ThemeProvider } from "@/lib/themeContext";
-import LandingScreen from "@/components/common/LandingScreen";
+import AppGate from "@/components/common/AppGate";
 import ServiceWorkerRegister from "@/components/common/ServiceWorkerRegister";
-import MobileNav from "@/components/mobile/MobileNav";
-import MiniPlayer from "@/components/mobile/MiniPlayer";
 import MobileBottomSpacer from "@/components/mobile/MobileBottomSpacer";
 import MainContainer from "@/components/mobile/MainContainer";
-const MobileExpandedPlayer = dynamic(() => import("@/components/mobile/MobileExpandedPlayer"));
 
 export const metadata: Metadata = {
   title: 'Moodify | Feel the Music',
@@ -53,9 +54,14 @@ export default async function RootLayout({
   const session = await getServerSession(authOptions);
   return (
     <html lang="ko" style={{ overflow: 'hidden', height: '100%', margin: 0 }}>
+      <head>
+        <link rel="preconnect" href="https://i.scdn.co" />
+        <link rel="dns-prefetch" href="https://api.spotify.com" />
+        <link rel="dns-prefetch" href="https://sdk.scdn.co" />
+      </head>
       <body className="text-white antialiased" style={{ overflow: 'hidden', height: '100%', margin: 0 }}>
         <SessionProvider session={session}>
-          {session ? (
+          <AppGate>
           <PlayerProvider>
           <ThemeProvider>
           <ToastProvider>
@@ -88,9 +94,7 @@ export default async function RootLayout({
           </ToastProvider>
           </ThemeProvider>
           </PlayerProvider>
-          ) : (
-          <LandingScreen />
-          )}
+          </AppGate>
         </SessionProvider>
         <ServiceWorkerRegister />
       </body>

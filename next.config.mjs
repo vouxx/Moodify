@@ -28,7 +28,11 @@ const nextConfig = {
     ],
   },
   experimental: {
-    optimizePackageImports: ["react-icons"],
+    optimizePackageImports: ["react-icons", "react-icons/md", "react-icons/lu"],
+  },
+  // 프로덕션 빌드 최적화
+  compiler: {
+    removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error", "warn"] } : false,
   },
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import MoodSelector from "@/components/recommend/MoodSelector";
 import FeelingSelector from "@/components/recommend/FeelingSelector";
@@ -26,6 +26,9 @@ import MoodyAvatar from "@/components/common/MoodyAvatar";
 import MoodyMessage from "@/components/common/MoodyMessage";
 import { getHomeGreeting } from "@/lib/moodyVoice";
 import type { MoodyProfile } from "@/types/user";
+import { fetchPreferences, invalidatePreferences } from "@/lib/prefetch";
+
+const ONBOARDING_KEY = "moodify_onboarding_done";
 
 export default function Home() {
   const { data: session, status } = useSession();
@@ -51,14 +54,30 @@ export default function Home() {
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [nickname, setNickname] = useState<string | undefined>();
 
-  // 온보딩 체크
+  // 온보딩 체크 (로그인 유저만)
   useEffect(() => {
     if (!session || onboardingChecked) return;
-    fetch("/api/user/preferences")
-      .then((res) => res.ok ? res.json() : null)
-      .then((data) => {
+
+    // localStorage에 완료 기록이 있으면 스킵 (빠른 체크)
+    if (localStorage.getItem(ONBOARDING_KEY) === "true") {
+      setOnboardingChecked(true);
+      // 닉네임만 서버에서 가져오기
+      fetchPreferences()
+        .then((data: any) => {
+          setNickname(data?.preferences?.moodyProfile?.nickname || undefined);
+        })
+        .catch(() => {});
+      return;
+    }
+
+    // 서버에서 확인
+    fetchPreferences()
+      .then((data: any) => {
         if (!data?.preferences?.moodyProfile?.onboardingDone) {
           setShowOnboarding(true);
+        } else {
+          // 서버에 완료 기록 있으면 localStorage에도 저장
+          localStorage.setItem(ONBOARDING_KEY, "true");
         }
         setNickname(data?.preferences?.moodyProfile?.nickname || undefined);
         setOnboardingChecked(true);
@@ -68,13 +87,20 @@ export default function Home() {
 
   const handleOnboardingComplete = async (profile: MoodyProfile) => {
     setShowOnboarding(false);
+    // localStorage에 즉시 저장 (새로고침해도 다시 안 물어봄)
+    localStorage.setItem(ONBOARDING_KEY, "true");
+    if (profile.nickname) setNickname(profile.nickname);
+
     try {
-      await fetch("/api/user/preferences", {
+      const res = await fetch("/api/user/preferences", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ moodyProfile: profile }),
       });
-    } catch {}
+      if (res.ok) invalidatePreferences();
+    } catch {
+      // localStorage에 이미 저장했으므로 서버 실패해도 다시 묻지 않음
+    }
   };
 
   // 날씨 자동 감지
@@ -205,7 +231,17 @@ export default function Home() {
     setChatInput("");
   };
 
+  /** 로그인 필요 기능 → Spotify 로그인 유도 */
+  const requireAuth = useCallback(() => {
+    if (!session) {
+      signIn("spotify", { callbackUrl: "/" });
+      return true;
+    }
+    return false;
+  }, [session]);
+
   const switchToAuto = () => {
+    if (requireAuth()) return;
     setMode("auto");
     setTracks([]);
     setError(null);
@@ -214,6 +250,7 @@ export default function Home() {
   };
 
   const switchToQuiz = () => {
+    if (requireAuth()) return;
     setMode("quiz");
     setMood(null);
     setFeeling(null);
@@ -225,6 +262,7 @@ export default function Home() {
   };
 
   const switchToManual = () => {
+    if (requireAuth()) return;
     setMode("manual");
     setMood(null);
     setFeeling(null);
@@ -314,6 +352,7 @@ export default function Home() {
 
   const handleChatSubmit = () => {
     if (!chatInput.trim() || tracksLoading) return;
+    if (requireAuth()) return;
     analyzeAndRecommend(chatInput.trim());
   };
 
@@ -329,27 +368,8 @@ export default function Home() {
     );
   }
 
-  // 미로그인
-  if (!session) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
-        <MoodyAvatar size="xl" className="mb-8" />
-        <h1 className="text-2xl sm:text-3xl font-bold mb-3">Moodify</h1>
-        <p className="text-lightgray mb-1">
-          안녕, 나는 <span className="text-pink font-semibold">Moody</span>야
-        </p>
-        <p className="text-lightgray mb-6">
-          너를 위해 Spotify에서 딱 맞는 음악을 골라줄게
-        </p>
-        <p className="text-sm text-lightgray/60">
-          오른쪽 상단에서 로그인해주세요
-        </p>
-      </div>
-    );
-  }
-
-  // 온보딩
-  if (showOnboarding) {
+  // 온보딩 (로그인 유저만)
+  if (session && showOnboarding) {
     return (
       <div className="py-8">
         <MoodyOnboarding onComplete={handleOnboardingComplete} />
@@ -361,6 +381,20 @@ export default function Home() {
   if (mode === "home") {
     return (
       <div className="flex flex-col items-center h-full px-4 gap-6">
+        {/* 비로그인 안내 배너 */}
+        {!session && (
+          <div className="w-full max-w-xl mt-2 p-3 rounded-xl bg-pink/10 border border-pink/20 text-sm text-center">
+            <span className="text-lightgray">음악 추천을 받으려면 </span>
+            <button
+              onClick={() => signIn("spotify", { callbackUrl: "/" })}
+              className="text-pink font-semibold hover:underline"
+            >
+              Spotify 로그인
+            </button>
+            <span className="text-lightgray">이 필요해요</span>
+          </div>
+        )}
+
         {/* 메인 콘텐츠 - 세로 가운데 */}
         <div className="flex flex-col items-center my-auto">
           <MoodyAvatar size="xl" />
@@ -396,7 +430,7 @@ export default function Home() {
             직접 선택
           </button>
           <button
-            onClick={() => setMode("preferences")}
+            onClick={() => { if (!requireAuth()) setMode("preferences"); }}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
           >
             <MdBookmark size={16} />
@@ -433,6 +467,7 @@ export default function Home() {
         {/* 나를 위한 추천 바로가기 */}
         <Link
           href="/for-you"
+          onClick={(e) => { if (!session) { e.preventDefault(); signIn("spotify", { callbackUrl: "/for-you" }); } }}
           className="w-full max-w-xl flex items-center justify-between p-4 rounded-xl bg-lineblack hover:bg-border transition-colors group border border-transparent hover:border-accent/10 mb-4"
         >
           <div>
