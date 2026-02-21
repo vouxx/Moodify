@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 42 완료 ✅
+## Current Phase: Phase 43 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -613,3 +613,9 @@
 ### Phase 42: Like 버튼 수정 + 카피라이트 ✅
 - [x] Like 버튼 Spotify API 호출 수정 — PUT/DELETE `ids` query param → JSON body 전환
 - [x] 왼쪽 패널 플레이리스트 하단 `© zei` 카피라이트 추가
+
+### Phase 43: WeeklyRecap 홈 → 무디 노트 이동 ✅
+- [x] `WeeklyRecap.tsx` 컴포넌트 `components/home/` → `components/report/`로 이동
+- [x] 홈 페이지(`page.tsx`)에서 WeeklyRecap import + 렌더링 제거
+- [x] 무디 노트(`report/page.tsx`)에서 WeeklyRecap import + TasteOverview 위 최상단 배치
+- [x] 빌드 성공 확인

@@ -7,6 +7,7 @@ import TasteOverview from "@/components/report/TasteOverview";
 import GenreDiversity from "@/components/report/GenreDiversity";
 import MoodProfile from "@/components/report/MoodProfile";
 import FunFacts from "@/components/report/FunFacts";
+import WeeklyRecap from "@/components/report/WeeklyRecap";
 import ListeningPatterns from "@/components/recommend/ListeningPatterns";
 import StatsOverview from "@/components/stats/StatsOverview";
 import TopArtistsList from "@/components/stats/TopArtistsList";
@@ -220,6 +221,9 @@ export default function ReportPage() {
 
   return (
     <>
+      {/* 이번 주의 기록 */}
+      <WeeklyRecap />
+
       {/* 취향 요약 */}
       {report ? (
         <TasteOverview

@@ -30,6 +30,7 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 - 신곡 알림 (30일 내) + 계절 추천 + 관련 아티스트
 
 ### Moody 노트 (취향 분석)
+- **주간 리캡**: 이번 주 청취 통계 (곡 수/시간/탑 아티스트/탑 무드 + Moody 코멘트)
 - **취향 분석**: 장르 다양성 점수, 무드 프로필, 뱃지 시스템, Moody AI 코멘트
 
 ### 플레이리스트
@@ -46,7 +47,6 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 - **플레이어**: 셔플/반복, 크로스페이드, PiP, 전체화면 비주얼라이저, 디바이스 볼륨 제어
 - **무드 플로우**: 시작→끝 무드 지정 시 3단계 보간 큐 자동 생성
 - **스마트 이어듣기**: 큐 종료 시 Moody가 이어듣기 제안
-- **주간 리캡**: 이번 주 청취 통계 카드 (곡 수/시간/탑 아티스트/탑 무드)
 - **Like**: Spotify 라이브러리 저장/제거
 - **모바일**: 하단 네비 (홈/Pick/노트/보관함), 미니 플레이어, 풀스크린 확장 플레이어
 - **다크/라이트 테마**: Apple Liquid Glass 디자인
@@ -124,10 +124,9 @@ src/
 │   ├── playlist/           # 플레이리스트 (분석 + 추천 포함)
 │   ├── mobile/             # 모바일 전용 (Nav, MiniPlayer, ExpandedPlayer)
 │   ├── stats/              # 통계 (Overview 포함)
-│   ├── report/             # 리포트
+│   ├── report/             # 리포트 (WeeklyRecap, TasteOverview, GenreDiversity 등)
 │   ├── blend/              # 취향 블렌드
 │   ├── lyrics/             # 가사 (LyricsPanel, LyricsAnalysis)
-│   ├── home/               # 홈 (WeeklyRecap)
 │   ├── player/             # 플레이어 (SmartContinueToast)
 │   └── common/             # 공통 (Toast, MoodyAvatar, MoodyMessage, AppGate, LandingScreen)
 ├── layout/                 # 레이아웃 (Header, LeftSide, Player, RightSide)

@@ -25,7 +25,6 @@ const MoodyPreferences = dynamic(() => import("@/components/recommend/MoodyPrefe
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 import MoodyMessage from "@/components/common/MoodyMessage";
 import { getHomeGreeting, getMoodFlowComment, getMoodFlowReadyComment } from "@/lib/moodyVoice";
-const WeeklyRecap = dynamic(() => import("@/components/home/WeeklyRecap"));
 import type { MoodyProfile } from "@/types/user";
 import { fetchPreferences, invalidatePreferences } from "@/lib/prefetch";
 import { readCache } from "@/lib/clientCache";
@@ -507,9 +506,6 @@ export default function Home() {
             </button>
           </div>
         </div>
-
-        {/* 주간 리캡 */}
-        <WeeklyRecap />
 
         {/* 나를 위한 추천 바로가기 */}
         <Link

@@ -988,12 +988,27 @@
 
 ---
 
+## Phase 43: WeeklyRecap 홈 → 무디 노트 이동 (2026-02-21) ✅
+
+**이동:**
+- `src/components/home/WeeklyRecap.tsx` → `src/components/report/WeeklyRecap.tsx` (max-w-xl 제거, mb-4 추가)
+
+**수정:**
+- `src/app/page.tsx` — WeeklyRecap dynamic import + 렌더링 제거
+- `src/app/(moody-note)/report/page.tsx` — WeeklyRecap import 추가, TasteOverview 위 최상단 배치
+
+**주요 변경:**
+- "이번 주의 기록"은 과거 회고 성격 → 액션 중심 홈보다 분석/리포트 페이지(무디 노트)가 적합
+- 홈은 추천 액션에만 집중하는 구조로 간결해짐
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 42 완료 (Like 버튼 수정 + 카피라이트) |
+| 1 | 현재 어느 단계인가? | Phase 43 완료 (WeeklyRecap 홈 → 무디 노트 이동) |
 | 2 | 다음에 할 일은? | 프로덕션 배포 + 기능 테스트 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) sharp로 SVG radialGradient → PNG 합성, iOS apple-touch-startup-image media query (device-width/height + DPR + prefers-color-scheme), JPEG 스플래시가 PNG보다 ~70% 작음 |
-| 5 | 완료한 작업은? | Phase 1~42 완료 |
+| 4 | 지금까지 배운 것? | (이전 내용 +) 컴포넌트의 성격(회고 vs 액션)에 맞는 페이지 배치가 UX 흐름에 중요 |
+| 5 | 완료한 작업은? | Phase 1~43 완료 |

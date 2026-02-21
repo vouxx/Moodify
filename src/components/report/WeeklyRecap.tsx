@@ -38,7 +38,7 @@ export default function WeeklyRecap() {
 
   if (loading) {
     return (
-      <div className="w-full max-w-xl animate-pulse">
+      <div className="w-full animate-pulse mb-4">
         <div className="rounded-xl bg-lineblack p-4 space-y-3">
           <div className="h-4 bg-border rounded w-1/3" />
           <div className="grid grid-cols-2 gap-2">
@@ -55,7 +55,7 @@ export default function WeeklyRecap() {
   if (!data) return null;
 
   return (
-    <div className="w-full max-w-xl">
+    <div className="w-full mb-4">
       <div className="rounded-xl bg-lineblack border border-border/50 p-4 space-y-3">
         {/* 헤더 */}
         <div className="flex items-center gap-2">
