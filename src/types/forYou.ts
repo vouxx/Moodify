@@ -44,3 +44,29 @@ export interface ForYouData {
   newReleases: NewRelease[];
   seasonalTracks: { season: string; label: string; tracks: SpotifyTrack[] } | null;
 }
+
+// 분할 API 타입
+export interface ForYouCore {
+  recentlyPlayed: (SpotifyTrack & { played_at?: string })[];
+  listeningPatterns?: ListeningPatternData | null;
+  rediscover: SpotifyTrack[];
+  recommendationGenres: string[];
+  playlistProfile?: {
+    topGenres: string[];
+    topArtistNames: string[];
+    totalTracks: number;
+  };
+}
+
+export interface ForYouSections {
+  genreSections: ForYouSectionWithTracks[];
+  recommendations: SpotifyTrack[];
+  hiddenGems: SpotifyTrack[];
+  similarTracks: { basedOn: SpotifyTrack; tracks: SpotifyTrack[] } | null;
+  seasonalTracks: { season: string; label: string; tracks: SpotifyTrack[] } | null;
+}
+
+export interface ForYouArtists {
+  relatedArtists: RelatedArtist[];
+  newReleases: NewRelease[];
+}

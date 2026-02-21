@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { extractTrack, spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
+import { getPlaylistFallback } from "@/lib/playlistFallback";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 5 * 60 * 1000; // 5분
@@ -31,9 +32,21 @@ export async function GET(req: NextRequest) {
     }
 
     const data = await res.json();
-    const tracks = (data.items ?? [])
+    let tracks = (data.items ?? [])
       .map((item: any) => extractTrack(item))
       .filter(Boolean);
+
+    // 부족하면 플레이리스트에서 보충
+    if (tracks.length < 10) {
+      const fallback = await getPlaylistFallback(session.accessToken, session.user?.email ?? "");
+      if (fallback) {
+        const existingIds = new Set(tracks.map((t: any) => t.id));
+        for (const t of fallback.tracks) {
+          if (!existingIds.has(t.id)) { tracks.push(t); existingIds.add(t.id); }
+          if (tracks.length >= parseInt(limit)) break;
+        }
+      }
+    }
 
     const result = { tracks };
     setCache(cacheKey, result, CACHE_TTL);

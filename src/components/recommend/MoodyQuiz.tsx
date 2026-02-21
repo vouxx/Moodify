@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { QUIZ_QUESTIONS, quizToMoodFeeling, type QuizAnswer } from "@/lib/moodyQuiz";
+import { readCache } from "@/lib/clientCache";
+import type { ForYouCore } from "@/types/forYou";
 import { MdArrowBack } from "react-icons/md";
 import type { IconType } from "react-icons";
 import {
@@ -51,10 +53,12 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
 
       try {
         // AI 분석 시도
+        const fyCore = readCache<ForYouCore>("fy_core");
+        const playlistContext = fyCore?.playlistProfile ?? null;
         const res = await fetch("/api/moody-analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ answers: updated }),
+          body: JSON.stringify({ answers: updated, playlistContext }),
         });
 
         if (res.ok) {

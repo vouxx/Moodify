@@ -11,7 +11,12 @@ import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 import { getAlbumImage } from "@/lib/utils";
 
-export default function SearchBar() {
+interface SearchBarProps {
+  autoFocus?: boolean;
+  onClose?: () => void;
+}
+
+export default function SearchBar({ autoFocus, onClose }: SearchBarProps) {
   const router = useRouter();
   const { playTrack } = usePlayer();
   const { query, results, loading, debouncedSearch, clear } = useSearch();
@@ -19,6 +24,12 @@ export default function SearchBar() {
   const [history, setHistory] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (autoFocus) {
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  }, [autoFocus]);
 
   useEffect(() => {
     if (focused) setHistory(getSearchHistory());
@@ -42,19 +53,21 @@ export default function SearchBar() {
         e.preventDefault();
         inputRef.current?.focus();
       }
-      if (e.key === "Escape" && focused) {
+      if (e.key === "Escape") {
         inputRef.current?.blur();
         setFocused(false);
+        onClose?.();
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [focused]);
+  }, [onClose]);
 
   const handleSubmit = (q: string) => {
     if (!q.trim()) return;
     addSearchHistory(q.trim());
     setFocused(false);
+    onClose?.();
     inputRef.current?.blur();
     router.push(`/search?q=${encodeURIComponent(q.trim())}`);
   };
@@ -72,12 +85,13 @@ export default function SearchBar() {
     };
     playTrack(spotifyTrack);
     setFocused(false);
+    onClose?.();
   };
 
   const showDropdown = focused && (query.length > 0 || history.length > 0);
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-[400px]">
+    <div ref={containerRef} className="relative flex-1">
       <div className={`flex items-center gap-2 px-3 py-2 rounded-full transition-all ${
         focused ? "bg-surface ring-1 ring-accent/30" : "bg-lineblack"
       }`}>
@@ -92,12 +106,17 @@ export default function SearchBar() {
           placeholder="곡, 아티스트, 앨범 검색"
           className="bg-transparent text-sm text-white placeholder:text-lightgray outline-none w-full"
         />
-        {query && (
+        {query && !onClose && (
           <button onClick={clear} className="text-lightgray hover:text-white">
             <IoClose size={16} />
           </button>
         )}
-        {!query && !focused && (
+        {onClose && (
+          <button onClick={() => { clear(); onClose(); }} className="text-lightgray hover:text-white">
+            <IoClose size={18} />
+          </button>
+        )}
+        {!query && !focused && !onClose && (
           <span className="text-[10px] text-lightgray/50 hidden sm:block">Ctrl+K</span>
         )}
       </div>
@@ -171,7 +190,7 @@ export default function SearchBar() {
                     <Link
                       key={artist.id}
                       href={`/artist/${artist.id}`}
-                      onClick={() => setFocused(false)}
+                      onClick={() => { setFocused(false); onClose?.(); }}
                       className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-white/5 transition-colors"
                     >
                       {artist.images?.[0] && (
@@ -197,7 +216,7 @@ export default function SearchBar() {
                     <Link
                       key={album.id}
                       href={`/album/${album.id}`}
-                      onClick={() => setFocused(false)}
+                      onClick={() => { setFocused(false); onClose?.(); }}
                       className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-white/5 transition-colors"
                     >
                       {album.images?.[0] && (

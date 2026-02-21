@@ -16,6 +16,8 @@ const KeyboardShortcuts = dynamic(() => import("@/components/common/KeyboardShor
 const MobileNav = dynamic(() => import("@/components/mobile/MobileNav"));
 const MiniPlayer = dynamic(() => import("@/components/mobile/MiniPlayer"));
 const MobileExpandedPlayer = dynamic(() => import("@/components/mobile/MobileExpandedPlayer"));
+const SmartContinueToast = dynamic(() => import("@/components/player/SmartContinueToast"));
+const CooldownBanner = dynamic(() => import("@/components/common/CooldownBanner"));
 
 import DynamicBackground from "@/components/common/DynamicBackground";
 import { ToastProvider } from "@/components/common/Toast";
@@ -42,6 +44,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#c97282',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 }
 
 const inter = Inter({ subsets: ["latin"] });
@@ -91,6 +97,8 @@ export default async function RootLayout({
             <MobileExpandedPlayer />
             <KeyboardShortcuts />
             <FullscreenPlayer />
+            <SmartContinueToast />
+            <CooldownBanner />
           </ToastProvider>
           </ThemeProvider>
           </PlayerProvider>

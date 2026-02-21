@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { usePlayer } from "@/lib/playerContext";
+import { MdMusicNote } from "react-icons/md";
 
 export default function PlayingAlbumCover() {
   const { currentTrack } = usePlayer();
@@ -22,7 +23,7 @@ export default function PlayingAlbumCover() {
         />
       ) : (
         <div className="w-full h-full bg-lineblack rounded-lg flex items-center justify-center">
-          <span className="text-lightgray text-xs">♪</span>
+          <MdMusicNote className="text-lightgray text-xs" />
         </div>
       )}
     </div>

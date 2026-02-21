@@ -20,7 +20,11 @@ const MOOD_ICONS: Record<string, IconType> = {
   nostalgic: LuDisc3,
 };
 
-export default function MoodHistory() {
+interface Props {
+  compact?: boolean;
+}
+
+export default function MoodHistory({ compact }: Props) {
   const { data: session } = useSession();
   const [data, setData] = useState<MoodHistorySummary | null>(null);
 
@@ -39,6 +43,30 @@ export default function MoodHistory() {
   }, [session?.accessToken]);
 
   if (!data || data.recentEntries.length === 0) return null;
+
+  if (compact) {
+    return (
+      <div className="rounded-xl bg-white/5 p-4">
+        <h3 className="text-sm font-semibold mb-1">감정 기록</h3>
+        <p className="text-[10px] text-lightgray mb-3">최근 기분 변화</p>
+        <div className="space-y-2">
+          {data.recentEntries.slice(0, 4).map((entry, i) => {
+            const date = new Date(entry.timestamp);
+            const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
+            const moodLabel = MOOD_LABELS[entry.mood as keyof typeof MOOD_LABELS] ?? entry.mood;
+            const MoodIcon = MOOD_ICONS[entry.mood] ?? LuMusic;
+            return (
+              <div key={`${entry.timestamp}-${i}`} className="flex items-center gap-2">
+                <MoodIcon size={14} className="shrink-0 text-lightgray" />
+                <span className="text-xs font-medium">{moodLabel}</span>
+                <span className="text-[10px] text-lightgray ml-auto">{dateStr}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   const weekAgo = data.weekAgoEntry;
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useSession, signIn } from "next-auth/react";
+import { MdBarChart, MdTheaters, MdEmojiEvents, MdAccessTime } from "react-icons/md";
 import TasteOverview from "@/components/report/TasteOverview";
 import GenreDiversity from "@/components/report/GenreDiversity";
 import MoodProfile from "@/components/report/MoodProfile";
@@ -38,9 +39,29 @@ interface RecentTrack {
   played_at?: string;
 }
 
+import { readCache, writeCache } from "@/lib/clientCache";
+import { isClientCoolingDown, setClientCooldown } from "@/lib/cooldown";
+
+const CACHE_KEYS = {
+  report: "rp_report",
+  overview: "rp_overview",
+  stats: (range: string) => `rp_stats_${range}`,
+};
+
+function ReportSkeleton() {
+  return (
+    <div className="space-y-4 mb-6">
+      <div className="h-24 rounded-2xl bg-white/5 animate-pulse" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+        <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+      </div>
+    </div>
+  );
+}
+
 export default function ReportPage() {
   const { data: session, status } = useSession();
-
 
   // 그룹 A: report 데이터
   const [report, setReport] = useState<TasteReport | null>(null);
@@ -50,6 +71,7 @@ export default function ReportPage() {
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [savedTotal, setSavedTotal] = useState(0);
   const [recentTracks, setRecentTracks] = useState<RecentTrack[]>([]);
+  const [overviewReady, setOverviewReady] = useState(false);
 
   // 그룹 C: stats 데이터 (기간 필터)
   const [timeRange, setTimeRange] = useState<TimeRange>("medium_term");
@@ -57,50 +79,93 @@ export default function ReportPage() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [statsLoading, setStatsLoading] = useState(true);
 
-  // 그룹 A: report fetch
+  // sessionStorage 캐시에서 즉시 복원
+  useEffect(() => {
+    const cachedReport = readCache<TasteReport>(CACHE_KEYS.report);
+    if (cachedReport) {
+      setReport(cachedReport);
+      setReportLoading(false);
+    }
+
+    const cachedOverview = readCache<{ playlists: PlaylistSummary[]; savedTotal: number; recentTracks: RecentTrack[] }>(CACHE_KEYS.overview);
+    if (cachedOverview) {
+      setPlaylists(cachedOverview.playlists);
+      setSavedTotal(cachedOverview.savedTotal);
+      setRecentTracks(cachedOverview.recentTracks);
+      setOverviewReady(true);
+    }
+
+    const cachedStats = readCache<{ tracks: SpotifyTrack[]; artists: Artist[] }>(CACHE_KEYS.stats("medium_term"));
+    if (cachedStats) {
+      setTracks(cachedStats.tracks);
+      setArtists(cachedStats.artists);
+      setStatsLoading(false);
+    }
+  }, []);
+
+  // 그룹 A: report fetch (SWR)
   useEffect(() => {
     if (!session?.accessToken) return;
+    if (isClientCoolingDown()) { setReportLoading(false); return; }
     let cancelled = false;
-    setReportLoading(true);
 
     fetch("/api/report")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((d) => { if (!cancelled && d) setReport(d); })
+      .then((res) => { if (res.status === 429) { setClientCooldown(); return null; } return res.ok ? res.json() : null; })
+      .then((d) => {
+        if (cancelled || !d) return;
+        setReport(d);
+        writeCache(CACHE_KEYS.report, d);
+      })
       .catch(() => {})
       .finally(() => { if (!cancelled) setReportLoading(false); });
 
     return () => { cancelled = true; };
   }, [session?.accessToken]);
 
-  // 그룹 B: playlists + recently-played (한 번만)
+  // 그룹 B: playlists + recently-played (SWR)
   useEffect(() => {
     if (!session?.accessToken) return;
+    let cancelled = false;
+
     Promise.all([
       fetch("/api/playlists").then((r) => r.json()).catch(() => ({ playlists: [] })),
       fetch("/api/recently-played").then((r) => r.json()).catch(() => ({ tracks: [] })),
     ]).then(([plData, recentData]) => {
-      setPlaylists(plData.playlists ?? []);
-      setSavedTotal(plData.savedTotal ?? 0);
-      setRecentTracks(recentData.tracks ?? []);
+      if (cancelled) return;
+      const pl = plData.playlists ?? [];
+      const st = plData.savedTotal ?? 0;
+      const rt = recentData.tracks ?? [];
+      setPlaylists(pl);
+      setSavedTotal(st);
+      setRecentTracks(rt);
+      setOverviewReady(true);
+      writeCache(CACHE_KEYS.overview, { playlists: pl, savedTotal: st, recentTracks: rt });
     });
+
+    return () => { cancelled = true; };
   }, [session?.accessToken]);
 
-  // 그룹 C: stats fetch (기간별)
+  // 그룹 C: stats fetch (기간별, SWR)
   const fetchStats = useCallback(async (range: TimeRange) => {
-    setStatsLoading(true);
+    const cached = readCache<{ tracks: SpotifyTrack[]; artists: Artist[] }>(CACHE_KEYS.stats(range));
+    if (cached) {
+      setTracks(cached.tracks);
+      setArtists(cached.artists);
+      setStatsLoading(false);
+    } else {
+      setStatsLoading(true);
+    }
+
     try {
       const [tracksRes, artistsRes] = await Promise.all([
         fetch(`/api/stats/top-tracks?time_range=${range}`),
         fetch(`/api/stats/top-artists?time_range=${range}`),
       ]);
-      if (tracksRes.ok) {
-        const data = await tracksRes.json();
-        setTracks(data.tracks ?? []);
-      }
-      if (artistsRes.ok) {
-        const data = await artistsRes.json();
-        setArtists(data.artists ?? []);
-      }
+      const newTracks = tracksRes.ok ? (await tracksRes.json()).tracks ?? [] : [];
+      const newArtists = artistsRes.ok ? (await artistsRes.json()).artists ?? [] : [];
+      setTracks(newTracks);
+      setArtists(newArtists);
+      writeCache(CACHE_KEYS.stats(range), { tracks: newTracks, artists: newArtists });
     } catch {}
     setStatsLoading(false);
   }, []);
@@ -132,14 +197,14 @@ export default function ReportPage() {
         </p>
         <div className="grid grid-cols-2 gap-2 w-full max-w-xs mb-6">
           {[
-            { emoji: "📊", text: "장르 다양성 분석" },
-            { emoji: "🎭", text: "무드 프로필" },
-            { emoji: "🏅", text: "재미있는 뱃지" },
-            { emoji: "📅", text: "음악 일기" },
-          ].map((item) => (
-            <div key={item.text} className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-lineblack text-sm text-lightgray">
-              <span>{item.emoji}</span>
-              <span>{item.text}</span>
+            { icon: MdBarChart, text: "장르 다양성 분석" },
+            { icon: MdTheaters, text: "무드 프로필" },
+            { icon: MdEmojiEvents, text: "재미있는 뱃지" },
+            { icon: MdAccessTime, text: "리스닝 패턴" },
+          ].map(({ icon: Icon, text }) => (
+            <div key={text} className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-lineblack text-sm text-lightgray">
+              <Icon className="text-base shrink-0" />
+              <span>{text}</span>
             </div>
           ))}
         </div>
@@ -153,51 +218,61 @@ export default function ReportPage() {
     );
   }
 
-  if (reportLoading && !report) {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
   return (
     <>
-
       {/* 취향 요약 */}
-      {report && (
+      {report ? (
         <TasteOverview
           tasteDescription={report.tasteDescription}
           genreDiversityScore={report.genreDiversityScore}
           avgPopularity={report.avgPopularity}
         />
-      )}
+      ) : reportLoading ? (
+        <div className="h-24 rounded-2xl bg-white/5 animate-pulse mb-4" />
+      ) : null}
+
+      {/* 데이터 출처 안내 */}
+      <p className="text-xs text-lightgray/60 mb-3 -mt-1">
+        Spotify 최근 데이터 기반 분석 · 앱 내 별도 누적 없음
+      </p>
 
       {/* 대시보드 그리드 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6 md:mb-8">
-        <StatsOverview tracks={tracks} artists={artists} playlists={playlists} savedTotal={savedTotal} recentTracks={recentTracks} />
-        {report && (
+        {overviewReady ? (
+          <StatsOverview tracks={tracks} artists={artists} playlists={playlists} savedTotal={savedTotal} recentTracks={recentTracks} />
+        ) : (
+          <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+        )}
+        {report ? (
           <GenreDiversity
             genres={report.topGenres}
             diversityScore={report.genreDiversityScore}
           />
-        )}
-        {report && <ListeningPatterns data={report.listeningPatterns} compact />}
+        ) : reportLoading ? (
+          <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+        ) : null}
+        {report ? (
+          <ListeningPatterns data={report.listeningPatterns} compact />
+        ) : reportLoading ? (
+          <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+        ) : null}
         {report?.moodDistribution && report.moodDistribution.length > 0 && (
           <MoodProfile
             distribution={report.moodDistribution}
             topMood={report.topMood}
           />
         )}
-        {report && (
+        {report ? (
           <div className="md:col-span-2">
             <FunFacts badges={report.badges} />
           </div>
-        )}
+        ) : reportLoading ? (
+          <div className="md:col-span-2 h-32 rounded-xl bg-white/5 animate-pulse" />
+        ) : null}
       </div>
 
       {/* 7. Top 아티스트 & 트랙 */}
-      <div className="space-y-8 mb-6 md:mb-8">
+      <div className="space-y-8">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Top 아티스트 & 트랙</h2>
           <TimeRangeSelector selected={timeRange} onSelect={setTimeRange} />

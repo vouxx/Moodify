@@ -6,6 +6,7 @@ import Link from "next/link";
 import { formatDuration } from "@/lib/spotify";
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
+import { MdMusicNote } from "react-icons/md";
 
 interface PlaylistTrackItem extends SpotifyTrack {
   added_at?: string;
@@ -124,7 +125,7 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-lightgray text-xs">
-                      ♪
+                      <MdMusicNote />
                     </div>
                   )}
                 </div>

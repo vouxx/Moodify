@@ -9,6 +9,8 @@ import { usePlayer } from "@/lib/playerContext";
 import LibraryItems from "./LibraryItems";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 import { fetchPreferences } from "@/lib/prefetch";
+import { writeCache } from "@/lib/clientCache";
+import { setClientCooldown } from "@/lib/cooldown";
 
 interface Playlist {
   id: string;
@@ -18,8 +20,40 @@ interface Playlist {
   tracksTotal: number;
 }
 
-const CACHE_KEY = "spotify_playlists_v3";
+const CACHE_KEY = "spotify_playlists";
+const LS_KEY = "moodify_playlists"; // localStorage 영구 캐시
 const PIN_STORAGE_KEY = "moodify_pinned_playlists";
+
+/** localStorage 또는 이전 sessionStorage에서 플레이리스트 복원 */
+function loadLocalPlaylists(): Playlist[] {
+  try {
+    // 1) localStorage 영구 캐시
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    // 2) 이전 sessionStorage 캐시 (v4 포맷 - raw JSON)
+    const oldRaw = sessionStorage.getItem("spotify_playlists_v4");
+    if (oldRaw) {
+      const parsed = JSON.parse(oldRaw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // localStorage에도 저장해서 영구 보존
+        localStorage.setItem(LS_KEY, oldRaw);
+        return parsed;
+      }
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalPlaylists(list: Playlist[]): void {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(list));
+  } catch {}
+}
 
 export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const { toggleLeftSidebar } = usePlayer();
@@ -30,22 +64,22 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
 
-  // 1) localStorage에서 핀 즉시 복원 (깜빡임 방지)
+  // 1) localStorage에서 핀 + 플레이리스트 즉시 복원
   useEffect(() => {
     try {
       const stored = localStorage.getItem(PIN_STORAGE_KEY);
       if (stored) setPinnedIds(new Set(JSON.parse(stored)));
     } catch {}
+
+    // localStorage 영구 캐시에서 즉시 복원
+    const local = loadLocalPlaylists();
+    if (local.length > 0) {
+      setPlaylists(local);
+      setFetched(true);
+    }
   }, []);
 
-  useEffect(() => {
-    try {
-      const cached = sessionStorage.getItem(CACHE_KEY);
-      if (cached) setPlaylists(JSON.parse(cached));
-    } catch {}
-  }, []);
-
-  // 2) 서버에서 핀 상태 가져와서 동기화 (공유 캐시 사용)
+  // 2) 서버에서 핀 상태 가져와서 동기화
   useEffect(() => {
     if (status !== "authenticated") return;
     fetchPreferences()
@@ -59,49 +93,28 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
       .catch(() => {});
   }, [status]);
 
+  // 3) API에서 최신 데이터 가져옴 (백그라운드 갱신)
   useEffect(() => {
     if (status !== "authenticated") return;
 
     let cancelled = false;
-    let retryTimer: ReturnType<typeof setTimeout>;
     setFetchError(false);
 
-    // 캐시가 있으면 우선 표시 (stale)
-    try {
-      const cached = sessionStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const list = JSON.parse(cached);
-        if (list.length > 0) { setPlaylists(list); setFetched(true); }
-      }
-    } catch {}
-
-    // 항상 서버에서 최신 데이터 가져옴 (revalidate)
     fetch("/api/playlists")
-      .then((res) => res.json())
+      .then((res) => {
+        if (res.status === 429) { setClientCooldown(); }
+        return res.json();
+      })
       .then((data) => {
         if (cancelled) return;
         const list: Playlist[] = data.playlists ?? [];
         if (list.length > 0) {
           setPlaylists(list);
           setFetched(true);
-          sessionStorage.setItem(CACHE_KEY, JSON.stringify(list));
-        } else if (data.retry) {
-          retryTimer = setTimeout(() => {  // 10초 후 재시도
-            if (cancelled) return;
-            fetch("/api/playlists")
-              .then((r) => r.json())
-              .then((d) => {
-                if (cancelled) return;
-                const l: Playlist[] = d.playlists ?? [];
-                if (l.length > 0) {
-                  setPlaylists(l);
-                  sessionStorage.setItem(CACHE_KEY, JSON.stringify(l));
-                }
-                setFetched(true);
-              })
-              .catch(() => { if (!cancelled) { setFetchError(true); setFetched(true); } });
-          }, 10_000);
+          writeCache(CACHE_KEY, list);
+          saveLocalPlaylists(list);
         } else {
+          // API 실패해도 localStorage 데이터가 있으면 그대로 유지
           setFetched(true);
         }
       })
@@ -110,7 +123,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
         setFetchError(true);
         setFetched(true);
       });
-    return () => { cancelled = true; clearTimeout(retryTimer); };
+    return () => { cancelled = true; };
   }, [status]);
 
   const togglePin = useCallback((playlistId: string) => {

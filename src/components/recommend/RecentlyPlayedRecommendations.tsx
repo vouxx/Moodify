@@ -20,7 +20,8 @@ export default function RecentlyPlayedRecommendations({ tracks }: Props) {
 
   return (
     <div className="mb-6 md:mb-8">
-      <h2 className="text-lg font-bold mb-3">최근 들은 것과 비슷한 거 골라봤어</h2>
+      <h2 className="text-lg font-bold mb-1">최근 들은 것과 비슷한 거 골라봤어</h2>
+      <p className="text-xs text-lightgray mb-3">네 재생 기록 기반 추천이야</p>
       <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;

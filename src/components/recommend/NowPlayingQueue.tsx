@@ -4,6 +4,7 @@ import { memo, useEffect, useRef } from "react";
 import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import Image from "next/image";
+import { MdMusicNote } from "react-icons/md";
 import {
   DndContext,
   closestCenter,
@@ -85,7 +86,7 @@ const SortableQueueItem = memo(function SortableQueueItem({ track, index, isCurr
           <Image src={albumImg} alt={track.album.name} width={36} height={36} className="w-9 h-9 object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-lightgray/50 text-xs">♪</span>
+            <MdMusicNote className="text-lightgray/50 text-xs" />
           </div>
         )}
       </div>

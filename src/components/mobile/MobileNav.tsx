@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MdHomeFilled, MdSearch, MdAutoAwesome, MdPerson, MdQueueMusic } from "react-icons/md";
+import { MdHomeFilled, MdAutoAwesome, MdPerson, MdQueueMusic } from "react-icons/md";
 import { usePlayer } from "@/lib/playerContext";
 import { useState } from "react";
 import MobileLibrary from "./MobileLibrary";
 
 const NAV_ITEMS = [
   { href: "/", icon: MdHomeFilled, label: "홈" },
-  { href: "/search", icon: MdSearch, label: "검색" },
   { href: "/for-you", icon: MdAutoAwesome, label: "Pick" },
   { href: "/report", icon: MdPerson, label: "노트" },
 ];
@@ -21,10 +20,10 @@ export default function MobileNav() {
 
   return (
     <>
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface backdrop-blur-[40px] saturate-[1.8] border-t border-glass-border">
+      <nav className="md:hidden fixed bottom-1.5 left-1.5 right-1.5 z-50 glass-panel">
         <div className="flex items-center justify-around h-14 px-2">
           {NAV_ITEMS.map(({ href, icon: Icon, label }) => {
-            const active = href === "/report" ? pathname === "/report" || pathname === "/diary" : pathname === href;
+            const active = pathname === href;
             return (
               <Link
                 key={href}

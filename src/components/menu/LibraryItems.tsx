@@ -2,6 +2,7 @@ import { memo } from 'react';
 import Image, { StaticImageData } from 'next/image';
 import Link from 'next/link';
 import { TbPinFilled, TbPin } from 'react-icons/tb';
+import { MdMusicNote } from 'react-icons/md';
 
 interface LibraryItemProps {
   id?: string;
@@ -26,7 +27,7 @@ export default memo(function LibraryItems({id, coverimg, plname, tracksTotal, co
             className='object-cover w-full h-full'
           />
         ) : (
-          <div className='w-full h-full flex items-center justify-center text-lightgray text-lg'>♪</div>
+          <div className='w-full h-full flex items-center justify-center text-lightgray text-lg'><MdMusicNote /></div>
         )}
       </div>
       {!collapsed && (

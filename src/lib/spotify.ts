@@ -2,9 +2,13 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 
 /**
  * 전역 rate limit 쿨다운 — 429 발생 시 모든 요청을 일시 중단
+ * 403 경로 블록 — 403 반환된 경로를 5분간 자동 차단
  */
 let _cooldownUntil = 0;
 let _queue: Promise<void> = Promise.resolve();
+
+// 403 반환된 경로를 5분간 블록
+const _403blockedPaths = new Map<string, number>();
 
 export function spotifyFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const job = _queue.then(() => _spotifyFetchInner(url, options));
@@ -15,24 +19,212 @@ export function spotifyFetch(url: string, options: RequestInit = {}): Promise<Re
   return job;
 }
 
+function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 8000): Promise<Response> {
+  return Promise.race([
+    fetch(url, options),
+    new Promise<Response>((resolve) =>
+      setTimeout(() => resolve(new Response(JSON.stringify({ error: "timeout" }), { status: 408 })), timeoutMs),
+    ),
+  ]);
+}
+
 async function _spotifyFetchInner(url: string, options: RequestInit): Promise<Response> {
-  // 쿨다운 중이면 대기 후 시도 (즉시 실패 대신)
+  const shortUrl = url.replace("https://api.spotify.com/v1", "");
+  const isCorePath = shortUrl.startsWith("/me/");
   const cooldownRemaining = _cooldownUntil - Date.now();
-  if (cooldownRemaining > 0) {
-    await new Promise((r) => setTimeout(r, Math.min(cooldownRemaining, 3000)));
+
+  // 403 블록된 경로 체크
+  const pathPrefix = shortUrl.split("?")[0];
+  for (const [prefix, unblockAt] of _403blockedPaths) {
+    if (pathPrefix.startsWith(prefix)) {
+      if (Date.now() < unblockAt) {
+        return new Response(JSON.stringify({ error: "path_blocked_403" }), { status: 403 });
+      }
+      _403blockedPaths.delete(prefix);
+    }
   }
 
-  const res = await fetch(url, options);
-  if (res.status === 429) {
-    const retryAfter = parseInt(res.headers.get("Retry-After") ?? "3", 10);
-    _cooldownUntil = Date.now() + retryAfter * 1000;
-    // 1회 재시도
-    await new Promise((r) => setTimeout(r, Math.min(retryAfter * 1000, 3000)));
-    const retry = await fetch(url, options);
-    if (retry.status !== 429) return retry;
-    return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 });
+  // 쿨다운 중: 코어 API(/me/*)는 통과, 검색/배치는 즉시 429
+  if (cooldownRemaining > 2000 && !isCorePath) {
+    return new Response(JSON.stringify({ error: "rate_limited_cooldown" }), { status: 429 });
   }
-  return res;
+  if (cooldownRemaining > 0 && !isCorePath) {
+    await new Promise((r) => setTimeout(r, cooldownRemaining));
+  }
+
+  try {
+    const res = await fetchWithTimeout(url, options);
+
+    // 403 처리: 해당 경로 prefix 5분간 블록
+    if (res.status === 403 && !isCorePath) {
+      _403blockedPaths.set(pathPrefix, Date.now() + 5 * 60 * 1000);
+      return res;
+    }
+
+    // 429 처리: 1회 재시도 후 즉시 포기 (과도한 재시도는 rate limit 악화)
+    if (res.status === 429) {
+      const retryAfter = parseInt(res.headers.get("Retry-After") ?? "3", 10);
+      _cooldownUntil = Date.now() + Math.max(retryAfter * 1000, 3000);
+
+      const wait = Math.min(retryAfter * 1000, 3000);
+      await new Promise((r) => setTimeout(r, wait));
+      const retry = await fetchWithTimeout(url, options);
+      if (retry.status !== 429) {
+        _cooldownUntil = 0;
+        return retry;
+      }
+
+      return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 });
+    }
+    return res;
+  } catch {
+    return new Response(JSON.stringify({ error: "fetch_error" }), { status: 500 });
+  }
+}
+
+/** MusicBrainz 태그 중 장르인 것만 필터 */
+const GENRE_KEYWORDS = [
+  "pop", "rock", "jazz", "folk", "electronic", "electro", "hip-hop", "hip hop",
+  "rap", "metal", "classical", "punk", "soul", "blues", "country", "reggae",
+  "r&b", "rnb", "dance", "indie", "alternative", "ambient", "funk", "disco",
+  "house", "techno", "trance", "dubstep", "drum and bass", "trap", "lo-fi", "lofi",
+  "k-pop", "j-pop", "j-rock", "k-rock", "k-indie", "kpop", "jpop",
+  "latin", "reggaeton", "salsa", "bossa", "afro", "world",
+  "singer-songwriter", "singer/songwriter",
+  "shoegaze", "post-punk", "new wave", "synth", "trip-hop", "post-rock",
+  "grunge", "emo", "hardcore", "noise", "experimental",
+  "gospel", "soundtrack", "celtic", "acoustic", "instrumental", "ballad",
+  "chanson", "r&b", "neo-soul", "downtempo", "garage", "grime",
+];
+function isGenreTag(tag: string): boolean {
+  const lower = tag.toLowerCase();
+  return GENRE_KEYWORDS.some((kw) => lower.includes(kw));
+}
+
+/**
+ * MusicBrainz에서 아티스트 태그(장르) 조회 (무료, API 키 불필요)
+ */
+async function getMusicBrainzTags(artistName: string): Promise<string[]> {
+  try {
+    const q = encodeURIComponent(artistName);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(
+      `https://musicbrainz.org/ws/2/artist/?query=${q}&fmt=json&limit=1`,
+      { headers: { "User-Agent": "Moodify/1.0 (moodify-app)" }, signal: controller.signal },
+    );
+    clearTimeout(timeout);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const artist = data.artists?.[0];
+    if (!artist) return [];
+    return (artist.tags ?? [])
+      .filter((t: any) => (t.count ?? 0) > 0 && isGenreTag(t.name ?? ""))
+      .sort((a: any, b: any) => (b.count ?? 0) - (a.count ?? 0))
+      .slice(0, 5)
+      .map((t: any) => t.name?.toLowerCase() ?? "")
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 아티스트 장르 보강: Spotify batch → Spotify search → MusicBrainz fallback
+ */
+// Development Mode: batch /artists?ids= → 403, search genres → 항상 비어있음
+// 불필요한 API 호출을 건너뛰고 MusicBrainz로 직행
+let _batchArtistsForbidden = true;
+let _spotifyGenresUnavailable = true;
+// 프로세스 레벨 장르 캐시 — 여러 라우트가 동시에 호출해도 한 번만 실행
+const _genreCache = new Map<string, string[]>();
+let _enrichRunning: Promise<void> | null = null;
+
+export async function enrichArtistGenres(
+  artists: { id: string; name: string; genres: string[] }[],
+  headers: Record<string, string>,
+  maxSearch: number = 5,
+): Promise<void> {
+  // 캐시에서 먼저 채우기
+  for (const a of artists) {
+    if (a.genres.length === 0 && _genreCache.has(a.id)) {
+      a.genres = _genreCache.get(a.id)!;
+    }
+  }
+
+  const needGenres = artists.filter((a) => a.genres.length === 0);
+  if (needGenres.length === 0) return;
+
+  // 다른 라우트에서 이미 실행 중이면 끝날 때까지 대기
+  if (_enrichRunning) {
+    await _enrichRunning;
+    for (const a of artists) {
+      if (a.genres.length === 0 && _genreCache.has(a.id)) {
+        a.genres = _genreCache.get(a.id)!;
+      }
+    }
+    if (artists.filter((a) => a.genres.length === 0).length === 0) return;
+  }
+
+  const _doEnrich = async () => {
+  // 1) Spotify batch /artists?ids=
+  if (!_batchArtistsForbidden) {
+    const ids = needGenres.slice(0, 50).map((a) => a.id).join(",");
+    const res = await spotifyFetch(`${SPOTIFY_API}/artists?ids=${ids}`, { headers });
+    if (res.status === 403) {
+      _batchArtistsForbidden = true;
+    } else if (res.ok) {
+      const data = await res.json();
+      for (const a of data.artists ?? []) {
+        if (a?.genres?.length > 0) {
+          const match = needGenres.find((x) => x.id === a.id);
+          if (match) { match.genres = a.genres; }
+        }
+      }
+    }
+  }
+
+  // 2) Spotify search (skip if we already know genres are unavailable)
+  let stillNeed = artists.filter((a) => a.genres.length === 0);
+  if (stillNeed.length > 0 && !_spotifyGenresUnavailable) {
+    const testArtist = stillNeed[0];
+    const q = testArtist.name.replace(/[^a-zA-Z0-9\u3000-\u9FFF\uAC00-\uD7AF\s]/g, "").trim();
+    if (q) {
+      const params = new URLSearchParams({ q, type: "artist", limit: "1" });
+      const res = await spotifyFetch(`${SPOTIFY_API}/search?${params}`, { headers });
+      if (res.ok) {
+        const data = await res.json();
+        const item = data.artists?.items?.[0];
+        if (item && (!item.genres || item.genres.length === 0)) {
+          _spotifyGenresUnavailable = true;
+        } else if (item?.genres?.length > 0) {
+          const match = stillNeed.find((a) => a.id === item.id || a.name.toLowerCase() === item.name?.toLowerCase());
+          if (match) match.genres = item.genres;
+        }
+      }
+    }
+  }
+
+  // 3) MusicBrainz fallback
+  stillNeed = artists.filter((a) => a.genres.length === 0);
+  if (stillNeed.length > 0) {
+    for (const artist of stillNeed.slice(0, maxSearch)) {
+      const tags = await getMusicBrainzTags(artist.name);
+      if (tags.length > 0) {
+        artist.genres = tags;
+      }
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+
+  // 결과를 프로세스 캐시에 저장
+  for (const a of artists) {
+    if (a.genres.length > 0) _genreCache.set(a.id, a.genres);
+  }
+  }; // end _doEnrich
+
+  _enrichRunning = _doEnrich();
+  try { await _enrichRunning; } finally { _enrichRunning = null; }
 }
 
 export interface SpotifyTrack {

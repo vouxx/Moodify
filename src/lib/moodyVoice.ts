@@ -116,15 +116,6 @@ export function getDeviceComment(deviceName: string): string {
   return "기기 전환 완료! 이어서 들어봐";
 }
 
-/** Diary — 음악 일기 인사 */
-export function getDiaryGreeting(nickname?: string): { message: string; sub: string } {
-  const call = nickname ? callName(nickname) + ", " : "";
-  return {
-    message: `${call}여기서 네 음악 기록을 모아볼 수 있어!`,
-    sub: "날짜를 눌러서 그날의 무드를 확인해봐",
-  };
-}
-
 /** FunFacts — 뱃지 진행 코멘트 */
 export function getBadgesComment(unlockedCount: number, totalCount: number): string {
   if (unlockedCount === totalCount) {
@@ -134,4 +125,47 @@ export function getBadgesComment(unlockedCount: number, totalCount: number): str
     return `벌써 ${unlockedCount}개나 모았네! 거의 다 왔어`;
   }
   return "뱃지 모아보는 재미도 있지? 더 들으면 새로운 뱃지가 열려";
+}
+
+// ── 무드 플로우 큐 ──
+
+/** 무드 플로우 — 출발/도착 선택 시 */
+export function getMoodFlowComment(startLabel: string, endLabel: string): string {
+  return `${startLabel}에서 ${endLabel}까지, 내가 흐름을 만들어줄게!`;
+}
+
+/** 무드 플로우 — 큐 생성 완료 */
+export function getMoodFlowReadyComment(startLabel: string, endLabel: string, trackCount: number): string {
+  return `${trackCount}곡으로 ${startLabel} → ${endLabel} 여행 준비 완료!`;
+}
+
+// ── 스마트 이어듣기 ──
+
+const SMART_CONTINUE_MESSAGES = [
+  "이 흐름 끊기 아쉽지 않아? 더 틀어줄까~",
+  "좋은 곡들이었는데, 비슷한 거 더 찾아볼까?",
+  "끝났어! 이 분위기로 이어갈까?",
+  "여기서 끝내기엔 아깝다! 좀 더 들어볼래?",
+];
+
+/** 스마트 이어듣기 — 랜덤 멘트 */
+export function getSmartContinueMessage(): string {
+  return SMART_CONTINUE_MESSAGES[Math.floor(Math.random() * SMART_CONTINUE_MESSAGES.length)];
+}
+
+// ── 주간 리캡 ──
+
+/** 주간 리캡 — 데이터 기반 코멘트 */
+export function getWeeklyRecapComment(opts: {
+  trackCount: number;
+  topMoodLabel?: string;
+  newArtistCount: number;
+}): string {
+  const { trackCount, topMoodLabel, newArtistCount } = opts;
+  if (trackCount === 0) return "이번 주는 좀 조용했네. 다음 주엔 같이 더 들어보자!";
+  if (trackCount >= 50 && topMoodLabel) return `이번 주 음악 많이 들었네! ${topMoodLabel} 무드가 대세였어`;
+  if (topMoodLabel && newArtistCount >= 3) return `${topMoodLabel} 무드에 새 아티스트 ${newArtistCount}명도 발견했어!`;
+  if (topMoodLabel) return `이번 주는 ${topMoodLabel} 무드였구나!`;
+  if (newArtistCount >= 3) return `새로운 아티스트 ${newArtistCount}명 발견! 탐험가네`;
+  return "이번 주도 좋은 음악과 함께했네!";
 }

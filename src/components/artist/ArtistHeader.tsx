@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { ArtistDetail } from "@/types/artist";
+import { MdMusicNote } from "react-icons/md";
 
 export default function ArtistHeader({ artist }: { artist: ArtistDetail }) {
   const img = artist.images[0]?.url;
@@ -12,7 +13,7 @@ export default function ArtistHeader({ artist }: { artist: ArtistDetail }) {
         {img ? (
           <Image src={img} alt={artist.name} width={232} height={232} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-lightgray text-5xl">♪</div>
+          <div className="w-full h-full flex items-center justify-center text-lightgray text-5xl"><MdMusicNote /></div>
         )}
       </div>
       <div className="text-center sm:text-left">

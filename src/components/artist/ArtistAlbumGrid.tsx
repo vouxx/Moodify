@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { ArtistAlbum } from "@/types/artist";
+import { MdMusicNote } from "react-icons/md";
 
 export default function ArtistAlbumGrid({ albums }: { albums: ArtistAlbum[] }) {
   if (albums.length === 0) return null;
@@ -29,7 +30,7 @@ export default function ArtistAlbumGrid({ albums }: { albums: ArtistAlbum[] }) {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-lightgray text-3xl">♪</div>
+                  <div className="w-full h-full flex items-center justify-center text-lightgray text-3xl"><MdMusicNote /></div>
                 )}
               </div>
               <p className="text-sm font-semibold truncate">{album.name}</p>

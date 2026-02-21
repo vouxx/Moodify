@@ -32,7 +32,7 @@ export default function NavigationMenu({ collapsed }: { collapsed: boolean }) {
         </div>
       </li>
       {NAV_ITEMS.map(({ href, icon: Icon, label }) => {
-        const active = href === "/report" ? pathname === "/report" || pathname === "/diary" : pathname === href;
+        const active = pathname === href;
         return (
           <li key={href} className={collapsed ? 'mb-1' : 'h-10 text-sm leading-10 mb-0.5'}>
             <Link href={href}>

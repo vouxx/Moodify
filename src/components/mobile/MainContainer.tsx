@@ -9,7 +9,7 @@ export default function MainContainer({ children }: { children: React.ReactNode 
   return (
     <div
       className={`fixed inset-0 flex flex-col overflow-hidden text-white gap-1.5 p-1.5 ${
-        hasPlayer ? "pb-[116px]" : "pb-[60px]"
+        hasPlayer ? "pb-[130px]" : "pb-[68px]"
       } md:pb-1.5`}
     >
       {children}

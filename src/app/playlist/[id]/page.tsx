@@ -10,6 +10,7 @@ import PlaylistTrackTable from "@/components/playlist/PlaylistTrackTable";
 import PlaylistRecommendations from "@/components/playlist/PlaylistRecommendations";
 import type { PlaylistDetail } from "@/types/playlist";
 import type { SpotifyTrack } from "@/lib/spotify";
+import { writeCache } from "@/lib/clientCache";
 import { shuffle } from "@/lib/utils";
 
 interface PlaylistTrackItem extends SpotifyTrack {
@@ -46,7 +47,7 @@ export default function PlaylistDetailPage() {
         if (cancelled) return;
         setPlaylist(data.playlist);
         setTracks(data.tracks ?? []);
-        try { sessionStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+        writeCache(cacheKey, data);
       } catch {}
     };
 

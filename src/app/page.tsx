@@ -14,19 +14,22 @@ import TrackList from "@/components/recommend/TrackList";
 import dynamic from "next/dynamic";
 const MoodyQuiz = dynamic(() => import("@/components/recommend/MoodyQuiz"));
 import { usePlayer } from "@/lib/playerContext";
-import type { Mood, Feeling, Situation, Genre, Region, Decade, Tempo } from "@/lib/recommend";
+import { MOOD_MAP, type Mood, type Feeling, type Situation, type Genre, type Region, type Decade, type Tempo } from "@/lib/recommend";
 import type { WeatherData } from "@/lib/weather";
 import type { SpotifyTrack } from "@/lib/spotify";
 import SaveAsPlaylistButton from "@/components/playlist/SaveAsPlaylistButton";
 const MoodyOnboarding = dynamic(() => import("@/components/recommend/MoodyOnboarding"));
 import { detectAutoMood } from "@/lib/autoMood";
-import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer, MdSend, MdArrowBack, MdBookmark } from "react-icons/md";
+import { MdAutoAwesome, MdTune, MdArrowForward, MdQuestionAnswer, MdSend, MdArrowBack, MdBookmark, MdRoute } from "react-icons/md";
 const MoodyPreferences = dynamic(() => import("@/components/recommend/MoodyPreferences"));
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 import MoodyMessage from "@/components/common/MoodyMessage";
-import { getHomeGreeting } from "@/lib/moodyVoice";
+import { getHomeGreeting, getMoodFlowComment, getMoodFlowReadyComment } from "@/lib/moodyVoice";
+const WeeklyRecap = dynamic(() => import("@/components/home/WeeklyRecap"));
 import type { MoodyProfile } from "@/types/user";
 import { fetchPreferences, invalidatePreferences } from "@/lib/prefetch";
+import { readCache } from "@/lib/clientCache";
+import type { ForYouCore } from "@/types/forYou";
 
 const ONBOARDING_KEY = "moodify_onboarding_done";
 
@@ -45,7 +48,9 @@ export default function Home() {
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
   const [tracksLoading, setTracksLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"home" | "auto" | "manual" | "quiz" | "chat" | "preferences">("home");
+  const [mode, setMode] = useState<"home" | "auto" | "manual" | "quiz" | "chat" | "preferences" | "flow">("home");
+  const [flowStartMood, setFlowStartMood] = useState<Mood | null>(null);
+  const [flowEndMood, setFlowEndMood] = useState<Mood | null>(null);
   const [autoReason, setAutoReason] = useState("");
   const [quizComment, setQuizComment] = useState("");
   const [chatInput, setChatInput] = useState("");
@@ -53,6 +58,15 @@ export default function Home() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [nickname, setNickname] = useState<string | undefined>();
+
+  // for-you 코어만 프리페치 (report는 무거워서 제외 — API 예산 절약)
+  useEffect(() => {
+    if (!session?.accessToken) return;
+    const timer = setTimeout(() => {
+      fetch("/api/for-you/core").catch(() => {});
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [session?.accessToken]);
 
   // 온보딩 체크 (로그인 유저만)
   useEffect(() => {
@@ -259,6 +273,8 @@ export default function Home() {
     setAutoReason("");
     setQuizComment("");
     setMoodyComment("");
+    setFlowStartMood(null);
+    setFlowEndMood(null);
   };
 
   const switchToManual = () => {
@@ -278,6 +294,23 @@ export default function Home() {
     setMoodyComment("");
   };
 
+  /** 무드 플로우 큐 fetch */
+  const fetchMoodFlow = async (start: Mood, end: Mood) => {
+    setTracksLoading(true);
+    setError(null);
+    setTracks([]);
+    try {
+      const res = await fetch(`/api/mood-flow?start=${start}&end=${end}`);
+      if (!res.ok) throw new Error("무드 플로우 생성 실패");
+      const data = await res.json();
+      setTracks(data.tracks ?? []);
+    } catch {
+      setError("무드 플로우를 만들지 못했어. 다시 시도해볼까?");
+    } finally {
+      setTracksLoading(false);
+    }
+  };
+
   /** Gemini 분석 → 추천 fetch 공통 로직 */
   const analyzeAndRecommend = async (message: string) => {
     setMode("chat");
@@ -286,10 +319,14 @@ export default function Home() {
     setTracks([]);
 
     try {
+      // 캐시된 플레이리스트 프로필을 Gemini에 전달
+      const fyCore = readCache<ForYouCore>("fy_core");
+      const playlistContext = fyCore?.playlistProfile ?? null;
+
       const analyzeRes = await fetch("/api/moody-analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, playlistContext }),
       });
 
       let analyzedMood: Mood = "calm";
@@ -422,6 +459,13 @@ export default function Home() {
             <MdBookmark size={16} />
             알려주기
           </button>
+          <button
+            onClick={() => { if (!requireAuth()) { setMode("flow"); setFlowStartMood(null); setFlowEndMood(null); setTracks([]); setError(null); } }}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
+          >
+            <MdRoute size={16} />
+            무드 여행
+          </button>
           </div>
         </div>
 
@@ -464,6 +508,9 @@ export default function Home() {
           </div>
         </div>
 
+        {/* 주간 리캡 */}
+        <WeeklyRecap />
+
         {/* 나를 위한 추천 바로가기 */}
         <Link
           href="/for-you"
@@ -493,7 +540,7 @@ export default function Home() {
       </button>
 
       {/* Moody 헤더 (preferences 모드는 채팅 UI에 Moody가 있으므로 제외) */}
-      {mode !== "preferences" && (() => {
+      {mode !== "preferences" && mode !== "flow" && (() => {
         const msg =
           mode === "auto" ? "이런 음악 어때?" :
           mode === "quiz" && tracks.length === 0 && !quizComment ? "몇 가지만 물어볼게!" :
@@ -509,6 +556,75 @@ export default function Home() {
           "Moody가 골라본 음악이야";
         return <MoodyMessage message={msg} sub={sub} size="lg" className="mb-6 md:mb-8" />;
       })()}
+
+      {/* 무드 플로우 모드 */}
+      {mode === "flow" && (
+        <div className="space-y-6">
+          <MoodyMessage
+            message={
+              flowStartMood && flowEndMood && tracks.length > 0
+                ? getMoodFlowReadyComment(
+                    MOOD_MAP[flowStartMood].label,
+                    MOOD_MAP[flowEndMood].label,
+                    tracks.length
+                  )
+                : flowStartMood && flowEndMood
+                ? getMoodFlowComment(MOOD_MAP[flowStartMood].label, MOOD_MAP[flowEndMood].label)
+                : "출발 무드와 도착 무드를 골라봐!"
+            }
+            sub={!flowStartMood ? "어떤 분위기에서 시작할까?" : !flowEndMood ? "어디로 도착하고 싶어?" : ""}
+            size="lg"
+            className="mb-2"
+          />
+
+          {/* 프리셋 */}
+          {!flowStartMood && (
+            <div className="space-y-2">
+              <p className="text-[10px] text-lightgray uppercase tracking-wider font-medium">프리셋</p>
+              <div className="flex flex-wrap gap-2">
+                {([
+                  { start: "energetic" as Mood, end: "calm" as Mood, label: "에너지 충전 → 릴랙스" },
+                  { start: "calm" as Mood, end: "energetic" as Mood, label: "차분한 아침 → 신나는 오후" },
+                  { start: "groovy" as Mood, end: "dreamy" as Mood, label: "그루비 → 몽환적" },
+                ]).map((preset) => (
+                  <button
+                    key={`${preset.start}-${preset.end}`}
+                    onClick={() => {
+                      setFlowStartMood(preset.start);
+                      setFlowEndMood(preset.end);
+                      fetchMoodFlow(preset.start, preset.end);
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 출발 무드 선택 */}
+          {tracks.length === 0 && !tracksLoading && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs text-lightgray mb-2 font-medium">
+                  {flowStartMood ? `출발: ${MOOD_MAP[flowStartMood].label}` : "출발 무드"}
+                </p>
+                <MoodSelector selected={flowStartMood} onSelect={(m) => { setFlowStartMood(m); if (m && flowEndMood) fetchMoodFlow(m, flowEndMood); }} />
+              </div>
+
+              {flowStartMood && (
+                <div>
+                  <p className="text-xs text-lightgray mb-2 font-medium">
+                    {flowEndMood ? `도착: ${MOOD_MAP[flowEndMood].label}` : "도착 무드"}
+                  </p>
+                  <MoodSelector selected={flowEndMood} onSelect={(m) => { setFlowEndMood(m); if (flowStartMood && m) fetchMoodFlow(flowStartMood, m); }} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 환경설정 모드 */}
       {mode === "preferences" && (

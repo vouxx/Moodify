@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { AlbumDetail } from "@/types/album";
+import { MdMusicNote } from "react-icons/md";
 import { formatTotalDuration } from "@/lib/spotify";
 
 export default function AlbumHeader({ album }: { album: AlbumDetail }) {
@@ -14,7 +15,7 @@ export default function AlbumHeader({ album }: { album: AlbumDetail }) {
         {img ? (
           <Image src={img} alt={album.name} width={232} height={232} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-lightgray text-5xl">♪</div>
+          <div className="w-full h-full flex items-center justify-center text-lightgray text-5xl"><MdMusicNote /></div>
         )}
       </div>
       <div className="text-center sm:text-left">

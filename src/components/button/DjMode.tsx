@@ -9,7 +9,7 @@ export default function DjModeButton() {
   return (
     <button
       onClick={toggleDjMode}
-      title={djMode ? "AI DJ 끄기" : "AI DJ 켜기"}
+      title={djMode ? "MOODY DJ 끄기" : "MOODY DJ 켜기"}
       className={`p-1.5 transition-colors ${
         djMode ? "text-pink" : "text-lightgray hover:text-white"
       }`}

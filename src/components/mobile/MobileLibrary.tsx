@@ -5,6 +5,8 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { IoClose } from "react-icons/io5";
+import { MdMusicNote } from "react-icons/md";
+import { readCache, writeCache } from "@/lib/clientCache";
 
 interface Playlist {
   id: string;
@@ -25,11 +27,9 @@ export default function MobileLibrary({ open, onClose }: Props) {
   useEffect(() => {
     if (!open || status !== "authenticated") return;
 
-    // sessionStorage 캐시 우선 표시
-    try {
-      const cached = sessionStorage.getItem("spotify_playlists_v2");
-      if (cached) setPlaylists(JSON.parse(cached));
-    } catch {}
+    // 캐시 우선 표시
+    const cached = readCache<Playlist[]>("spotify_playlists");
+    if (cached) setPlaylists(cached);
 
     // 항상 최신 데이터 가져옴
     fetch("/api/playlists")
@@ -38,7 +38,7 @@ export default function MobileLibrary({ open, onClose }: Props) {
         const list = data.playlists ?? [];
         if (list.length > 0) {
           setPlaylists(list);
-          sessionStorage.setItem("spotify_playlists_v2", JSON.stringify(list));
+          writeCache("spotify_playlists", list);
         }
       })
       .catch(() => {});
@@ -75,7 +75,7 @@ export default function MobileLibrary({ open, onClose }: Props) {
                   {pl.image ? (
                     <Image src={pl.image} alt={pl.name} width={48} height={48} className="w-12 h-12 object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-lightgray">♪</div>
+                    <div className="w-full h-full flex items-center justify-center text-lightgray"><MdMusicNote /></div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

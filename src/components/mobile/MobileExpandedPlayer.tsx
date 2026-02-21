@@ -9,6 +9,8 @@ import {
   MdSkipNext,
   MdPlayArrow,
   MdPause,
+  MdVolumeUp,
+  MdVolumeOff,
 } from "react-icons/md";
 import { TbRepeat, TbRepeatOnce, TbArrowsShuffle, TbWaveSine } from "react-icons/tb";
 import { IoChevronDown } from "react-icons/io5";
@@ -25,6 +27,7 @@ export default function MobileExpandedPlayer() {
     isPlaying,
     progress,
     duration,
+    volume,
     shuffle,
     repeat,
     djMode,
@@ -32,6 +35,8 @@ export default function MobileExpandedPlayer() {
     next,
     prev,
     seek,
+    setVolume,
+    toggleMute,
     toggleShuffle,
     toggleRepeat,
     toggleDjMode,
@@ -135,7 +140,12 @@ export default function MobileExpandedPlayer() {
         </div>
 
         {/* 프로그레스 바 */}
-        <div className="w-full max-w-xs">
+        <div
+          className="w-full max-w-xs"
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
+        >
           <input
             type="range"
             min={0}
@@ -143,7 +153,6 @@ export default function MobileExpandedPlayer() {
             step={0.1}
             value={progress}
             onChange={(e) => seek(Number(e.target.value))}
-            onTouchStart={(e) => e.stopPropagation()}
             className="input_range w-full"
           />
           <div className="flex justify-between text-xs text-lightgray mt-1">
@@ -202,7 +211,28 @@ export default function MobileExpandedPlayer() {
           </button>
         </div>
 
-        {/* AI DJ 토글 */}
+        {/* 볼륨 */}
+        <div
+          className="flex items-center gap-3 w-full max-w-xs"
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
+        >
+          <button onClick={toggleMute} className="text-white/60 active:text-white p-1">
+            {volume === 0 ? <MdVolumeOff size={20} /> : <MdVolumeUp size={20} />}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            className="input_range flex-1"
+          />
+        </div>
+
+        {/* MOODY DJ 토글 */}
         <button
           onClick={toggleDjMode}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-colors ${
@@ -212,7 +242,7 @@ export default function MobileExpandedPlayer() {
           }`}
         >
           <TbWaveSine size={14} />
-          AI DJ {djMode ? "ON" : "OFF"}
+          MOODY DJ {djMode ? "ON" : "OFF"}
         </button>
       </div>
     </div>

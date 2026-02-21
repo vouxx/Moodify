@@ -1,9 +1,10 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { spotifyFetch } from "@/lib/spotify";
+import { spotifyFetch, enrichArtistGenres } from "@/lib/spotify";
 import { calcGenreDistribution } from "@/lib/utils";
 import { getCache, setCache } from "@/lib/cache";
+import { getPlaylistFallback } from "@/lib/playlistFallback";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 5 * 60 * 1000; // 5분
@@ -41,46 +42,36 @@ export async function GET(req: NextRequest) {
       popularity: a.popularity ?? 0,
     }));
 
-    // Dev mode에서 장르가 비어있으면 검색 API로 장르 추출
+    // Dev mode에서 장르가 비어있으면 enrichArtistGenres로 보충 (MusicBrainz fallback 포함)
     const hasGenres = artists.some((a: any) => a.genres.length > 0);
     if (!hasGenres && artists.length > 0) {
-      // 1차: /artists?ids= 로 시도
-      const ids = artists.map((a: any) => a.id);
-      const batchRes = await spotifyFetch(
-        `${SPOTIFY_API}/artists?ids=${ids.slice(0, 50).join(",")}`,
-        { headers: { Authorization: `Bearer ${session.accessToken}` } }
+      await enrichArtistGenres(
+        artists,
+        { Authorization: `Bearer ${session.accessToken}` },
+        10,
       );
-      const genreMap = new Map<string, string[]>();
-      if (batchRes.ok) {
-        const batchData = await batchRes.json();
-        for (const a of batchData.artists ?? []) {
-          if (a?.genres?.length > 0) genreMap.set(a.id, a.genres);
-        }
-      }
+    }
 
-      // 2차: batch에서도 장르가 없으면 아티스트명으로 검색
-      if (genreMap.size === 0) {
-        for (const artist of artists.slice(0, 10)) {
-          const q = artist.name.replace(/[^a-zA-Z0-9\u3000-\u9FFF\uAC00-\uD7AF\s]/g, "").trim();
-          if (!q) continue;
-          const searchRes = await spotifyFetch(
-            `${SPOTIFY_API}/search?${new URLSearchParams({ q, type: "artist", limit: "1", market: "KR" })}`,
-            { headers: { Authorization: `Bearer ${session.accessToken}` } }
-          );
-          if (!searchRes.ok) continue;
-          const searchData = await searchRes.json();
-          const found = searchData.artists?.items?.[0];
-          if (found?.genres?.length > 0) {
-            genreMap.set(artist.id, found.genres);
+    // 부족하면 플레이리스트에서 보충
+    const artistsWithGenres = artists.filter((a: any) => a.genres.length > 0);
+    if (artistsWithGenres.length < 5) {
+      const fallback = await getPlaylistFallback(session.accessToken, session.user?.email ?? "");
+      if (fallback) {
+        // 기존 아티스트의 빈 장르 업데이트
+        const fallbackMap = new Map(fallback.artists.map((a) => [a.id, a.genres]));
+        for (const artist of artists) {
+          if (artist.genres.length === 0 && fallbackMap.has(artist.id)) {
+            artist.genres = fallbackMap.get(artist.id)!;
           }
         }
-      }
-
-      if (genreMap.size > 0) {
-        artists = artists.map((a: any) => ({
-          ...a,
-          genres: genreMap.get(a.id) ?? a.genres,
-        }));
+        // 새 아티스트 추가
+        const existingIds = new Set(artists.map((a: any) => a.id));
+        for (const a of fallback.artists) {
+          if (!existingIds.has(a.id) && a.genres.length > 0) {
+            artists.push({ id: a.id, name: a.name, images: [], genres: a.genres, followers: 0, popularity: 0 });
+            existingIds.add(a.id);
+          }
+        }
       }
     }
 

@@ -32,13 +32,23 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { answers, message } = body;
+    const { answers, message, playlistContext } = body;
+
+    // 플레이리스트 프로필이 있으면 컨텍스트에 추가
+    let profileContext = "";
+    if (playlistContext?.topGenres?.length > 0) {
+      profileContext = `\n\n사용자의 플레이리스트 프로필:
+- 주요 장르: ${playlistContext.topGenres.join(", ")}
+- 자주 듣는 아티스트: ${(playlistContext.topArtistNames ?? []).slice(0, 5).join(", ")}
+- 총 ${playlistContext.totalTracks ?? 0}곡 보유
+이 정보를 참고해서 사용자 취향에 맞는 추천을 해줘.`;
+    }
 
     let userMessage: string;
 
     if (message) {
       // 자유 입력 모드
-      userMessage = `사용자가 Moody에게 이렇게 말했어:\n"${message}"\n\n이 메시지를 분석해서 음악 추천 JSON을 만들어줘.`;
+      userMessage = `사용자가 Moody에게 이렇게 말했어:\n"${message}"\n\n이 메시지를 분석해서 음악 추천 JSON을 만들어줘.${profileContext}`;
     } else if (answers) {
       // 퀴즈 모드
       userMessage = `사용자 퀴즈 답변:
@@ -48,7 +58,7 @@ export async function POST(req: NextRequest) {
 - 어떤 분위기가 끌려?: ${answers.vibe}
 - 새로운 곡 vs 익숙한 곡?: ${answers.novelty}
 
-이 답변을 분석해서 음악 추천 JSON을 만들어줘.`;
+이 답변을 분석해서 음악 추천 JSON을 만들어줘.${profileContext}`;
     } else {
       return NextResponse.json({ error: "answers 또는 message 필요" }, { status: 400 });
     }

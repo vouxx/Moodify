@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { PlaylistDetail } from "@/types/playlist";
+import { MdMusicNote } from "react-icons/md";
 import { formatTotalDuration, stripHtml } from "@/lib/spotify";
 
 interface Props {
@@ -25,7 +26,7 @@ export default function PlaylistHeader({ playlist }: Props) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-lightgray text-4xl">
-            ♪
+            <MdMusicNote />
           </div>
         )}
       </div>

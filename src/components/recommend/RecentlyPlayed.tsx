@@ -3,12 +3,14 @@
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 import Image from "next/image";
+import { MdMusicNote } from "react-icons/md";
 
 interface Props {
   tracks: SpotifyTrack[];
+  className?: string;
 }
 
-export default function RecentlyPlayed({ tracks }: Props) {
+export default function RecentlyPlayed({ tracks, className }: Props) {
   const { playTrack, loadQueue, currentTrack, isPlaying } = usePlayer();
 
   if (tracks.length === 0) return null;
@@ -19,8 +21,9 @@ export default function RecentlyPlayed({ tracks }: Props) {
   };
 
   return (
-    <div className="mb-6 md:mb-8">
-      <h2 className="text-lg font-bold mb-3">방금 들은 곡들이야</h2>
+    <div className={className ?? "mb-6 md:mb-8"}>
+      <h2 className="text-lg font-bold mb-1">방금 들은 곡들이야</h2>
+      <p className="text-xs text-lightgray mb-3">최근 재생 기록이야</p>
       <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
@@ -42,7 +45,7 @@ export default function RecentlyPlayed({ tracks }: Props) {
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-lightgray">
-                    ♪
+                    <MdMusicNote />
                   </div>
                 )}
                 {isCurrent && isPlaying ? (

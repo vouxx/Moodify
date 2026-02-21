@@ -19,12 +19,27 @@ export default function SimilarTracks({ basedOn, tracks }: Props) {
     playTrack(track, tracks);
   };
 
+  const basedImg = basedOn.album.images[0]?.url;
+
   return (
     <div className="mb-6 md:mb-8">
-      <h2 className="text-lg font-bold mb-1">이 곡이 좋았다면</h2>
-      <p className="text-xs text-lightgray mb-3">
-        &quot;{basedOn.name}&quot; — {basedOn.artists[0]?.name}과 비슷한 곡
-      </p>
+      <h2 className="text-lg font-bold mb-3">이 곡이 좋았다면</h2>
+
+      {/* 기준곡 하이라이트 */}
+      <div className="flex items-center gap-3 mb-4 p-3 rounded-xl bg-lineblack">
+        <div className="w-12 h-12 rounded-lg overflow-hidden bg-white/5 flex-shrink-0">
+          {basedImg ? (
+            <Image src={basedImg} alt={basedOn.name} width={48} height={48} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-lightgray text-sm">&#9835;</div>
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-medium truncate">{basedOn.name}</p>
+          <p className="text-xs text-lightgray truncate">{basedOn.artists[0]?.name} — 이 곡과 비슷한 곡</p>
+        </div>
+      </div>
+
       <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;

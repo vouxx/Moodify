@@ -7,9 +7,11 @@ import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
 import type { ArtistDetail, ArtistAlbum } from "@/types/artist";
+import { readCache, writeCache } from "@/lib/clientCache";
 import ArtistHeader from "@/components/artist/ArtistHeader";
 import ArtistAlbumGrid from "@/components/artist/ArtistAlbumGrid";
 import Image from "next/image";
+import { MdMusicNote } from "react-icons/md";
 import Link from "next/link";
 
 export default function ArtistPage() {
@@ -24,19 +26,16 @@ export default function ArtistPage() {
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    // sessionStorage 캐시 확인
+    // 캐시 확인
     const cacheKey = `artist:${id}`;
-    try {
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        const data = JSON.parse(cached);
-        setArtist(data.artist);
-        setTopTracks(data.topTracks ?? []);
-        setAlbums(data.albums ?? []);
-        setLoading(false);
-        return;
-      }
-    } catch {}
+    const cached = readCache<{ artist: ArtistDetail; topTracks: SpotifyTrack[]; albums: ArtistAlbum[] }>(cacheKey);
+    if (cached) {
+      setArtist(cached.artist);
+      setTopTracks(cached.topTracks ?? []);
+      setAlbums(cached.albums ?? []);
+      setLoading(false);
+      return;
+    }
 
     let cancelled = false;
     setLoading(true);
@@ -53,7 +52,7 @@ export default function ArtistPage() {
           setAlbums(data.albums ?? []);
           // topTracks나 albums가 있을 때만 캐시
           if ((data.topTracks?.length ?? 0) > 0 || (data.albums?.length ?? 0) > 0) {
-            try { sessionStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+            writeCache(cacheKey, data);
           }
         }
       })
@@ -112,7 +111,7 @@ export default function ArtistPage() {
                     {albumImg ? (
                       <Image src={albumImg} alt={track.album.name} width={40} height={40} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-lightgray text-xs">♪</div>
+                      <div className="w-full h-full flex items-center justify-center text-lightgray text-xs"><MdMusicNote /></div>
                     )}
                   </div>
                   <div className="min-w-0">

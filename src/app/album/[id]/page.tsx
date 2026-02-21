@@ -7,6 +7,7 @@ import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
 import type { AlbumDetail } from "@/types/album";
+import { readCache, writeCache } from "@/lib/clientCache";
 import AlbumHeader from "@/components/album/AlbumHeader";
 import Link from "next/link";
 import { FaPlay } from "react-icons/fa";
@@ -23,18 +24,15 @@ export default function AlbumPage() {
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    // sessionStorage 캐시 확인
+    // 캐시 확인
     const cacheKey = `album:${id}`;
-    try {
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        const data = JSON.parse(cached);
-        setAlbum(data.album);
-        setTracks(data.tracks ?? []);
-        setLoading(false);
-        return;
-      }
-    } catch {}
+    const cached = readCache<{ album: AlbumDetail; tracks: SpotifyTrack[] }>(cacheKey);
+    if (cached) {
+      setAlbum(cached.album);
+      setTracks(cached.tracks ?? []);
+      setLoading(false);
+      return;
+    }
 
     let cancelled = false;
 
@@ -52,7 +50,7 @@ export default function AlbumPage() {
         if (cancelled) return;
         setAlbum(data.album);
         setTracks(data.tracks ?? []);
-        try { sessionStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+        writeCache(cacheKey, data);
       } catch {}
     };
 

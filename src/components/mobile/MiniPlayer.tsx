@@ -13,6 +13,7 @@ export default function MiniPlayer() {
     togglePlay,
     next,
     toggleMobileExpanded,
+    lastPlayedRestored,
   } = usePlayer();
 
   if (!currentTrack) return null;
@@ -23,11 +24,11 @@ export default function MiniPlayer() {
   const progressPercent = duration > 0 ? (progress / duration) * 100 : 0;
 
   return (
-    <div className="md:hidden fixed bottom-14 left-1.5 right-1.5 z-40 glass-player overflow-hidden">
-      {/* 프로그레스 바 - 상단 얇은 라인 */}
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/10">
+    <div className="md:hidden fixed bottom-[68px] left-1.5 right-1.5 z-40 glass-player">
+      {/* 프로그레스 바 - 상단 (좌우 마진으로 radius 클리핑 방지) */}
+      <div className="absolute top-0 left-4 right-4 h-[2px] rounded-full bg-white/10">
         <div
-          className="h-full bg-pink"
+          className="h-full bg-pink rounded-full"
           style={{ width: `${progressPercent}%`, transition: "width 0.2s linear" }}
         />
       </div>
@@ -59,7 +60,9 @@ export default function MiniPlayer() {
             {currentTrack.name}
           </p>
           <p className="text-xs text-lightgray truncate">
-            {currentTrack.artists.map((a) => a.name).join(", ")}
+            {lastPlayedRestored && !isPlaying
+              ? "이전에 듣던 곡"
+              : currentTrack.artists.map((a) => a.name).join(", ")}
           </p>
         </div>
 

@@ -13,6 +13,8 @@ import { useSession } from "next-auth/react";
 import type { SpotifyTrack } from "./spotify";
 import { extractDjContext } from "./djMode";
 import { fetchPreferences } from "./prefetch";
+import { readCache, writeCache } from "./clientCache";
+import { saveLastPlayed, loadLastPlayed } from "./lastPlayed";
 
 declare global {
   interface Window {
@@ -49,6 +51,8 @@ interface PlayerState {
   isVisualizerOpen: boolean;
   crossfadeDuration: number;
   djMode: boolean;
+  smartContinuePrompt: boolean;
+  lastPlayedRestored: boolean;
 }
 
 interface PlayerActions {
@@ -76,6 +80,8 @@ interface PlayerActions {
   toggleVisualizer: () => void;
   setCrossfadeDuration: (duration: number) => void;
   toggleDjMode: () => void;
+  setSmartContinuePrompt: (show: boolean) => void;
+  appendToQueueAndPlay: (tracks: SpotifyTrack[]) => void;
 }
 
 type PlayerContextValue = PlayerState & PlayerActions;
@@ -116,6 +122,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [crossfadeDuration, setCrossfadeDurationState] = useState(0);
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
   const [djMode, setDjMode] = useState(false);
+  const [smartContinuePrompt, setSmartContinuePrompt] = useState(false);
+  const [lastPlayedRestored, setLastPlayedRestored] = useState(false);
+  const lastPlayedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const djFetchingRef = useRef(false);
   const previousVolumeRef = useRef(100);
   const volumeRef = useRef(100);
@@ -166,9 +175,33 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ shuffle, repeat, volume, crossfadeDuration, djMode }),
       }).catch(() => {});
-    }, 1000);
+    }, 2000);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shuffle, repeat, volume, crossfadeDuration, djMode]);
+
+  // 마지막 재생곡 복원 (큐가 비어있을 때만)
+  useEffect(() => {
+    if (queue.length > 0 || !session) return;
+    const last = loadLastPlayed();
+    if (last && last.queue.length > 0) {
+      setQueue(last.queue);
+      setCurrentIndex(last.index >= 0 ? last.index : 0);
+      setLastPlayedRestored(true);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
+
+  // 트랙 변경 시 마지막 재생 상태 저장 (3초 디바운스)
+  useEffect(() => {
+    if (!currentTrack || !session) return;
+    // 복원 직후 재저장 방지
+    if (lastPlayedRestored) { setLastPlayedRestored(false); return; }
+    if (lastPlayedTimerRef.current) clearTimeout(lastPlayedTimerRef.current);
+    lastPlayedTimerRef.current = setTimeout(() => {
+      saveLastPlayed({ track: currentTrack, queue, index: currentIndex });
+    }, 3000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTrack?.id, session]);
 
   // SDK 스크립트 로드 + Player 초기화
   useEffect(() => {
@@ -205,7 +238,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       });
 
       player.addListener("player_state_changed", (state) => {
-        if (!state) return;
+        if (!state) {
+          // SDK disconnected — attempt reconnect
+          player.connect();
+          return;
+        }
         setIsPlaying(!state.paused);
         setProgress(state.position / 1000);
         setDuration(state.duration / 1000);
@@ -340,6 +377,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       if (nextIdx >= queue.length) {
         if (repeat === "all") return 0;
+        // 스마트 이어듣기: DJ 모드 OFF + 반복 OFF → 이어듣기 제안
+        if (!djMode && repeat === "off") {
+          setSmartContinuePrompt(true);
+        }
         setIsPlaying(false);
         return prev;
       }
@@ -403,8 +444,51 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const togglePlay = useCallback(() => {
-    playerRef.current?.togglePlay();
-  }, []);
+    const player = playerRef.current;
+    if (!player) return;
+
+    player.getCurrentState().then((state) => {
+      if (state) {
+        // SDK connected, use native toggle
+        player.togglePlay();
+      } else {
+        // SDK disconnected — fallback to REST API
+        const token = accessTokenRef.current;
+        const deviceId = deviceIdRef.current;
+        if (!token || !deviceId) return;
+
+        const endpoint = isPlaying
+          ? "https://api.spotify.com/v1/me/player/pause"
+          : "https://api.spotify.com/v1/me/player/play";
+
+        fetch(`${endpoint}?device_id=${deviceId}`, {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${token}` },
+        }).then((res) => {
+          if (res.ok) setIsPlaying(!isPlaying);
+        }).catch(() => {});
+
+        // Attempt SDK reconnect for future calls
+        player.connect();
+      }
+    }).catch(() => {
+      // getCurrentState failed — try REST API
+      const token = accessTokenRef.current;
+      const deviceId = deviceIdRef.current;
+      if (!token || !deviceId) return;
+
+      const endpoint = isPlaying
+        ? "https://api.spotify.com/v1/me/player/pause"
+        : "https://api.spotify.com/v1/me/player/play";
+
+      fetch(`${endpoint}?device_id=${deviceId}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` },
+      }).then((res) => {
+        if (res.ok) setIsPlaying(!isPlaying);
+      }).catch(() => {});
+    });
+  }, [isPlaying]);
 
   const next = useCallback(() => {
     if (queue.length === 0) return;
@@ -505,6 +589,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleDjMode = useCallback(() => setDjMode((s) => !s), []);
+
+  const appendToQueueAndPlay = useCallback((tracks: SpotifyTrack[]) => {
+    if (tracks.length === 0) return;
+    setQueue((prev) => {
+      const existingIds = new Set(prev.map((t) => t.id));
+      const newTracks = tracks.filter((t) => !existingIds.has(t.id));
+      if (newTracks.length === 0) return prev;
+      const nextIdx = prev.length;
+      setTimeout(() => {
+        setCurrentIndex(nextIdx);
+        setPlayId((n) => n + 1);
+        setIsPlaying(true);
+      }, 0);
+      return [...prev, ...newTracks];
+    });
+  }, []);
   const toggleMobileExpanded = useCallback(() => setIsMobileExpanded((s) => !s), []);
   const toggleVisualizer = useCallback(() => setIsVisualizerOpen((s) => !s), []);
   const setCrossfadeDuration = useCallback((d: number) => setCrossfadeDurationState(d), []);
@@ -536,19 +636,32 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const togglePip = useCallback(() => setIsPip((s) => !s), []);
 
-  // 트랙 변경 시 audio features fetch
+  // 트랙 변경 시 audio features fetch (sessionStorage 캐시)
   useEffect(() => {
     if (!currentTrack?.id) {
       setAudioFeatures(null);
       return;
     }
     let cancelled = false;
+    const cacheKey = `af_${currentTrack.id}`;
+
+    // 캐시 확인
+    const cached = readCache<{ tempo: number; energy: number }>(cacheKey);
+    if (cached) {
+      setAudioFeatures({ tempo: cached.tempo, energy: cached.energy });
+      return;
+    }
+
     fetch(`/api/audio-features/${currentTrack.id}`)
       .then((res) => res.ok ? res.json() : null)
       .then((data) => {
         if (cancelled) return;
-        if (data?.tempo != null) setAudioFeatures({ tempo: data.tempo, energy: data.energy });
-        else setAudioFeatures(null);
+        if (data?.tempo != null) {
+          setAudioFeatures({ tempo: data.tempo, energy: data.energy });
+          writeCache(cacheKey, data);
+        } else {
+          setAudioFeatures(null);
+        }
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -594,6 +707,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         isVisualizerOpen,
         crossfadeDuration,
         djMode,
+        smartContinuePrompt,
+        lastPlayedRestored,
         playTrack,
         loadQueue,
         togglePlay,
@@ -618,6 +733,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         toggleVisualizer,
         setCrossfadeDuration,
         toggleDjMode,
+        setSmartContinuePrompt,
+        appendToQueueAndPlay,
       }}
     >
       {children}

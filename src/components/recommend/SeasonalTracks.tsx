@@ -13,6 +13,13 @@ const SEASON_ICONS: Record<string, IconType> = {
   winter: LuSnowflake,
 };
 
+const SEASON_BG: Record<string, string> = {
+  spring: "from-pink/10 to-rose/5",
+  summer: "from-orange/10 to-yellow/5",
+  autumn: "from-amber/10 to-orange/5",
+  winter: "from-serenity/10 to-indigo/5",
+};
+
 interface Props {
   season: string;
   label: string;
@@ -30,14 +37,15 @@ export default function SeasonalTracks({ season, label, tracks }: Props) {
   };
 
   const SeasonIcon = SEASON_ICONS[season] ?? LuMusic;
+  const bg = SEASON_BG[season] ?? "from-white/5 to-white/0";
 
   return (
-    <div className="mb-6 md:mb-8">
+    <div className={`rounded-2xl bg-gradient-to-r ${bg} p-5 mb-6 md:mb-8`}>
       <h2 className="text-lg font-bold mb-1 flex items-center gap-1.5">
         <SeasonIcon size={20} className="shrink-0" /> {label}
       </h2>
-      <p className="text-xs text-lightgray mb-3">계절에 어울리는 음악을 골라봤어요</p>
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+      <p className="text-xs text-lightgray mb-3">계절에 어울리는 음악을 골라봤어</p>
+      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2">
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
           return (

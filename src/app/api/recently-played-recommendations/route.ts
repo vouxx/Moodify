@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { getRecommendations, spotifyFetch } from "@/lib/spotify";
+import { getRecommendations, spotifyFetch, enrichArtistGenres } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 import { calcGenreDistribution } from "@/lib/utils";
 
@@ -44,17 +44,22 @@ export async function GET() {
       return NextResponse.json({ tracks: [] });
     }
 
-    // 3. 아티스트 상세 정보 (장르 포함)
-    const artistRes = await spotifyFetch(`${SPOTIFY_API}/artists?ids=${artistIds.join(",")}`, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+    // 3. 아티스트 상세 정보 (장르 포함) — enrichArtistGenres로 MusicBrainz fallback 지원
+    const artistObjs = artistIds.map((id) => {
+      const item = items.find((it: any) =>
+        (it.track?.artists ?? []).some((a: any) => a.id === id)
+      );
+      const matched = item?.track?.artists?.find((a: any) => a.id === id);
+      return { id, name: matched?.name ?? "", genres: [] as string[] };
     });
 
-    if (!artistRes.ok) {
-      return NextResponse.json({ tracks: [] });
-    }
+    await enrichArtistGenres(
+      artistObjs,
+      { Authorization: `Bearer ${session.accessToken}` },
+      10,
+    );
 
-    const artistData = await artistRes.json();
-    const topGenres = calcGenreDistribution(artistData.artists ?? [], 3)
+    const topGenres = calcGenreDistribution(artistObjs, 3)
       .map((g) => g.genre);
 
     if (topGenres.length === 0) {

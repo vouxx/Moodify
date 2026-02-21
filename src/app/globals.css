@@ -193,6 +193,16 @@ body {
   display: none;
 }
 
+/* 모바일: 스크롤바 숨기기 */
+@media (max-width: 767px) {
+  .scrollbar-thin {
+    scrollbar-width: none;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* 스크롤바 스타일 */
 .scrollbar-thin {
   scrollbar-width: thin;

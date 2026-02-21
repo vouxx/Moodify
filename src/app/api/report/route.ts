@@ -1,15 +1,16 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { spotifyFetch, extractTrack } from "@/lib/spotify";
+import { spotifyFetch, extractTrack, enrichArtistGenres } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
+import { getPlaylistFallback } from "@/lib/playlistFallback";
 import { analyzeListeningPatterns } from "@/lib/listeningPatterns";
 import { buildMoodFromGenres } from "@/lib/estimateMood";
 import type { TasteReport, Badge } from "@/types/report";
 import type { SpotifyTrack } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const CACHE_TTL = 10 * 60 * 1000; // 10분
+const CACHE_TTL = 30 * 60 * 1000; // 30분
 
 function formatGenre(genre: string): string {
   return genre
@@ -50,9 +51,43 @@ export async function GET() {
         image: a.images?.[0]?.url,
         genres: a.genres ?? [],
       }));
-      for (const artist of topArtists) {
-        for (const genre of artist.genres) {
-          genreCount.set(genre, (genreCount.get(genre) ?? 0) + 1);
+    }
+
+    // 장르가 비어있으면 enrichArtistGenres로 보충 (batch → search fallback)
+    await enrichArtistGenres(topArtists, headers, 10);
+
+    // 장르 집계
+    for (const artist of topArtists) {
+      for (const genre of artist.genres) {
+        genreCount.set(genre, (genreCount.get(genre) ?? 0) + 1);
+      }
+    }
+
+    // 여전히 장르 부족하면 플레이리스트에서 보충
+    const artistsWithGenres = topArtists.filter((a) => a.genres.length > 0);
+    if (artistsWithGenres.length < 5) {
+      const fallback = await getPlaylistFallback(session.accessToken, session.user?.email ?? "");
+      if (fallback) {
+        // 기존 아티스트의 빈 장르 업데이트
+        const fallbackMap = new Map(fallback.artists.map((a) => [a.id, a.genres]));
+        for (const artist of topArtists) {
+          if (artist.genres.length === 0 && fallbackMap.has(artist.id)) {
+            artist.genres = fallbackMap.get(artist.id)!;
+            for (const genre of artist.genres) {
+              genreCount.set(genre, (genreCount.get(genre) ?? 0) + 1);
+            }
+          }
+        }
+        // 새 아티스트 추가
+        const existingIds = new Set(topArtists.map((a) => a.id));
+        for (const a of fallback.artists) {
+          if (!existingIds.has(a.id) && a.genres.length > 0) {
+            topArtists.push({ id: a.id, name: a.name, image: undefined, genres: a.genres });
+            existingIds.add(a.id);
+            for (const genre of a.genres) {
+              genreCount.set(genre, (genreCount.get(genre) ?? 0) + 1);
+            }
+          }
         }
       }
     }
@@ -66,11 +101,26 @@ export async function GET() {
       topTracks = (data.items ?? [])
         .map((item: any) => extractTrack(item))
         .filter(Boolean) as SpotifyTrack[];
+    }
 
+    // 트랙 부족하면 플레이리스트에서 보충
+    if (topTracks.length < 10) {
+      const fallback = await getPlaylistFallback(session.accessToken, session.user?.email ?? "");
+      if (fallback) {
+        const existingIds = new Set(topTracks.map((t) => t.id));
+        for (const t of fallback.tracks) {
+          if (!existingIds.has(t.id)) {
+            topTracks.push(t);
+            existingIds.add(t.id);
+          }
+          if (topTracks.length >= 50) break;
+        }
+      }
+    }
+
+    if (topTracks.length > 0) {
       const pops = topTracks.map((t) => t.popularity ?? 50);
-      avgPopularity = pops.length > 0
-        ? Math.round(pops.reduce((a, b) => a + b, 0) / pops.length)
-        : 50;
+      avgPopularity = Math.round(pops.reduce((a, b) => a + b, 0) / pops.length);
     }
 
     // 최근 재생 → 리스닝 패턴

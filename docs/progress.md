@@ -797,12 +797,176 @@
 
 ---
 
+## Phase 32: 모바일 UX 개선 + PWA 수정 + MOODY DJ (2026-02-20) ✅
+
+**수정 파일:**
+- `src/app/layout.tsx` — viewport `maximumScale: 1`, `userScalable: false` (PWA 확대 방지)
+- `src/app/globals.css` — `@media (max-width: 767px)` 모바일 스크롤바 숨김
+- `src/components/mobile/MiniPlayer.tsx` — `bottom-[62px]` 간격 + 프로그레스바 하단 외부 이동
+- `src/components/mobile/MobileNav.tsx` — 플로팅 글라스 (`bottom-1.5 left-1.5 right-1.5 glass-panel`)
+- `src/components/mobile/MainContainer.tsx` — 하단 패딩 조정 (`pb-[130px]`/`pb-[68px]`)
+- `src/components/mobile/MobileExpandedPlayer.tsx` — 터치 충돌 수정 + 볼륨 슬라이더 + MOODY DJ
+- `src/layout/Header.tsx` — 뒤로가기 모바일 항상 표시
+- `src/components/button/DjMode.tsx` — "AI DJ" → "MOODY DJ" 리네이밍
+- `src/lib/djMode.ts` — MOODY DJ 코멘트 통일
+- `src/lib/playerContext.tsx` — togglePlay SDK fallback, 자동 재연결, audio-features 캐시, prefs 디바운스 2초
+
+**주요 변경:**
+- PWA 설치 시 확대 방지 (viewport maximumScale: 1)
+- MiniPlayer ↔ MobileNav 사이 6px 간격 + 프로그레스바 border-radius 클리핑 해결
+- 모바일 확장 플레이어: 프로그레스바 터치↔스와이프 충돌 해결, 볼륨 조절 추가
+- 하단 탭바: 플로팅 리퀴드 글라스 (iOS 26 스타일)
+- 상단바: 모바일에서도 뒤로가기 버튼 항상 표시
+- 모바일 전체 스크롤바 숨김
+- AI DJ → MOODY DJ 전면 리네이밍
+- 재생 버튼 안정성: SDK disconnect 시 REST API fallback + 자동 재연결
+- Rate limit: audio-features sessionStorage 캐시 + prefs 디바운스 증가
+
+---
+
+## Phase 33: 음악일기 제거 + 이모지→아이콘 + 3대 기능 추가 (2026-02-21) ✅
+
+**삭제:**
+- `src/app/(moody-note)/diary/page.tsx` — 음악일기 페이지
+- `src/app/api/diary/route.ts` — 일기 API
+- `src/components/diary/CalendarGrid.tsx`, `DayDetail.tsx` — 일기 컴포넌트
+- `src/types/diary.ts` — 일기 타입
+- `src/components/common/MyPageTabs.tsx` — 탭 전환 (일기 제거로 불필요)
+- MongoDB `diary_notes` 컬렉션 드롭
+
+**생성:**
+- `src/app/api/playlist-mood/route.ts` — 플레이리스트 무드 분석 API
+- `src/app/api/mood-flow/route.ts` — 무드 플로우 큐 API (3-phase interpolation)
+- `src/app/api/weekly-recap/route.ts` — 주간 리캡 API
+- `src/components/player/SmartContinueToast.tsx` — 스마트 이어듣기 토스트
+- `src/components/home/WeeklyRecap.tsx` — 주간 리캡 카드
+
+**수정:**
+- `src/app/(moody-note)/layout.tsx` — diary 관련 코드 제거, 단순화
+- `src/components/mobile/MobileNav.tsx` — diary active 체크 제거
+- `src/components/menu/NavigationMenu.tsx` — diary active 체크 제거
+- `src/lib/moodyVoice.ts` — getDiaryGreeting 제거, getMoodFlowComment/getMoodFlowReadyComment/getSmartContinueMessage/getWeeklyRecapComment 추가
+- `src/app/for-you/page.tsx` — 이모지 → MdMyLocation/MdDiamond/MdReplay/MdNewReleases 아이콘
+- `src/app/(moody-note)/report/page.tsx` — 이모지 → MdBarChart/MdTheaters/MdEmojiEvents/MdAccessTime 아이콘
+- 12개 파일 ♪ → MdMusicNote 아이콘 교체
+- `src/components/playlist/PlaylistAnalysis.tsx` — 무드 분포 섹션 추가
+- `src/lib/playerContext.tsx` — smartContinuePrompt + appendToQueueAndPlay 추가
+- `src/app/layout.tsx` — SmartContinueToast + WeeklyRecap dynamic import
+- `src/app/page.tsx` — flow 모드 추가 (프리셋 + MoodSelector), WeeklyRecap 카드 삽입
+
+**주요 변경:**
+- 음악일기 기능 완전 제거 (코드 + DB 데이터)
+- 전체 이모지 → react-icons/md 아이콘 교체 (접근성/일관성)
+- 무드 플로우 큐: 시작→끝 무드 지정 시 3단계 보간으로 자연스러운 전환 큐 생성
+- 스마트 이어듣기: 큐 끝 + DJ OFF + repeat OFF 시 Moody 토스트로 이어듣기 제안
+- 주간 리캡: 홈에 이번 주 청취 통계 카드 표시 (곡 수/시간/탑 아티스트/탑 무드)
+- moodyVoice 5개 함수 추가 (Moody 캐릭터성 강화)
+
+---
+
+## Phase 34: 보안 설정 (2026-02-21) ✅
+
+**생성:**
+- `public/robots.txt` — API 경로 크롤링 차단 (`Disallow: /api/`)
+
+**수정:**
+- `next.config.mjs` — `headers()` 함수 추가 (6개 보안 헤더: X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, Referrer-Policy, Permissions-Policy, CSP frame-ancestors)
+
+---
+
+## Phase 35: 통합 클라이언트 캐시 (2026-02-21) ✅
+
+**생성:**
+- `src/lib/clientCache.ts` — 중앙 sessionStorage 캐시 유틸 (CACHE_VERSION 기반 자동 무효화, readCache/writeCache/invalidateClientCache)
+
+**수정:**
+- `src/components/menu/LibraryMenu.tsx` — 분산 sessionStorage 로직 → `writeCache` import 교체
+- `src/components/mobile/MobileLibrary.tsx` — 동일 패턴 적용
+
+---
+
+## Phase 36: 429/403 쿨다운 강화 (2026-02-21) ✅
+
+**생성:**
+- `src/lib/cooldown.ts` — 클라이언트 쿨다운 공유 모듈 (모듈 레벨 상태, Context 불필요)
+
+**수정:**
+- `src/lib/spotify.ts` — 403 경로 블록 (`_403blockedPaths` Map, 5분 TTL), 429 재시도 2회→1회 (3초 상한), exponential backoff 제거
+- `src/app/api/playlists/route.ts` — spotifyFetch 큐 분리 → 직접 `fetchOnce` 사용, Retry-After 기반 캐시 TTL (최대 10분), Spotify `tracks→items` 필드명 변경 대응
+- `src/components/menu/LibraryMenu.tsx` — 429 감지 시 `setClientCooldown()` 호출
+
+**주요 변경:**
+- spotifyFetch 큐가 for-you/core와 playlists를 직렬화하여 rate limit 유발 → playlists를 독립 fetch로 분리
+- Spotify가 8791초(~2.4시간) Retry-After 반환 발견 → 과도한 재시도가 rate limit 악화의 근본 원인
+
+---
+
+## Phase 37: 마지막 재생곡 기억 (2026-02-21) ✅
+
+**생성:**
+- `src/lib/lastPlayed.ts` — localStorage 기반 마지막 재생 상태 저장/복원 (트랙 + 큐 최대 20곡 + index)
+
+**수정:**
+- `src/lib/playerContext.tsx` — 트랙 변경 시 3초 디바운스로 `saveLastPlayed()`, 마운트 시 큐 비어있으면 `loadLastPlayed()` 복원 (자동재생 안 함)
+
+---
+
+## Phase 38: 하단바 5→4개 (2026-02-21) ✅
+
+**수정:**
+- `src/components/mobile/MobileNav.tsx` — NAV_ITEMS에서 검색 탭 제거 (홈/Pick/노트 3개 + 보관함 버튼 = 4개)
+  - 검색은 헤더 SearchBar (Ctrl+K)로 접근 가능
+
+---
+
+## Phase 39: 플레이리스트 기반 추천 강화 (2026-02-21) ✅
+
+**생성:**
+- `src/lib/forYouBase.ts` — 코어 데이터 수집 (최근 재생 + 탑 아티스트 + 장르 + 플레이리스트 프로필)
+- `src/lib/playlistFallback.ts` — 플레이리스트 기반 아티스트/장르 폴백 추천 (30분 캐시)
+- `src/app/api/for-you/core/route.ts` — 코어 For-You 데이터 엔드포인트
+- `src/app/api/for-you/sections/route.ts` — 섹션별 추천 (계절/무드 기반)
+- `src/app/api/for-you/artists/route.ts` — 아티스트 기반 추천 (관련 아티스트 + 신곡)
+
+**수정:**
+- `src/lib/djMode.ts` — `extractDjContext()`에 playlistArtistIds 파라미터 추가
+- `src/types/forYou.ts` — playlistProfile 타입 추가
+- `src/app/for-you/page.tsx` — for-you/core 엔드포인트 사용으로 전환
+
+**주요 변경:**
+- 기존 단일 `/api/for-you` → `/api/for-you/core`, `/api/for-you/sections`, `/api/for-you/artists` 3개 엔드포인트 분리
+- 플레이리스트 장르를 0.5배 가중치로 추천에 반영 (topArtists 장르보다 낮게)
+- DJ 모드에서 플레이리스트 아티스트를 seed로 활용
+
+---
+
+## Phase 40: 청취 통계 안내 (2026-02-21) ✅
+
+**수정:**
+- `src/app/(moody-note)/report/page.tsx` — 리포트 헤더에 "Spotify 최근 데이터 기반 분석 · 앱 내 별도 누적 없음" 안내 문구 추가 (text-xs text-lightgray)
+
+---
+
+## Phase 34-40 플레이리스트 로딩 버그 수정 (2026-02-21) ✅
+
+**수정:**
+- `src/app/api/playlists/route.ts` — 전면 리팩터링: spotifyFetch 큐 제거 → 독립 `fetchOnce()` 사용, enrichment도 직접 fetch, Retry-After 기반 에러 캐시
+- `src/components/menu/LibraryMenu.tsx` — localStorage 영구 캐시 (`moodify_playlists` 키) 추가, 이전 sessionStorage `v4` 포맷 마이그레이션, API 실패 시 기존 데이터 유지
+- `src/lib/spotify.ts` — 429 재시도 2회→1회 축소 (rate limit 악화 방지), 대기 상한 3초
+
+**근본 원인:**
+- `spotifyFetch` 직렬 큐가 for-you/core (10+ 호출)와 playlists를 직렬화 → playlists가 큐 뒤에 대기하다 rate limit 소진
+- 429 발생 시 2회 재시도 + exponential backoff (최대 10초)가 큐를 더 지연시켜 악순환
+- 해결: playlists 독립 fetch + 재시도 1회 축소 + localStorage 영구 캐시로 회복력 강화
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 31 진행 중 (사이드바 플레이리스트 버그 수정) |
-| 2 | 다음에 할 일은? | 프로덕션 배포 후 곡 수 표시 확인 |
+| 1 | 현재 어느 단계인가? | Phase 40 완료 (보안 + 통합캐시 + 쿨다운 + 마지막재생 + 하단바 + 플레이리스트추천 + 통계안내) |
+| 2 | 다음에 할 일은? | 프로덕션 배포 + 기능 테스트 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | playId 트리거 패턴, MongoDB 동기화 디바운스, Gemini Flash API JSON 파싱, AI 폴백 패턴, Document PiP API, Liquid Glass CSS, spotifyFetch 직렬 큐, React Strict Mode 2회 실행 문제, API 통합 엔드포인트 패턴, Spotify 개발모드 403/400 에러 대응, CSS animation 충돌, ResizeObserver+hover 상호작용 문제, MarqueeText children JSX 참조 변경 문제, 캐시 LRU Map 패턴, ssr:false 서버컴포넌트 제한, endHandledRef repeat-one 리셋, OR 결합 검색 통합, 큐 딜레이 튜닝, 상세페이지 API 패턴 통일, 서버 Retry-After 존중 패턴, Spotify Search year:YYYY-YYYY 필터, seed_genres 우선순위, popularity 기반 hidden gems, 시간대 분석 순수 함수, MongoDB mood_history fire-and-forget, 리포트 뱃지, Spotify next URL 필수 사용, Spotify 응답 형식 다양성 폴백, Turbopack fs import 제한, IntersectionObserver 무한 스크롤, 모바일 UI 분리 전략 (hidden md:block), Moody Voice 한국어 조사 처리, For-You API 단일 엔드포인트 11섹션 통합, 계절별 장르 매핑, 플레이리스트 분석 Moody 코멘트 템플릿, Playwright 비로그인 LandingScreen 패턴, AppGate 게스트 모드 아키텍처 (Server Component 우회), localStorage+MongoDB 이중 저장 패턴, Preferences API 모듈 캐시, Vercel CLI 프로젝트 연결 주의 |
-| 5 | 완료한 작업은? | Phase 1~30 완료, Phase 31 진행 중 (Phase 16 근본 원인 조사 미완) |
+| 4 | 지금까지 배운 것? | (이전 내용 +) Spotify rate limit Retry-After 8791초 발견, spotifyFetch 직렬 큐 블로킹 문제, localStorage 영구 캐시로 API 실패 회복, 모듈 레벨 쿨다운 상태 (Context 불필요), 403 경로별 블록 패턴, for-you 엔드포인트 3분할 (core/sections/artists), 플레이리스트 장르 가중치 추천 |
+| 5 | 완료한 작업은? | Phase 1~40 완료 |

@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 31 진행 중 🔄
+## Current Phase: Phase 40 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -483,3 +483,119 @@
 
 #### 31-3. 클라이언트 캐시 무효화
 - [x] sessionStorage 캐시 키 버전 업 — `spotify_playlists_v2` → `spotify_playlists_v3`
+
+### Phase 32: 모바일 UX 개선 + PWA 수정 + MOODY DJ ✅
+
+#### 32-1. PWA 확대 방지 ✅
+- [x] `layout.tsx` viewport에 `maximumScale: 1`, `userScalable: false` 추가
+
+#### 32-2. MiniPlayer ↔ MobileNav 간격 + 프로그레스바 ✅
+- [x] MiniPlayer `bottom-14` → `bottom-[62px]` (6px 간격)
+- [x] 프로그레스바를 MiniPlayer 하단 외부로 이동 (border-radius 클리핑 방지)
+- [x] MainContainer 하단 패딩 조정 (`pb-[130px]`/`pb-[68px]`)
+
+#### 32-3. 모바일 확장 플레이어 터치 충돌 수정 ✅
+- [x] 프로그레스바 래퍼에 `onTouchStart/Move/End stopPropagation` 추가
+
+#### 32-4. MOODY DJ 리네이밍 ✅
+- [x] `DjMode.tsx` title "AI DJ" → "MOODY DJ"
+- [x] `MobileExpandedPlayer.tsx` "AI DJ ON/OFF" → "MOODY DJ ON/OFF"
+- [x] `djMode.ts` 코멘트 텍스트 "MOODY DJ" 통일
+
+#### 32-5. 모바일 스크롤바 감추기 ✅
+- [x] `globals.css` `@media (max-width: 767px)` 스크롤바 숨김
+
+#### 32-6. 재생 버튼 안정성 개선 ✅
+- [x] `togglePlay` SDK fallback → REST API `/me/player/play|pause`
+- [x] SDK `player_state_changed` null → 자동 재연결
+- [x] audio-features sessionStorage 캐시 추가
+- [x] preferences 저장 디바운스 1초 → 2초
+
+#### 32-7. 하단 탭바 플로팅 글라스 ✅
+- [x] MobileNav `bottom-0` → `bottom-1.5 left-1.5 right-1.5` 플로팅
+- [x] inline glass → `glass-panel` 클래스 적용 (border-radius 20px)
+
+#### 32-8. 모바일 상단바 뒤로가기 ✅
+- [x] Header 뒤로가기 `hidden sm:flex` → 항상 표시 (`flex`)
+
+#### 32-9. 모바일 확장 플레이어 볼륨 조절 ✅
+- [x] 볼륨 슬라이더 + 음소거 토글 추가 (MdVolumeUp/MdVolumeOff)
+
+#### 32-10. Rate limit 최적화 ✅
+- [x] audio-features sessionStorage 캐시 (반복 호출 방지)
+- [x] preferences 디바운스 2초로 증가
+
+### Phase 33: 음악일기 제거 + 이모지→아이콘 + 3대 기능 추가 ✅
+
+#### 33-1. 음악일기 제거 ✅
+- [x] diary 페이지, API, 컴포넌트, 타입 삭제
+- [x] moody-note 레이아웃 단순화 (MyPageTabs 제거)
+- [x] MobileNav, NavigationMenu diary active 체크 제거
+- [x] moodyVoice getDiaryGreeting 제거
+- [x] MongoDB diary_notes 컬렉션 드롭
+
+#### 33-2. 이모지 → 아이콘 교체 ✅
+- [x] 비로그인 화면 이모지 → react-icons/md 아이콘 (for-you, report)
+- [x] ♪ 텍스트 → MdMusicNote 아이콘 (12개 파일)
+
+#### 33-3. 플레이리스트 무드 분석 ✅
+- [x] `/api/playlist-mood` POST API 생성
+- [x] PlaylistAnalysis 무드 분포 섹션 추가
+
+#### 33-4. 스마트 이어듣기 ✅
+- [x] playerContext에 smartContinuePrompt + appendToQueueAndPlay 추가
+- [x] SmartContinueToast 컴포넌트 생성
+- [x] layout.tsx에 SmartContinueToast 렌더
+
+#### 33-5. 무드 플로우 큐 ✅
+- [x] `/api/mood-flow` GET API 생성 (3-phase interpolation)
+- [x] 홈 페이지 flow 모드 추가 (프리셋 + 무드 선택)
+
+#### 33-6. Moody 주간 리캡 ✅
+- [x] `/api/weekly-recap` GET API 생성
+- [x] WeeklyRecap 카드 컴포넌트 생성
+- [x] 홈 페이지에 WeeklyRecap 삽입
+
+#### 33-7. moodyVoice 확장 ✅
+- [x] getMoodFlowComment, getMoodFlowReadyComment 추가
+- [x] getSmartContinueMessage 추가 (4개 랜덤 멘트)
+- [x] getWeeklyRecapComment 추가
+
+### Phase 34: 보안 설정 ✅
+- [x] `next.config.mjs` — security headers 추가 (X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, Referrer-Policy, Permissions-Policy, CSP)
+- [x] `public/robots.txt` — API 경로 크롤링 차단
+
+### Phase 35: 통합 클라이언트 캐시 ✅
+- [x] `src/lib/clientCache.ts` — 중앙 sessionStorage 캐시 유틸 (버전 관리, 자동 무효화)
+- [x] LibraryMenu, MobileLibrary 등 기존 분산 캐시 → `readCache`/`writeCache` 통합
+
+### Phase 36: 429/403 쿨다운 강화 ✅
+- [x] `src/lib/cooldown.ts` — 클라이언트 쿨다운 공유 모듈 (모듈 레벨 상태)
+- [x] `src/lib/spotify.ts` — 403 경로 블록 (5분), 429 재시도 2→1회 축소, 3초 대기 상한
+- [x] `src/app/api/playlists/route.ts` — spotifyFetch 큐 분리 → 직접 fetchOnce, Retry-After 기반 캐시 TTL
+- [x] LibraryMenu 429 감지 시 `setClientCooldown()` 호출
+
+### Phase 37: 마지막 재생곡 기억 ✅
+- [x] `src/lib/lastPlayed.ts` — localStorage 기반 저장/복원 (트랙 + 큐 최대 20곡)
+- [x] `src/lib/playerContext.tsx` — 트랙 변경 시 디바운스 저장, 마운트 시 복원 (자동재생 안 함)
+
+### Phase 38: 하단바 5→4개 ✅
+- [x] `src/components/mobile/MobileNav.tsx` — 검색 탭 제거 (홈/Pick/노트 + 보관함 = 4개)
+
+### Phase 39: 플레이리스트 기반 추천 강화 ✅
+- [x] `src/lib/forYouBase.ts` — 코어 데이터 수집 함수 (플레이리스트 프로필 포함)
+- [x] `src/lib/playlistFallback.ts` — 플레이리스트 기반 아티스트/장르 폴백 (30분 캐시)
+- [x] `src/app/api/for-you/core/route.ts` — 코어 데이터 엔드포인트 분리
+- [x] `src/app/api/for-you/sections/route.ts` — 섹션별 추천 (계절/무드)
+- [x] `src/app/api/for-you/artists/route.ts` — 아티스트 기반 추천
+- [x] `src/lib/djMode.ts` — 플레이리스트 아티스트 seed 추가
+- [x] `src/types/forYou.ts` — playlistProfile 타입 추가
+
+### Phase 40: 청취 통계 안내 ✅
+- [x] `src/app/(moody-note)/report/page.tsx` — "Spotify 최근 데이터 기반 분석 · 앱 내 별도 누적 없음" 안내 문구 추가
+
+### Phase 34-40 플레이리스트 로딩 버그 수정 ✅
+- [x] `src/app/api/playlists/route.ts` — spotifyFetch 큐 → 독립 fetchOnce 전환 (for-you 큐 블로킹 해소)
+- [x] `src/components/menu/LibraryMenu.tsx` — localStorage 영구 캐시 (`moodify_playlists`) 추가, API 실패 시 기존 데이터 유지
+- [x] `src/lib/spotify.ts` — 429 재시도 2회→1회 축소 (rate limit 악화 방지)
+- [x] Spotify tracks→items 필드명 변경 대응 (`item.tracks ?? item.items`)
