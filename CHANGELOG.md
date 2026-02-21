@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.1.0](https://github.com/vouxx/Moodify/compare/v1.0.0...v1.1.0) (2026-02-21)
+
+
+### 기능 추가
+
+* iOS/Android PWA 스플래시 스크린 추가 ([61e70bc](https://github.com/vouxx/Moodify/commit/61e70bcffd91b03b4924526373878078ffd23630))
+
+
+### 버그 수정
+
+* Like 버튼 Spotify API body 누락 수정 + 사이드바 카피라이트 추가 ([56404d7](https://github.com/vouxx/Moodify/commit/56404d73199b07d8abed5b38e10a3d27ea4e708b))
+
+
+### 리팩토링
+
+* WeeklyRecap 홈 → 무디 노트 페이지로 이동 ([0e183da](https://github.com/vouxx/Moodify/commit/0e183dac4da7297f785fe63750a93b5dadd33208))
+
 ## 1.0.0 (2026-02-21)
 
 
