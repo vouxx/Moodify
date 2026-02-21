@@ -249,3 +249,4 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-21 | iOS apple-touch-startup-image media query | device-width/height(CSS 논리픽셀) + -webkit-device-pixel-ratio + prefers-color-scheme 조합. 1px 오차로도 해당 기기에서 스플래시 미표시 |
 | 2026-02-21 | 스플래시 JPEG vs PNG | 스플래시는 투명도 불필요 → JPEG quality 85로 총 1.9MB (PNG 대비 ~70% 절약) |
 | 2026-02-21 | Android PWA 스플래시 자동 생성 | Android/Chrome은 manifest.json의 name + background_color + icons로 런타임에 스플래시 자동 생성. 별도 이미지 불필요 |
+| 2026-02-21 | Spotify PUT/DELETE Content-Type + body 불일치 | `Content-Type: application/json` 헤더 설정 시 Spotify가 body에서 ids를 읽음. query param만으로 ids 전달 시 body 비어있어 동작 실패. body에 `{ ids: [id] }` JSON 포함 필요 |

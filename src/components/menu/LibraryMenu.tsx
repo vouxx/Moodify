@@ -231,6 +231,11 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
           />
         ))}
       </div>
+      {!collapsed && (
+        <div className="shrink-0 text-center text-[10px] text-white/20 py-2">
+          © zei
+        </div>
+      )}
       <CreatePlaylistModal
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}

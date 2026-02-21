@@ -980,12 +980,20 @@
 
 ---
 
+## Phase 42: Like 버튼 수정 + 카피라이트 (2026-02-21) ✅
+
+**수정:**
+- `src/app/api/tracks/like/route.ts` — PUT/DELETE에서 `ids`를 query param 대신 JSON body(`{ ids: [id] }`)로 전달. `Content-Type: application/json` 설정 시 Spotify가 body에서 ids를 읽으므로 body 누락으로 동작 실패하던 버그 수정
+- `src/components/menu/LibraryMenu.tsx` — 왼쪽 패널 플레이리스트 목록 하단에 `© zei` 카피라이트 추가 (사이드바 접힘 시 숨김)
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 41 완료 (PWA 스플래시 스크린) |
+| 1 | 현재 어느 단계인가? | Phase 42 완료 (Like 버튼 수정 + 카피라이트) |
 | 2 | 다음에 할 일은? | 프로덕션 배포 + 기능 테스트 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4 | 지금까지 배운 것? | (이전 내용 +) sharp로 SVG radialGradient → PNG 합성, iOS apple-touch-startup-image media query (device-width/height + DPR + prefers-color-scheme), JPEG 스플래시가 PNG보다 ~70% 작음 |
-| 5 | 완료한 작업은? | Phase 1~41 완료 |
+| 5 | 완료한 작업은? | Phase 1~42 완료 |

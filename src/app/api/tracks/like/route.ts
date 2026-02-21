@@ -48,12 +48,13 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Missing track id" }, { status: 400 });
     }
 
-    const res = await spotifyFetch(`${SPOTIFY_API}?ids=${id}`, {
+    const res = await spotifyFetch(SPOTIFY_API, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${session.accessToken}`,
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({ ids: [id] }),
     });
 
     if (!res.ok) {
@@ -85,12 +86,13 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Missing track id" }, { status: 400 });
     }
 
-    const res = await spotifyFetch(`${SPOTIFY_API}?ids=${id}`, {
+    const res = await spotifyFetch(SPOTIFY_API, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${session.accessToken}`,
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({ ids: [id] }),
     });
 
     if (!res.ok) {

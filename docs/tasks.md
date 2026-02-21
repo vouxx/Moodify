@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 41 완료 ✅
+## Current Phase: Phase 42 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -609,3 +609,7 @@
   - iPhone SE ~ 16 Pro Max (12기종)
   - iPad 9.7" ~ Pro 12.9" (6기종)
   - `prefers-color-scheme` media query로 라이트/다크 자동 전환
+
+### Phase 42: Like 버튼 수정 + 카피라이트 ✅
+- [x] Like 버튼 Spotify API 호출 수정 — PUT/DELETE `ids` query param → JSON body 전환
+- [x] 왼쪽 패널 플레이리스트 하단 `© zei` 카피라이트 추가
