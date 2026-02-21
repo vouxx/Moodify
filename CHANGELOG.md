@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.1.1](https://github.com/vouxx/Moodify/compare/v1.1.0...v1.1.1) (2026-02-21)
+
+
+### 리팩토링
+
+* 카피라이트 사이드바 → 메인 레이아웃 하단 고정 배치 ([b021a5c](https://github.com/vouxx/Moodify/commit/b021a5c856b60b84a0d57db610afb4d0691da83f))
+* Sign In 버튼 텍스트 한글화 (로그인) ([6889143](https://github.com/vouxx/Moodify/commit/68891437205e5acb89c70bcd26cb650336ba7fda))
+
 ## [1.1.0](https://github.com/vouxx/Moodify/compare/v1.0.0...v1.1.0) (2026-02-21)
 
 
