@@ -614,6 +614,10 @@
 - [x] Like 버튼 Spotify API 호출 수정 — PUT/DELETE `ids` query param → JSON body 전환
 - [x] 왼쪽 패널 플레이리스트 하단 `© zei` 카피라이트 추가
 
+### Phase 43.1: 카피라이트 위치 이동 ✅
+- [x] 사이드바(`LibraryMenu.tsx`)에서 `© zei` 카피라이트 제거
+- [x] 메인 레이아웃(`layout.tsx`) 하단 여백에 `© 2026 zei. All rights reserved.` 고정 배치
+
 ### Phase 43: WeeklyRecap 홈 → 무디 노트 이동 ✅
 - [x] `WeeklyRecap.tsx` 컴포넌트 `components/home/` → `components/report/`로 이동
 - [x] 홈 페이지(`page.tsx`)에서 WeeklyRecap import + 렌더링 제거

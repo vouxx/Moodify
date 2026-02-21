@@ -988,6 +988,14 @@
 
 ---
 
+## Phase 43.1: 카피라이트 위치 이동 (2026-02-21) ✅
+
+**수정:**
+- `src/components/menu/LibraryMenu.tsx` — 사이드바 `© zei` 카피라이트 제거
+- `src/app/layout.tsx` — 메인 콘텐츠 영역 하단 여백에 `© 2026 zei. All rights reserved.` absolute 고정 배치
+
+---
+
 ## Phase 43: WeeklyRecap 홈 → 무디 노트 이동 (2026-02-21) ✅
 
 **이동:**
