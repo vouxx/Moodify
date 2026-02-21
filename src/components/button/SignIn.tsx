@@ -11,7 +11,7 @@ export default function SignIn() {
         onClick={() => signIn("spotify")}
         className="px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-sm font-medium transition-all hover:scale-105 cursor-pointer"
       >
-        Sign In
+        로그인
       </button>
     );
   }
