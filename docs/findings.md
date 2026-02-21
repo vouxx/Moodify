@@ -245,3 +245,7 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-19 | Turbopack `fs` import → API 전체 실패 | API 라우트에서 `import { writeFileSync } from "fs"` → Turbopack 에러 → 외부 try/catch가 삼켜서 `{ playlists: [], retry: true }` 반환. API 라우트에서 Node.js fs 모듈 절대 사용 금지 |
 | 2026-02-19 | Next.js 프로덕션 fetch 캐싱 | Route Handler 내 `fetch()` 호출이 기본적으로 Data Cache에 캐싱됨. `cache: "no-store"` 명시해야 매번 fresh fetch |
 | 2026-02-19 | Spotify rate limit 배치 전략 | 10개 동시 요청 → 429 빈번 발생. 3개씩 배치 + 200ms 간격이 안전한 수준 |
+| 2026-02-21 | PWA 스플래시 스크린 생성 방식 | sharp(Next.js 내장 의존성)로 SVG radialGradient 배경 생성 → icon-512x512.png 합성 → JPEG 출력. 추가 패키지 불필요 |
+| 2026-02-21 | iOS apple-touch-startup-image media query | device-width/height(CSS 논리픽셀) + -webkit-device-pixel-ratio + prefers-color-scheme 조합. 1px 오차로도 해당 기기에서 스플래시 미표시 |
+| 2026-02-21 | 스플래시 JPEG vs PNG | 스플래시는 투명도 불필요 → JPEG quality 85로 총 1.9MB (PNG 대비 ~70% 절약) |
+| 2026-02-21 | Android PWA 스플래시 자동 생성 | Android/Chrome은 manifest.json의 name + background_color + icons로 런타임에 스플래시 자동 생성. 별도 이미지 불필요 |

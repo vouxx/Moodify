@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 40 완료 ✅
+## Current Phase: Phase 41 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -599,3 +599,13 @@
 - [x] `src/components/menu/LibraryMenu.tsx` — localStorage 영구 캐시 (`moodify_playlists`) 추가, API 실패 시 기존 데이터 유지
 - [x] `src/lib/spotify.ts` — 429 재시도 2회→1회 축소 (rate limit 악화 방지)
 - [x] Spotify tracks→items 필드명 변경 대응 (`item.tracks ?? item.items`)
+
+### Phase 41: PWA 스플래시 스크린 ✅
+- [x] `scripts/generate-splash.mjs` — sharp 기반 스플래시 이미지 생성 스크립트
+- [x] `src/lib/splashScreens.ts` — 디바이스별 media query + 이미지 URL 메타데이터
+- [x] `src/app/layout.tsx` — `appleWebApp.startupImage` 추가
+- [x] `package.json` — `generate:splash` npm 스크립트 추가
+- [x] `public/splash/` — 36개 스플래시 이미지 생성 (18 디바이스 x light/dark)
+  - iPhone SE ~ 16 Pro Max (12기종)
+  - iPad 9.7" ~ Pro 12.9" (6기종)
+  - `prefers-color-scheme` media query로 라이트/다크 자동 전환

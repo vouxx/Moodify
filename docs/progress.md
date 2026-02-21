@@ -961,12 +961,31 @@
 
 ---
 
+## Phase 41: PWA 스플래시 스크린 (2026-02-21) ✅
+
+**생성:**
+- `scripts/generate-splash.mjs` — sharp 기반 스플래시 이미지 생성 스크립트 (globals.css 그라데이션을 SVG로 재현 → icon-512x512.png 합성 → JPEG 출력)
+- `src/lib/splashScreens.ts` — 18개 디바이스 × light/dark = 36개 `apple-touch-startup-image` 메타데이터 (device-width/height + DPR + prefers-color-scheme media query)
+- `public/splash/` — 36개 스플래시 이미지 (총 1.9MB, JPEG quality 85)
+
+**수정:**
+- `src/app/layout.tsx` — `appleWebApp.startupImage: SPLASH_STARTUP_IMAGES` 추가
+- `package.json` — `"generate:splash": "node scripts/generate-splash.mjs"` 스크립트 추가
+
+**주요 변경:**
+- iOS PWA 런치 스크린: 홈화면에서 앱 실행 시 앱 그라데이션 배경 + 중앙 아이콘 표시
+- 라이트/다크 모드: `prefers-color-scheme` media query로 시스템 테마에 맞는 스플래시 자동 선택
+- 대상: iPhone SE ~ 16 Pro Max (12기종) + iPad 9.7" ~ Pro 12.9" (6기종), portrait only
+- Android PWA: manifest.json의 background_color/theme_color/icons로 자동 생성 (추가 작업 불필요)
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 40 완료 (보안 + 통합캐시 + 쿨다운 + 마지막재생 + 하단바 + 플레이리스트추천 + 통계안내) |
+| 1 | 현재 어느 단계인가? | Phase 41 완료 (PWA 스플래시 스크린) |
 | 2 | 다음에 할 일은? | 프로덕션 배포 + 기능 테스트 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) Spotify rate limit Retry-After 8791초 발견, spotifyFetch 직렬 큐 블로킹 문제, localStorage 영구 캐시로 API 실패 회복, 모듈 레벨 쿨다운 상태 (Context 불필요), 403 경로별 블록 패턴, for-you 엔드포인트 3분할 (core/sections/artists), 플레이리스트 장르 가중치 추천 |
-| 5 | 완료한 작업은? | Phase 1~40 완료 |
+| 4 | 지금까지 배운 것? | (이전 내용 +) sharp로 SVG radialGradient → PNG 합성, iOS apple-touch-startup-image media query (device-width/height + DPR + prefers-color-scheme), JPEG 스플래시가 PNG보다 ~70% 작음 |
+| 5 | 완료한 작업은? | Phase 1~41 완료 |

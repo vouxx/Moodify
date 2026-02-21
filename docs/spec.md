@@ -176,6 +176,10 @@
 ### 19. PWA
 - manifest.json (standalone, theme_color: #c97282)
 - 앱 아이콘 (192x192, 512x512, maskable, apple-touch)
+- **스플래시 스크린**: 18개 디바이스 × light/dark = 36개 이미지 (iPhone SE~16 Pro Max, iPad 9.7"~Pro 12.9")
+  - `apple-touch-startup-image` 메타태그 (device-width/height + DPR + prefers-color-scheme media query)
+  - 앱 그라데이션 배경 + 중앙 아이콘 디자인, JPEG 포맷 (총 1.9MB)
+  - `npm run generate:splash`로 재생성 가능 (scripts/generate-splash.mjs)
 - Service Worker (오프라인 네비게이션 폴백)
 - 프로덕션에서만 SW 등록
 - 오프라인 페이지 (MoodyAvatar + 재시도 버튼)
