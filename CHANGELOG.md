@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
+
+## 1.0.0 (2026-02-21)
+
+
+### 버그 수정
+
+* 비로그인 UI 개선 — 로딩 분리 + 배너 위치 조정 + 인사/탭 비로그인 숨김 ([7ca997d](https://github.com/vouxx/Moodify/commit/7ca997df2657777edb3404982acf853806ecca99))
+* 사이드바 플레이리스트 0곡 표시 버그 수정 + 소유자 필터링 ([2d67c2c](https://github.com/vouxx/Moodify/commit/2d67c2cfacd7a826aaefac2027d265e3198a82e1))
+* 셔플/반복 설정 기기 간 동기화 (MongoDB 저장) ([58e08f9](https://github.com/vouxx/Moodify/commit/58e08f925182711a00d973a0731b7d45c2d49887))
+* 온보딩 선택 체크 아이콘 색상 accent(흰색) → pink(로즈핑크)로 변경 ([24ccee0](https://github.com/vouxx/Moodify/commit/24ccee006b40a22f9fe1a1b59c98a63fdf05f267))
+* 플레이리스트 API 캐시 개선 + 디버그 코드 제거 ([4c3b0ac](https://github.com/vouxx/Moodify/commit/4c3b0ace8d6de64488cd102d724b5785432dee50))
+
+
+### 기능 추가
+
+* 가사분석 + AI DJ + 음악일기 + 블렌드 + PWA + 디바이스 강화 + UI 통일 (Phase 23-29) ([1b6218b](https://github.com/vouxx/Moodify/commit/1b6218bf9dc16d9d5512d5d0d01ec822f26c077d))
+* 게스트 모드 + 핀 영구저장 + 온보딩 스킵 + 로딩 최적화 ([5b0caf3](https://github.com/vouxx/Moodify/commit/5b0caf34deee037fc5dc4229b78c0942b1f8b66e))
+* 모바일 UI + Moody 개인화 + For-You 확장 + 플레이리스트 분석 + Playwright E2E + 문서화 ([cac0d23](https://github.com/vouxx/Moodify/commit/cac0d23b082c539c066973c603189df8ba076b6c))
+* 비로그인 시 Moody Pick/노트/일기 안내 화면 추가 ([875d3ee](https://github.com/vouxx/Moodify/commit/875d3ee712c2a648435cc67ad6c0708b938f8594))
+* 직접 선택 모드 7카테고리 확장 (분위기/기분/상황/장르/국가/연대/템포) ([384b730](https://github.com/vouxx/Moodify/commit/384b7307011e648ac05f43c9a8e9ee18f876f022))
+* Liquid Glass UI + API 최적화 + 코드 정리 + 플레이리스트 429 안정화 ([897d15e](https://github.com/vouxx/Moodify/commit/897d15ed4e46a5cb5b41c2d928e9907490c3ab46))
+* Moodify v0.1.0-alpha — AI 무드 기반 음악 추천 스트리밍 사이트 ([97a8cc6](https://github.com/vouxx/Moodify/commit/97a8cc627bd00eb51633337bda1ad2f4f500167c))
+* Moody AI 캐릭터 + 퀴즈 추천 + Gemini Flash 연동 ([239fe6a](https://github.com/vouxx/Moodify/commit/239fe6a59c47503331f5f8b19bb26178ecd49ebe))
+* Phase 34-40 통합 구현 — 보안/캐시/쿨다운/마지막재생/하단바/추천강화/통계안내 ([041488d](https://github.com/vouxx/Moodify/commit/041488dced14c314d2c8e818450f93c4dad411b9))
+* UI/UX 디자인 전면 개선 + Moody 로고 + PiP 리디자인 ([8ffb0af](https://github.com/vouxx/Moodify/commit/8ffb0af99004d7568c3d2ab97558ef3cd2d449dc))
