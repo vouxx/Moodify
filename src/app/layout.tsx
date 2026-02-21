@@ -19,6 +19,7 @@ const MobileExpandedPlayer = dynamic(() => import("@/components/mobile/MobileExp
 const SmartContinueToast = dynamic(() => import("@/components/player/SmartContinueToast"));
 const CooldownBanner = dynamic(() => import("@/components/common/CooldownBanner"));
 
+import { SPLASH_STARTUP_IMAGES } from "@/lib/splashScreens";
 import DynamicBackground from "@/components/common/DynamicBackground";
 import { ToastProvider } from "@/components/common/Toast";
 import { ThemeProvider } from "@/lib/themeContext";
@@ -35,6 +36,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: 'black-translucent',
     title: 'Moodify',
+    startupImage: SPLASH_STARTUP_IMAGES,
   },
   icons: {
     icon: '/icons/icon-192x192.png',

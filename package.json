@@ -15,6 +15,7 @@
     "ship:patch": "standard-version --release-as patch && git push --follow-tags",
     "ship:minor": "standard-version --release-as minor && git push --follow-tags",
     "ship:major": "standard-version --release-as major && git push --follow-tags",
+    "generate:splash": "node scripts/generate-splash.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed"
