@@ -8,7 +8,6 @@ import GenreRecommendations from "@/components/recommend/GenreRecommendations";
 import RecentlyPlayedRecommendations from "@/components/recommend/RecentlyPlayedRecommendations";
 import HiddenGems from "@/components/recommend/HiddenGems";
 import RelatedArtists from "@/components/recommend/RelatedArtists";
-import ListeningPatterns from "@/components/recommend/ListeningPatterns";
 import MoodHistory from "@/components/recommend/MoodHistory";
 import Rediscover from "@/components/recommend/Rediscover";
 import SimilarTracks from "@/components/recommend/SimilarTracks";
@@ -180,10 +179,7 @@ export default function ForYouPage() {
       {/* === 내 기록 패널 === */}
       <div className="rounded-2xl bg-lineblack/50 p-4 mb-8">
         <RecentlyPlayed tracks={core?.recentlyPlayed ?? []} className="mb-4" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <ListeningPatterns data={core?.listeningPatterns} compact />
-          <MoodHistory compact />
-        </div>
+        <MoodHistory compact />
       </div>
 
       {/* === 추천 === */}

@@ -63,7 +63,7 @@ export default function Home() {
     if (!session?.accessToken) return;
     const timer = setTimeout(() => {
       fetch("/api/for-you/core").catch(() => {});
-    }, 3000);
+    }, 1000);
     return () => clearTimeout(timer);
   }, [session?.accessToken]);
 
@@ -102,7 +102,11 @@ export default function Home() {
     setShowOnboarding(false);
     // localStorage에 즉시 저장 (새로고침해도 다시 안 물어봄)
     localStorage.setItem(ONBOARDING_KEY, "true");
-    if (profile.nickname) setNickname(profile.nickname);
+    if (profile.nickname) {
+      setNickname(profile.nickname);
+      // UserMenu에 닉네임 즉시 반영
+      window.dispatchEvent(new CustomEvent("nickname-updated", { detail: profile.nickname }));
+    }
 
     try {
       const res = await fetch("/api/user/preferences", {
@@ -181,7 +185,7 @@ export default function Home() {
     }).catch(() => {});
   }, [situation, weather]);
 
-  const fetchRecommendations = useCallback(async () => {
+  const fetchRecommendations = useCallback(async (refresh = false) => {
     if (!session) return;
     if (!mood && !feeling && !weather && !situation && !genre && !region && !decade && !tempo) return;
 
@@ -198,6 +202,7 @@ export default function Home() {
       if (region) params.set("region", region);
       if (decade) params.set("decade", decade);
       if (tempo) params.set("tempo", tempo);
+      if (refresh) params.set("refresh", Date.now().toString());
 
       const res = await fetch(`/api/recommendations?${params}`);
 
@@ -348,6 +353,7 @@ export default function Home() {
       params.set("feeling", analyzedFeeling);
       if (analyzedGenres.length > 0) params.set("genres", analyzedGenres.join(","));
       if (weather) params.set("weather", weather.condition);
+      params.set("refresh", Date.now().toString());
 
       const res = await fetch(`/api/recommendations?${params}`);
       const data = await res.json();
@@ -658,7 +664,7 @@ export default function Home() {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={fetchRecommendations}
+              onClick={() => fetchRecommendations()}
               disabled={!hasSelection || tracksLoading}
               className={`px-6 py-3 rounded-full text-sm font-semibold transition-all ${
                 hasSelection && !tracksLoading
@@ -695,7 +701,7 @@ export default function Home() {
       {(mode === "auto" || mode === "quiz" || mode === "chat") && tracks.length > 0 && !tracksLoading && (
         <div className="mb-4 flex gap-2">
           <button
-            onClick={() => { setTracks([]); fetchRecommendations(); }}
+            onClick={() => { setTracks([]); fetchRecommendations(true); }}
             className="px-4 py-2 rounded-full text-sm text-lightgray hover:text-white border border-border hover:border-accent/30 transition-all"
           >
             다른 추천 받기

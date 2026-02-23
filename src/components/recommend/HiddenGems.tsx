@@ -2,6 +2,7 @@
 
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
+import Carousel from "@/components/common/Carousel";
 import Image from "next/image";
 
 interface Props {
@@ -24,7 +25,7 @@ export default function HiddenGems({ tracks }: Props) {
       <p className="text-xs text-lightgray mb-3">
         인기차트엔 없지만 네 취향에 딱이야
       </p>
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+      <Carousel>
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
           return (
@@ -60,7 +61,7 @@ export default function HiddenGems({ tracks }: Props) {
             </button>
           );
         })}
-      </div>
+      </Carousel>
     </div>
   );
 }

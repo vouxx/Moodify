@@ -3,6 +3,7 @@
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 import type { NewRelease } from "@/types/forYou";
+import Carousel from "@/components/common/Carousel";
 import Image from "next/image";
 
 interface Props {
@@ -28,7 +29,7 @@ export default function NewReleases({ releases }: Props) {
     <div className="mb-6 md:mb-8">
       <h2 className="text-lg font-bold mb-1">네가 좋아하는 아티스트가 새 곡 냈어!</h2>
       <p className="text-xs text-lightgray mb-3">최근 한 달 안에 나온 곡이야</p>
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+      <Carousel>
         {allTracks.map((track) => {
           const img = track.album.images[0]?.url;
           return (
@@ -67,7 +68,7 @@ export default function NewReleases({ releases }: Props) {
             </button>
           );
         })}
-      </div>
+      </Carousel>
     </div>
   );
 }

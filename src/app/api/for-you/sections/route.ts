@@ -9,7 +9,7 @@ import type { SpotifyTrack } from "@/lib/spotify";
 import type { ForYouSections, ForYouSectionWithTracks } from "@/types/forYou";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const CACHE_TTL = 30 * 60 * 1000;
+const CACHE_TTL = 2 * 60 * 60 * 1000; // 2시간
 
 function formatLabel(genre: string): string {
   return genre.split(/[\s-]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -42,22 +42,26 @@ export async function GET() {
     const searchResults = new Map<string, SpotifyTrack[]>();
     let sectionKeys: { key: string; label: string; type: "genre" | "artist" }[] = [];
 
-    // /me/ 호출이 먼저 완료되도록 대기 (429 방지)
-    await new Promise((r) => setTimeout(r, 2000));
+    // spotifyFetch 큐가 rate limit을 처리하므로 짧은 대기만
+    await new Promise((r) => setTimeout(r, 500));
 
-    if (base.sortedGenres.length > 0) {
-      sectionKeys = base.sortedGenres.map((g) => ({ key: g, label: formatLabel(g), type: "genre" as const }));
+    // 상위 3개 장르만 검색 (API 호출 절감)
+    const topGenres = base.sortedGenres.slice(0, 3);
+    if (topGenres.length > 0) {
+      sectionKeys = topGenres.map((g) => ({ key: g, label: formatLabel(g), type: "genre" as const }));
 
-      // 장르별 개별 검색 (OR 문법이 400 반환하므로)
-      for (const genre of base.sortedGenres) {
-        const query = new URLSearchParams({ q: genre, type: "track", limit: "10", market: "KR" });
-        const url = `${SPOTIFY_API}/search?${query}`;
-        const res = await spotifyFetch(url, { headers });
-        if (!res.ok) continue;
-        const data = await res.json();
-        const tracks = (data.tracks?.items ?? []).map((item: any) => extractTrack(item)).filter(Boolean) as SpotifyTrack[];
-        if (tracks.length > 0) searchResults.set(genre, tracks);
-      }
+      // 장르별 검색 병렬 실행
+      await Promise.all(
+        topGenres.map(async (genre) => {
+          const query = new URLSearchParams({ q: genre, type: "track", limit: "10", market: "KR" });
+          const url = `${SPOTIFY_API}/search?${query}`;
+          const res = await spotifyFetch(url, { headers });
+          if (!res.ok) return;
+          const data = await res.json();
+          const tracks = (data.tracks?.items ?? []).map((item: any) => extractTrack(item)).filter(Boolean) as SpotifyTrack[];
+          if (tracks.length > 0) searchResults.set(genre, tracks);
+        })
+      );
     }
 
     // 장르 결과 부족 시 아티스트 기반
@@ -118,8 +122,8 @@ export async function GET() {
         const config = getSeasonConfig(new Date().getMonth());
         const tracks: SpotifyTrack[] = [];
         const seen = new Set<string>(recentIdSet);
-        // 첫 2개 장르만 개별 검색
-        for (const genre of config.genres.slice(0, 2)) {
+        // 1개 장르만 검색 (API 호출 절감)
+        for (const genre of config.genres.slice(0, 1)) {
           const query = new URLSearchParams({ q: genre, type: "track", limit: "10", market: "KR" });
           const res = await spotifyFetch(`${SPOTIFY_API}/search?${query}`, { headers });
           if (!res.ok) continue;

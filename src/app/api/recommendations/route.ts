@@ -25,10 +25,13 @@ export async function GET(req: NextRequest) {
   const decade = searchParams.get("decade") as Decade | null;
   const tempo = searchParams.get("tempo") as Tempo | null;
   const genres = searchParams.get("genres");
+  const refresh = searchParams.get("refresh"); // "다른 추천 받기" 시 캐시 무시
 
   const cacheKey = `rec:${mood}:${feeling}:${weather}:${situation}:${genre}:${region}:${decade}:${tempo}:${genres ?? ""}`;
-  const cached = getCache<any>(cacheKey);
-  if (cached) return NextResponse.json(cached);
+  if (!refresh) {
+    const cached = getCache<any>(cacheKey);
+    if (cached) return NextResponse.json(cached);
+  }
 
   const params = buildRecommendationParams({
     mood: mood ?? undefined,

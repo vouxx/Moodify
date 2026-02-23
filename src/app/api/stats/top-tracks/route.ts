@@ -6,7 +6,7 @@ import { getCache, setCache } from "@/lib/cache";
 import { getPlaylistFallback } from "@/lib/playlistFallback";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const CACHE_TTL = 5 * 60 * 1000; // 5분
+const CACHE_TTL = 30 * 60 * 1000; // 30분
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);

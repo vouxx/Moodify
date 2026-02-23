@@ -61,19 +61,9 @@ async function _spotifyFetchInner(url: string, options: RequestInit): Promise<Re
       return res;
     }
 
-    // 429 처리: 1회 재시도 후 즉시 포기 (과도한 재시도는 rate limit 악화)
+    // 429 처리: 재시도 없이 즉시 포기 + 30초 전역 쿨다운
     if (res.status === 429) {
-      const retryAfter = parseInt(res.headers.get("Retry-After") ?? "3", 10);
-      _cooldownUntil = Date.now() + Math.max(retryAfter * 1000, 3000);
-
-      const wait = Math.min(retryAfter * 1000, 3000);
-      await new Promise((r) => setTimeout(r, wait));
-      const retry = await fetchWithTimeout(url, options);
-      if (retry.status !== 429) {
-        _cooldownUntil = 0;
-        return retry;
-      }
-
+      _cooldownUntil = Date.now() + 30_000;
       return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 });
     }
     return res;
@@ -260,6 +250,23 @@ export interface RecommendationParams {
  * Search API를 사용하여 장르 기반 추천을 구현합니다.
  * 각 장르별로 검색하고 결과를 섞어서 반환합니다.
  */
+/** 곡 이름 정규화 (리마스터/라이브 등 접미사 제거, 같은 곡의 다른 버전 중복 방지) */
+function normalizeTrackName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\s*[-–—]\s*(remaster(ed)?|deluxe|bonus|live|remix|edit|version|ver\.|acoustic|radio|anniversary|expanded|special).*$/i, "")
+    .replace(/\s*\((remaster(ed)?|deluxe|bonus|live|remix|edit|version|ver\.|acoustic|radio|anniversary|expanded|special|feat\.?)[^)]*\)/gi, "")
+    .replace(/\s*\[(remaster(ed)?|deluxe|bonus|live|remix|edit|version|ver\.|acoustic|radio)[^\]]*\]/gi, "")
+    .trim();
+}
+
+/** 곡 고유 키 생성 (name + primary artist) */
+function trackDedupeKey(track: { name: string; artists: { name: string }[] }): string {
+  const name = normalizeTrackName(track.name);
+  const artist = (track.artists[0]?.name ?? "").toLowerCase();
+  return `${name}::${artist}`;
+}
+
 export async function getRecommendations(
   accessToken: string,
   params: RecommendationParams
@@ -268,6 +275,8 @@ export async function getRecommendations(
   const genres = params.seed_genres.slice(0, 5);
   const debugLog: string[] = [];
   const trackMap = new Map<string, SpotifyTrack>();
+  // 곡 이름+아티스트 기반 중복 방지 (다른 앨범의 같은 곡 필터)
+  const seenTrackKeys = new Set<string>();
 
   async function search(q: string) {
     const query = new URLSearchParams({
@@ -288,10 +297,14 @@ export async function getRecommendations(
     }
 
     const data = await res.json();
-    const tracks: SpotifyTrack[] = data.tracks?.items ?? [];
+    const tracks: SpotifyTrack[] = (data.tracks?.items ?? []).filter(
+      (t: any) => t.is_playable !== false
+    );
     debugLog.push(`q="${q}" → ${tracks.length} tracks`);
     for (const track of tracks) {
-      if (!trackMap.has(track.id)) {
+      const key = trackDedupeKey(track);
+      if (!trackMap.has(track.id) && !seenTrackKeys.has(key)) {
+        seenTrackKeys.add(key);
         trackMap.set(track.id, track);
       }
     }
@@ -424,9 +437,53 @@ export async function getRecommendations(
     }
   }
 
-  // 인기도 순 정렬 → 셔플
-  const allTracks = Array.from(trackMap.values())
-    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+  // 오디오 특성 기반 정렬 (타겟 값이 있을 때만)
+  let allTracks = Array.from(trackMap.values());
+  const hasTargets = params.target_energy !== undefined || params.target_valence !== undefined || params.target_danceability !== undefined;
+
+  if (hasTargets && allTracks.length > 0) {
+    try {
+      // 배치로 오디오 특성 가져오기 (최대 100개)
+      const ids = allTracks.map((t) => t.id).slice(0, 100).join(",");
+      const afRes = await spotifyFetch(`${SPOTIFY_API}/audio-features?ids=${ids}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      if (afRes.ok) {
+        const afData = await afRes.json();
+        const featureMap = new Map<string, { energy: number; valence: number; danceability: number; tempo: number }>();
+        for (const f of afData.audio_features ?? []) {
+          if (f) featureMap.set(f.id, { energy: f.energy, valence: f.valence, danceability: f.danceability, tempo: f.tempo });
+        }
+
+        // 타겟과의 거리 계산하여 정렬
+        allTracks = allTracks.map((track) => {
+          const features = featureMap.get(track.id);
+          if (!features) return { ...track, _score: 1 };
+          let score = 0;
+          let count = 0;
+          if (params.target_energy !== undefined) { score += Math.abs(features.energy - params.target_energy); count++; }
+          if (params.target_valence !== undefined) { score += Math.abs(features.valence - params.target_valence); count++; }
+          if (params.target_danceability !== undefined) { score += Math.abs(features.danceability - params.target_danceability); count++; }
+          if (params.target_tempo !== undefined) { score += Math.abs((features.tempo - params.target_tempo) / 200); count++; }
+          return { ...track, _score: count > 0 ? score / count : 0.5 };
+        }).sort((a: any, b: any) => (a._score ?? 1) - (b._score ?? 1));
+
+        debugLog.push(`audio-features: scored ${featureMap.size}/${allTracks.length} tracks`);
+      } else {
+        debugLog.push(`audio-features: skipped (status=${afRes.status})`);
+        // 폴백: 인기도 순
+        allTracks.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+      }
+    } catch {
+      debugLog.push("audio-features: skipped (error)");
+      allTracks.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+    }
+  } else {
+    // 타겟 없으면 인기도 순
+    allTracks.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+  }
+
   const shuffled = shuffle(allTracks.slice(0, Math.max(limit * 2, allTracks.length)));
 
   return { tracks: shuffled.slice(0, limit), debugLog };
@@ -436,6 +493,8 @@ export async function getRecommendations(
 export function extractTrack(item: any): (SpotifyTrack & { added_at?: string }) | null {
   const track = item?.track ?? item?.item ?? item;
   if (!track?.id || !track?.uri || !track?.name || track.is_local) return null;
+  // 재생 불가 트랙 제외 (is_playable가 명시적으로 false인 경우만)
+  if (track.is_playable === false) return null;
 
   return {
     id: track.id,

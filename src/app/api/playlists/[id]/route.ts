@@ -1,11 +1,11 @@
 import { getServerSession } from "next-auth";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { getCache, setCache } from "@/lib/cache";
 import type { SpotifyTrack } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const CACHE_TTL = 5 * 60 * 1000; // 5분
+const CACHE_TTL = 15 * 60 * 1000; // 15분
 
 function extractTrack(item: any): (SpotifyTrack & { added_at?: string }) | null {
   const track = item?.track ?? item?.item ?? item;
@@ -42,7 +42,7 @@ async function fetchWithRetry(url: string, headers: Record<string, string>): Pro
 }
 
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
@@ -51,7 +51,14 @@ export async function GET(
   }
 
   const { id } = await params;
+  const after = request.nextUrl.searchParams.get("after");
 
+  // after 파라미터가 있으면 추가 트랙만 반환 (2차 요청)
+  if (after) {
+    return fetchRemainingTracks(after, session.accessToken);
+  }
+
+  // 전체 캐시가 있으면 바로 반환
   const cacheKey = `playlist:${id}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
@@ -59,7 +66,6 @@ export async function GET(
   const headers = { Authorization: `Bearer ${session.accessToken}` };
 
   try {
-    // 플레이리스트 메타데이터 + 첫 100개 트랙 (원래 방식)
     const playlistRes = await fetchWithRetry(`${SPOTIFY_API}/playlists/${id}`, headers);
 
     if (!playlistRes.ok) {
@@ -68,26 +74,13 @@ export async function GET(
 
     const data = await playlistRes.json();
 
-    // 첫 페이지 트랙 수집 (Spotify 응답 형식이 다양하므로 여러 경로 확인)
     const tracksObj = data.tracks ?? data.items ?? {};
     const firstItems: any[] = Array.isArray(tracksObj.items) ? tracksObj.items
       : Array.isArray(tracksObj) ? tracksObj : [];
     const total: number = tracksObj.total ?? firstItems.length;
+    const nextUrl: string | null = tracksObj.next ?? null;
 
-    // next URL을 따라가며 나머지 트랙 가져오기
-    const allItems = [...firstItems];
-    let nextUrl: string | null = tracksObj.next ?? null;
-    while (nextUrl) {
-      const tracksRes = await fetchWithRetry(nextUrl, headers);
-      if (!tracksRes.ok) break;
-      const page = await tracksRes.json();
-      const items = page.items ?? [];
-      if (items.length === 0) break;
-      allItems.push(...items);
-      nextUrl = page.next ?? null;
-    }
-
-    const tracks = allItems
+    const tracks = firstItems
       .map(extractTrack)
       .filter((t): t is SpotifyTrack & { added_at?: string } => t !== null);
 
@@ -107,11 +100,44 @@ export async function GET(
       followers: data.followers?.total ?? 0,
     };
 
-    const result = { playlist, tracks };
-    setCache(cacheKey, result, CACHE_TTL);
+    const result = {
+      playlist,
+      tracks,
+      hasMore: !!nextUrl,
+      nextUrl: nextUrl ?? undefined,
+    };
+
+    // 전체 데이터면 캐시, 부분이면 캐시 안 함
+    if (!nextUrl) {
+      setCache(cacheKey, result, CACHE_TTL);
+    }
+
     return NextResponse.json(result);
   } catch (err) {
     console.error("[playlists/id] Error:", err);
     return NextResponse.json({ error: "Failed to fetch playlist" }, { status: 500 });
   }
+}
+
+/** 나머지 트랙 페이지네이션 (2차 요청) */
+async function fetchRemainingTracks(startUrl: string, accessToken: string) {
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const allTracks: (SpotifyTrack & { added_at?: string })[] = [];
+
+  let nextUrl: string | null = startUrl;
+  while (nextUrl) {
+    const res = await fetchWithRetry(nextUrl, headers);
+    if (!res.ok) break;
+    const page = await res.json();
+    const items = page.items ?? [];
+    if (items.length === 0) break;
+
+    const tracks = items
+      .map(extractTrack)
+      .filter((t: any): t is SpotifyTrack & { added_at?: string } => t !== null);
+    allTracks.push(...tracks);
+    nextUrl = page.next ?? null;
+  }
+
+  return NextResponse.json({ tracks: allTracks });
 }

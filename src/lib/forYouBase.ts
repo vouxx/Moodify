@@ -4,7 +4,7 @@ import { getPlaylistFallback } from "@/lib/playlistFallback";
 import type { SpotifyTrack } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const BASE_CACHE_TTL = 5 * 60 * 1000; // 5분
+const BASE_CACHE_TTL = 30 * 60 * 1000; // 30분
 
 export interface PlaylistProfile {
   topGenres: string[];
@@ -185,7 +185,7 @@ export async function getTopTracksLong(accessToken: string, email: string): Prom
   }
 
   if (tracks.length > 0) {
-    setCache(cacheKey, tracks, 5 * 60 * 1000);
+    setCache(cacheKey, tracks, 30 * 60 * 1000);
   }
   return tracks;
 }

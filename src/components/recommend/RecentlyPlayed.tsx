@@ -2,6 +2,7 @@
 
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
+import Carousel from "@/components/common/Carousel";
 import Image from "next/image";
 import { MdMusicNote } from "react-icons/md";
 
@@ -24,7 +25,7 @@ export default function RecentlyPlayed({ tracks, className }: Props) {
     <div className={className ?? "mb-6 md:mb-8"}>
       <h2 className="text-lg font-bold mb-1">방금 들은 곡들이야</h2>
       <p className="text-xs text-lightgray mb-3">최근 재생 기록이야</p>
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+      <Carousel>
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
           const isCurrent = currentTrack?.id === track.id;
@@ -69,7 +70,7 @@ export default function RecentlyPlayed({ tracks, className }: Props) {
             </button>
           );
         })}
-      </div>
+      </Carousel>
     </div>
   );
 }

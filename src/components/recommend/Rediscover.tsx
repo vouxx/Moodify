@@ -2,6 +2,7 @@
 
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
+import Carousel from "@/components/common/Carousel";
 import Image from "next/image";
 
 interface Props {
@@ -22,7 +23,7 @@ export default function Rediscover({ tracks }: Props) {
     <div className="mb-6 md:mb-8">
       <h2 className="text-lg font-bold mb-1">다시 들어볼까?</h2>
       <p className="text-xs text-lightgray mb-3">예전에 자주 듣던 곡, 요즘은 안 듣고 있어요</p>
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+      <Carousel>
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
           return (
@@ -58,7 +59,7 @@ export default function Rediscover({ tracks }: Props) {
             </button>
           );
         })}
-      </div>
+      </Carousel>
     </div>
   );
 }

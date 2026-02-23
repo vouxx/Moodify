@@ -1011,12 +1011,68 @@
 
 ---
 
+## Phase 44: 13가지 이슈 일괄 수정 (2026-02-23) ✅
+
+### Batch 1: 핵심 버그 & UX
+
+**수정:**
+- `src/app/api/tracks/like/route.ts` — `spotifyFetch` → `directSpotifyFetch` (큐 바이패스, 8초 타임아웃)
+- `src/components/button/Like.tsx` — optimistic update + 에러 롤백 + 토스트 알림
+- `src/lib/spotify.ts` — `extractTrack`에 `is_playable === false` 필터, `getRecommendations`에도 필터 추가, `normalizeTrackName`/`trackDedupeKey` 중복 제거 함수, Audio Features 스코어링
+- `src/app/page.tsx` — `nickname-updated` 이벤트 발행, `fetchRecommendations(refresh)` 파라미터, 프리페치 3000→1000ms
+- `src/components/menu/UserMenu.tsx` — `nickname-updated` 이벤트 리슨
+- `src/components/playlist/PlaylistRecommendations.tsx` — 이름+아티스트 중복 제거, 새로고침 버튼, offset 기반 아티스트 로테이션
+
+### Batch 2: 추천 로직 개선
+
+**수정:**
+- `src/lib/spotify.ts` — `seenTrackKeys` Set으로 normalizedName+artist 중복 방지, Audio Features API 스코어링 (energy/valence/danceability/tempo)
+- `src/app/api/recommendations/route.ts` — `refresh` 파라미터로 캐시 바이패스
+- `src/app/page.tsx` — "다른 추천 받기" `onClick={() => fetchRecommendations(true)}`
+- `src/components/recommend/RelatedArtists.tsx` — X 버튼 + 블랙리스트 API + optimistic UI
+- `src/app/api/for-you/artists/route.ts` — MongoDB 블랙리스트 쿼리 + excludeIds 필터링
+
+### Batch 3: UI/UX 개선
+
+**생성:**
+- `src/components/common/Carousel.tsx` — 재사용 캐러셀 (ResizeObserver, scroll 이벤트, 좌우 화살표)
+
+**수정:**
+- 8개 추천 컴포넌트 Carousel 적용 — HiddenGems, SimilarTracks, RecentlyPlayed, Rediscover, SeasonalTracks, NewReleases, RelatedArtists, RecentlyPlayedRecommendations
+- `src/app/api/for-you/sections/route.ts` — 딜레이 2000→500ms, 장르 검색 `Promise.all` 병렬화
+- `src/app/api/for-you/core/route.ts` — `saveListeningHistory()` MongoDB 누적 저장, `getAccumulatedHistory()` 최대 500개 조회, `listening_history` 컬렉션 (unique index: spotifyId+played_at)
+- `src/app/api/artists/[id]/route.ts` — `include_groups=album,single,compilation`, `limit=50&market=KR`, 페이지네이션 (next URL), 최신순 정렬
+- `src/types/artist.ts` — `album_group` 필드 추가
+- `src/components/artist/ArtistAlbumGrid.tsx` — 필터 탭 (전체/앨범/싱글/컴필), 타입별 카운트, 필터별 앨범 표시
+
+---
+
+## Phase 45: 캐러셀 UX 개선 + 재생목록 번호 색상 (2026-02-23) ✅
+
+**수정:**
+- `src/components/common/Carousel.tsx` — 전면 리팩터링
+  - 마우스 드래그 스크롤 추가 (mousedown/mousemove/mouseup, 드래그 후 클릭 방지)
+  - 데스크톱 좌우 화살표 버튼 추가 (캐러셀 바깥 양옆 배치, 세로 길쭉한 직사각형)
+  - 버튼 항상 표시 (hover 불필요), 스크롤 끝 도달 시 해당 방향 버튼 자동 숨김
+  - 테마 변수 사용 (`bg-lineblack`, `border-border`, `text-lightgray`) → 라이트/다크 모드 대응
+  - 모바일에서 버튼 숨김 (`hidden md:flex`), 터치 드래그만 유지
+  - ResizeObserver + scroll 이벤트로 버튼 상태 실시간 갱신
+- `src/components/recommend/GenreRecommendations.tsx` — 인라인 `overflow-x-auto` div → `Carousel` 컴포넌트 교체 (장르 칩 + 트랙 목록)
+- `src/components/recommend/NowPlayingQueue.tsx` — 현재 재생 중 트랙 번호 색상 `text-accent` → `text-pink` (재생 바/곡명과 통일)
+
+**주요 변경:**
+- 캐러셀 데스크톱 UX: 드래그 + 버튼 양쪽 배치로 직관적 네비게이션
+- 캐러셀 버튼: `[◀] [캐러셀 콘텐츠] [▶]` flex 레이아웃, 콘텐츠 위에 겹치지 않음
+- 재생목록 번호: 전체 active 색상 text-pink 통일
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 43 완료 (WeeklyRecap 홈 → 무디 노트 이동) |
+| 1 | 현재 어느 단계인가? | Phase 45 완료 (캐러셀 UX 개선 + 재생목록 번호 색상) |
 | 2 | 다음에 할 일은? | 프로덕션 배포 + 기능 테스트 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) 컴포넌트의 성격(회고 vs 액션)에 맞는 페이지 배치가 UX 흐름에 중요 |
-| 5 | 완료한 작업은? | Phase 1~43 완료 |
+| 4 | 지금까지 배운 것? | (이전 내용 +) 캐러셀 버튼은 콘텐츠 위 overlay보다 양옆 flex 배치가 UX 우수, 테마 변수로 라이트/다크 동시 대응 |
+| 5 | 완료한 작업은? | Phase 1~45 완료 |

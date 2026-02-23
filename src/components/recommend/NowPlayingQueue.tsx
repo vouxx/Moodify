@@ -74,7 +74,7 @@ const SortableQueueItem = memo(function SortableQueueItem({ track, index, isCurr
             <span className="w-[2px] h-1/3 bg-pink animate-pulse rounded-full" style={{ animationDelay: "300ms" }} />
           </div>
         ) : isCurrent ? (
-          <span className="text-accent text-xs font-bold">{index + 1}</span>
+          <span className="text-pink text-xs font-bold">{index + 1}</span>
         ) : (
           <span className="text-xs text-lightgray/70">{index + 1}</span>
         )}

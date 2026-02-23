@@ -24,6 +24,16 @@ export default function UserMenu({ session }: { session: any }) {
       .catch(() => {});
   }, []);
 
+  // 온보딩 등에서 닉네임 변경 시 즉시 반영
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail) setNickname(detail);
+    };
+    window.addEventListener("nickname-updated", handler);
+    return () => window.removeEventListener("nickname-updated", handler);
+  }, []);
+
   // 외부 클릭 시 메뉴 닫기
   useEffect(() => {
     if (!menuToggle) return;
@@ -65,6 +75,8 @@ export default function UserMenu({ session }: { session: any }) {
       });
       setNickname(newNickname);
       setEditing(false);
+      // 다른 컴포넌트에도 반영
+      window.dispatchEvent(new CustomEvent("nickname-updated", { detail: newNickname }));
     } catch {} finally {
       setSaving(false);
     }

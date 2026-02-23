@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 43 완료 ✅
+## Current Phase: Phase 45 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -623,3 +623,31 @@
 - [x] 홈 페이지(`page.tsx`)에서 WeeklyRecap import + 렌더링 제거
 - [x] 무디 노트(`report/page.tsx`)에서 WeeklyRecap import + TasteOverview 위 최상단 배치
 - [x] 빌드 성공 확인
+
+### Phase 44: 13가지 이슈 일괄 수정 ✅
+
+#### Batch 1: 핵심 버그 & UX ✅
+- [x] Like 버튼 수정 — spotifyFetch → 직접 fetch, optimistic update, 토스트
+- [x] 재생 불가 트랙 필터링 — `extractTrack`에서 `is_playable === false` 제외
+- [x] 온보딩 반복 + 닉네임 미반영 — `nickname-updated` 커스텀 이벤트 발행/리슨
+- [x] 플레이리스트 추천 개선 — 이름+아티스트 기반 중복 제거, 새로고침 버튼 추가
+
+#### Batch 2: 추천 로직 개선 ✅
+- [x] 중복 곡 추천 방지 — `normalizeTrackName` + `trackDedupeKey` 중복 제거
+- [x] 추천 로직 개선 — Spotify Audio Features API 기반 유사도 스코어링
+- [x] "다른 곡 추천 받기" 수정 — `refresh` 파라미터로 캐시 바이패스
+- [x] 아티스트 추천 X 버튼 — 블랙리스트 API 연동, optimistic UI
+
+#### Batch 3: UI/UX 개선 ✅
+- [x] 무디픽 캐러셀 — 재사용 `Carousel.tsx` 컴포넌트, 8개 추천 섹션 적용
+- [x] 페이지 로딩 최적화 — 딜레이 2000→500ms, 장르 검색 병렬화
+- [x] 리스닝 패턴 MongoDB 축적 — `listening_history` 컬렉션, 최대 500개 누적
+- [x] 아티스트 디스코그래피 싱글/EP — `limit=50`, 필터 탭 (전체/앨범/싱글/컴필)
+- [x] 빌드 성공 확인
+
+### Phase 45: 캐러셀 UX 개선 + 재생목록 번호 색상 ✅
+- [x] Carousel 컴포넌트 마우스 드래그 스크롤 추가
+- [x] Carousel 데스크톱 좌우 화살표 버튼 추가 (캐러셀 바깥 양옆, 세로 길쭉형)
+- [x] Carousel 버튼 항상 표시 + 라이트/다크 모드 테마 변수 대응
+- [x] GenreRecommendations 인라인 스크롤 → Carousel 컴포넌트 교체
+- [x] NowPlayingQueue 현재 재생 트랙 번호 text-accent → text-pink 통일

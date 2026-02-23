@@ -4,6 +4,7 @@ import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 import type { IconType } from "react-icons";
 import { LuFlower2, LuSun, LuLeaf, LuSnowflake, LuMusic } from "react-icons/lu";
+import Carousel from "@/components/common/Carousel";
 import Image from "next/image";
 
 const SEASON_ICONS: Record<string, IconType> = {
@@ -45,7 +46,7 @@ export default function SeasonalTracks({ season, label, tracks }: Props) {
         <SeasonIcon size={20} className="shrink-0" /> {label}
       </h2>
       <p className="text-xs text-lightgray mb-3">계절에 어울리는 음악을 골라봤어</p>
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2">
+      <Carousel>
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
           return (
@@ -81,7 +82,7 @@ export default function SeasonalTracks({ season, label, tracks }: Props) {
             </button>
           );
         })}
-      </div>
+      </Carousel>
     </div>
   );
 }

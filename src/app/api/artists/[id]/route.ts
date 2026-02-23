@@ -75,7 +75,10 @@ export async function GET(
     }
 
     let albums: any[] = [];
-    const albumsRes = await spotifyFetch(`${SPOTIFY_API}/artists/${id}/albums?include_groups=album,single`, { headers });
+    const albumsRes = await spotifyFetch(
+      `${SPOTIFY_API}/artists/${id}/albums?include_groups=album,single,compilation&limit=50&market=KR`,
+      { headers },
+    );
     if (albumsRes.ok) {
       const albumsData = await albumsRes.json();
       albums = (albumsData.items ?? []).map((a: any) => ({
@@ -85,7 +88,29 @@ export async function GET(
         release_date: a.release_date ?? "",
         total_tracks: a.total_tracks ?? 0,
         album_type: a.album_type ?? "album",
+        album_group: a.album_group ?? a.album_type ?? "album",
       }));
+
+      // 50개 이상이면 다음 페이지도 가져오기
+      if (albumsData.next) {
+        const nextRes = await spotifyFetch(albumsData.next, { headers });
+        if (nextRes.ok) {
+          const nextData = await nextRes.json();
+          const more = (nextData.items ?? []).map((a: any) => ({
+            id: a.id,
+            name: a.name,
+            images: a.images ?? [],
+            release_date: a.release_date ?? "",
+            total_tracks: a.total_tracks ?? 0,
+            album_type: a.album_type ?? "album",
+            album_group: a.album_group ?? a.album_type ?? "album",
+          }));
+          albums = [...albums, ...more];
+        }
+      }
+
+      // 최신순 정렬
+      albums.sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""));
     }
 
     const result = { artist, topTracks, albums };

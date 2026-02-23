@@ -2,6 +2,7 @@
 
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
+import Carousel from "@/components/common/Carousel";
 import Image from "next/image";
 
 interface Props {
@@ -40,7 +41,7 @@ export default function SimilarTracks({ basedOn, tracks }: Props) {
         </div>
       </div>
 
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+      <Carousel>
         {tracks.map((track) => {
           const img = track.album.images[0]?.url;
           return (
@@ -76,7 +77,7 @@ export default function SimilarTracks({ basedOn, tracks }: Props) {
             </button>
           );
         })}
-      </div>
+      </Carousel>
     </div>
   );
 }

@@ -23,11 +23,12 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 - **직접 선택**: 7카테고리 59가지 (분위기/기분/상황/장르/국가/연대/템포)
 - **채팅 모드**: 자연어 입력 → AI 무드 분석
 
-### 나를 위한 추천
+### 나를 위한 추천 (Moody Pick)
 - 리스닝 패턴 (시간대별 분석) + 무드 히스토리 (MongoDB)
 - 최근 재생 + 숨겨진 보석 (popularity < 40) + 장르 추천
 - 다시 들어볼까? (재발견) + 유사 트랙 추천
 - 신곡 알림 (30일 내) + 계절 추천 + 관련 아티스트
+- 캐러셀 UX: 마우스 드래그 스크롤 + 데스크톱 좌우 화살표 버튼
 
 ### Moody 노트 (취향 분석)
 - **주간 리캡**: 이번 주 청취 통계 (곡 수/시간/탑 아티스트/탑 무드 + Moody 코멘트)
@@ -128,7 +129,7 @@ src/
 │   ├── blend/              # 취향 블렌드
 │   ├── lyrics/             # 가사 (LyricsPanel, LyricsAnalysis)
 │   ├── player/             # 플레이어 (SmartContinueToast)
-│   └── common/             # 공통 (Toast, MoodyAvatar, MoodyMessage, AppGate, LandingScreen)
+│   └── common/             # 공통 (Toast, MoodyAvatar, MoodyMessage, Carousel, AppGate, LandingScreen)
 ├── layout/                 # 레이아웃 (Header, LeftSide, Player, RightSide)
 ├── lib/                    # 유틸리티 + Context + 훅
 │   ├── playerContext.tsx    # 플레이어 전역 상태

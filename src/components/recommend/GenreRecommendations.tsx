@@ -5,6 +5,7 @@ import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 import type { ForYouSectionWithTracks } from "@/types/forYou";
 import Image from "next/image";
+import Carousel from "@/components/common/Carousel";
 
 interface Props {
   sections: ForYouSectionWithTracks[];
@@ -29,7 +30,7 @@ export default function GenreRecommendations({ sections }: Props) {
       <p className="text-xs text-lightgray mb-3">네가 좋아하는 장르에서 골라봤어</p>
 
       {/* 장르 칩 */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1 mb-4 -mx-4 px-4 md:mx-0 md:px-0">
+      <Carousel className="mb-4">
         {sections.map((s, i) => (
           <button
             key={s.section.name}
@@ -43,10 +44,10 @@ export default function GenreRecommendations({ sections }: Props) {
             {s.section.label}
           </button>
         ))}
-      </div>
+      </Carousel>
 
       {/* 선택된 장르 트랙 */}
-      <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+      <Carousel>
         {current.tracks.map((track) => {
           const img = track.album.images[0]?.url;
           return (
@@ -82,7 +83,7 @@ export default function GenreRecommendations({ sections }: Props) {
             </button>
           );
         })}
-      </div>
+      </Carousel>
     </div>
   );
 }

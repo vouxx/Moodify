@@ -14,4 +14,5 @@ export interface ArtistAlbum {
   release_date: string;
   total_tracks: number;
   album_type: string;
+  album_group?: string;
 }

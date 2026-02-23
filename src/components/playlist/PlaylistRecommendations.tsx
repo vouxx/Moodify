@@ -1,17 +1,33 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
-import { IoAdd } from "react-icons/io5";
+import { IoAdd, IoRefresh } from "react-icons/io5";
 import { MdMusicNote } from "react-icons/md";
 
 interface Props {
   playlistId: string;
   tracks: SpotifyTrack[];
+}
+
+/** 곡 이름 정규화 (리마스터, 라이브 등 접미사 제거) */
+function normalizeTrackName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\s*[-–—]\s*(remaster(ed)?|deluxe|bonus|live|remix|edit|version|ver\.|acoustic|radio).*$/i, "")
+    .replace(/\s*\((remaster(ed)?|deluxe|bonus|live|remix|edit|version|ver\.|acoustic|radio)[^)]*\)/gi, "")
+    .trim();
+}
+
+/** 곡 고유 키 생성 (같은 곡의 다른 버전 중복 방지) */
+function trackKey(track: SpotifyTrack): string {
+  const name = normalizeTrackName(track.name);
+  const artist = track.artists[0]?.name.toLowerCase() ?? "";
+  return `${name}::${artist}`;
 }
 
 export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
@@ -20,50 +36,80 @@ export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
   const [loading, setLoading] = useState(true);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
-  const fetchedRef = useRef(false);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const fetchingRef = useRef(false);
 
-  useEffect(() => {
-    if (fetchedRef.current || tracks.length === 0) return;
-    fetchedRef.current = true;
+  const fetchRecs = useCallback(async (offset = 0) => {
+    if (tracks.length === 0 || fetchingRef.current) return;
+    fetchingRef.current = true;
+    setLoading(true);
 
-    const fetchRecs = async () => {
-      const artistCount = new Map<string, { name: string; count: number }>();
-      for (const t of tracks) {
-        for (const a of t.artists) {
-          const existing = artistCount.get(a.id);
-          if (existing) existing.count++;
-          else artistCount.set(a.id, { name: a.name, count: 1 });
-        }
+    const artistCount = new Map<string, { name: string; count: number }>();
+    for (const t of tracks) {
+      for (const a of t.artists) {
+        const existing = artistCount.get(a.id);
+        if (existing) existing.count++;
+        else artistCount.set(a.id, { name: a.name, count: 1 });
       }
-      const topArtists = Array.from(artistCount.values())
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 3)
-        .map((a) => a.name);
+    }
+    const allArtists = Array.from(artistCount.values())
+      .sort((a, b) => b.count - a.count)
+      .map((a) => a.name);
 
-      const existingIds = new Set(tracks.map((t) => t.id));
-      const allRecs: SpotifyTrack[] = [];
+    // offset으로 다른 아티스트 세트 선택 (새로고침 시)
+    const startIdx = (offset * 3) % Math.max(allArtists.length, 1);
+    const topArtists = allArtists.slice(startIdx, startIdx + 3);
+    // 부족하면 앞에서 채우기
+    if (topArtists.length < 3) {
+      for (const a of allArtists) {
+        if (!topArtists.includes(a)) topArtists.push(a);
+        if (topArtists.length >= 3) break;
+      }
+    }
 
-      try {
-        for (const artist of topArtists) {
-          const params = new URLSearchParams({ q: artist, type: "track", limit: "5" });
-          const res = await fetch(`/api/search?${params}`);
-          if (!res.ok) continue;
-          const data = await res.json();
-          for (const t of data.tracks ?? []) {
-            if (!existingIds.has(t.id) && !allRecs.some((r) => r.id === t.id)) {
-              allRecs.push(t);
-            }
-            if (allRecs.length >= 5) break;
+    // 기존 곡의 ID + 이름 키 세트
+    const existingIds = new Set(tracks.map((t) => t.id));
+    const existingKeys = new Set(tracks.map(trackKey));
+    const allRecs: SpotifyTrack[] = [];
+    const seenKeys = new Set<string>();
+
+    try {
+      for (const artist of topArtists) {
+        const searchOffset = offset > 0 ? `&offset=${offset * 5}` : "";
+        const params = new URLSearchParams({ q: artist, type: "track", limit: "10" });
+        const res = await fetch(`/api/search?${params}${searchOffset}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        for (const t of data.tracks ?? []) {
+          const key = trackKey(t);
+          if (
+            !existingIds.has(t.id) &&
+            !existingKeys.has(key) &&
+            !seenKeys.has(key) &&
+            !allRecs.some((r) => r.id === t.id)
+          ) {
+            seenKeys.add(key);
+            allRecs.push(t);
           }
           if (allRecs.length >= 5) break;
         }
-        setRecs(allRecs.slice(0, 5));
-      } catch {}
-      setLoading(false);
-    };
-
-    fetchRecs();
+        if (allRecs.length >= 5) break;
+      }
+      setRecs(allRecs.slice(0, 5));
+    } catch {}
+    setLoading(false);
+    fetchingRef.current = false;
   }, [tracks]);
+
+  useEffect(() => {
+    fetchRecs(0);
+  }, [fetchRecs]);
+
+  const handleRefresh = () => {
+    const next = refreshCount + 1;
+    setRefreshCount(next);
+    fetchRecs(next);
+  };
 
   const handleAdd = async (track: SpotifyTrack) => {
     setAddingId(track.id);
@@ -110,9 +156,20 @@ export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
 
   return (
     <div className="mt-8 pt-6 border-t border-white/5">
-      <div className="mb-3">
-        <h3 className="text-sm font-bold text-white">추천 곡</h3>
-        <p className="text-xs text-lightgray mt-0.5">이 플레이리스트와 어울리는 곡</p>
+      <div className="flex items-center justify-between mb-3">
+        <div>
+          <h3 className="text-sm font-bold text-white">추천 곡</h3>
+          <p className="text-xs text-lightgray mt-0.5">이 플레이리스트와 어울리는 곡</p>
+        </div>
+        <button
+          onClick={handleRefresh}
+          disabled={loading}
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-lightgray hover:text-white hover:bg-white/5 transition-all"
+          title="다른 추천 보기"
+        >
+          <IoRefresh size={14} />
+          <span>새로고침</span>
+        </button>
       </div>
 
       <div className="mt-1">
@@ -171,7 +228,7 @@ export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
                     ))}
                   </p>
                 </div>
-                {/* 추가 버튼 (모바일에서도 보이도록 제목 옆) */}
+                {/* 추가 버튼 */}
                 <button
                   onClick={(e) => { e.stopPropagation(); if (!isAdded) handleAdd(track); }}
                   disabled={addingId === track.id || isAdded}
