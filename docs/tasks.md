@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 45 완료 ✅
+## Current Phase: Phase 46 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -651,3 +651,6 @@
 - [x] Carousel 버튼 항상 표시 + 라이트/다크 모드 테마 변수 대응
 - [x] GenreRecommendations 인라인 스크롤 → Carousel 컴포넌트 교체
 - [x] NowPlayingQueue 현재 재생 트랙 번호 text-accent → text-pink 통일
+
+### Phase 46: 로그아웃 시 게스트 모드 초기화 ✅
+- [x] UserMenu 로그아웃 시 `moodify_guest` localStorage 제거 — 다음 방문 시 랜딩 화면 표시

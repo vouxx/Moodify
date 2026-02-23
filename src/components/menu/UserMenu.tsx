@@ -147,7 +147,10 @@ export default function UserMenu({ session }: { session: any }) {
         )}
 
         <button
-          onClick={() => signOut()}
+          onClick={() => {
+            localStorage.removeItem("moodify_guest");
+            signOut();
+          }}
           className="flex justify-between items-center w-full h-9 px-3 text-sm text-lightgray hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
         >
           로그아웃
