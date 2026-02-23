@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 46 완료 ✅
+## Current Phase: Phase 47 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -654,3 +654,6 @@
 
 ### Phase 46: 로그아웃 시 게스트 모드 초기화 ✅
 - [x] UserMenu 로그아웃 시 `moodify_guest` localStorage 제거 — 다음 방문 시 랜딩 화면 표시
+
+### Phase 47: 토스트 메시지 테마 대응 ✅
+- [x] Toast 컴포넌트 `bg-black/85` → `glass-panel` 적용 — 라이트/다크모드 자동 대응
