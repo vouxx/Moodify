@@ -29,6 +29,15 @@ Next.js 14 + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
 3. **완료 후**: `docs/tasks.md` 체크리스트 업데이트 + `docs/progress.md`에 작업 내역/파일 목록 기록
 4. **Phase 변경 시**: `docs/tasks.md`의 Current Phase 업데이트
 
+## 커밋 전 필수 규칙 (절대 생략 금지)
+
+**git commit 전에 반드시 docs/ 업데이트를 먼저 완료해야 한다.**
+
+- `docs/tasks.md` — 해당 작업 체크리스트 추가/완료 처리 + Current Phase 업데이트
+- `docs/progress.md` — 작업 내역 + 수정 파일 목록 기록 + 5-Question Reboot Check 업데이트
+- docs 파일을 코드 변경과 **같은 커밋에 포함**시킨다
+- docs 업데이트 없이 커밋하지 않는다 (아무리 작은 변경이라도)
+
 ## 5-Question Reboot Check
 
 컨텍스트 초기화 시 `docs/progress.md` 하단의 표를 확인:
