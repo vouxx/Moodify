@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.2.0](https://github.com/vouxx/Moodify/compare/v1.1.1...v1.2.0) (2026-02-23)
+
+
+### 기능 추가
+
+* 캐러셀 드래그 스크롤 + 데스크톱 화살표 버튼 + 재생목록 번호 핑크 통일 ([b29e17a](https://github.com/vouxx/Moodify/commit/b29e17a5d5d0562332d3e731b66158a8aa2abc5e))
+
+
+### 버그 수정
+
+* 로그아웃 시 게스트 모드 localStorage 초기화 → 랜딩 화면 정상 표시 ([fa91d33](https://github.com/vouxx/Moodify/commit/fa91d33a3c975213c3558495923dbba2895d9cd0))
+* 토스트 메시지 라이트모드 가독성 수정 (glass-panel 테마 대응) ([aae5a54](https://github.com/vouxx/Moodify/commit/aae5a5465d152259e86a4fb9c2c9379cc13ac0fa))
+
 ### [1.1.1](https://github.com/vouxx/Moodify/compare/v1.1.0...v1.1.1) (2026-02-21)
 
 
