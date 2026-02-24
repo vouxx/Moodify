@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 49 완료 ✅
+## Current Phase: Phase 50 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -680,3 +680,11 @@
 - [x] 빌드 성공 확인
 - [x] Playwright 검증 — 코드 검증 12개 + 스모크 5개 = 17/17 통과 (`e2e/api-reduction.spec.ts`)
 - [x] 기존 E2E 스모크 테스트 14/14 통과 (`e2e/smoke.spec.ts`)
+
+### Phase 50: 카피라이트 버전 표시 + 자동 버전 관리 ✅
+- [x] `src/lib/version.ts` — `APP_VERSION` 상수 생성
+- [x] `scripts/version-updater.js` — standard-version용 커스텀 updater
+- [x] `.versionrc` — `bumpFiles`에 `version.ts` 추가
+- [x] `src/app/layout.tsx` — footer에 `v{APP_VERSION}` 표시
+- [x] `CLAUDE.md` — 버전 관리 규칙 섹션 추가
+- [x] 빌드 성공 확인

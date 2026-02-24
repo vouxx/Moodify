@@ -1143,12 +1143,25 @@
 
 ---
 
+## Phase 50: 카피라이트 버전 표시 + 자동 버전 관리 (2026-02-24) ✅
+
+**생성:**
+- `src/lib/version.ts` — `APP_VERSION` 상수 (standard-version이 자동 bump)
+- `scripts/version-updater.js` — plain-text 파일용 커스텀 updater (readVersion/writeVersion)
+
+**수정:**
+- `.versionrc` — `bumpFiles` 배열 추가 (package.json, package-lock.json, version.ts)
+- `src/app/layout.tsx` — footer에 `v{APP_VERSION}` import + 표시
+- `CLAUDE.md` — 버전 관리 규칙 섹션 추가
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 49 완료 (Spotify API 호출 수 감축) |
-| 2 | 다음에 할 일은? | Playwright 테스트 포함 커밋 + 프로덕션 배포 |
+| 1 | 현재 어느 단계인가? | Phase 50 완료 (카피라이트 버전 표시 + 자동 버전 관리) |
+| 2 | 다음에 할 일은? | 프로덕션 배포 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4 | 지금까지 배운 것? | (이전 내용 +) Spotify Dev Mode rate limit은 롤링 30초 윈도우, 동시성 줄이고 호출 수 자체를 줄이는 게 핵심 |
-| 5 | 완료한 작업은? | Phase 1~49 완료 |
+| 5 | 완료한 작업은? | Phase 1~50 완료 |

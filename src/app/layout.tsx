@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import "./globals.css";
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { APP_VERSION } from '@/lib/version';
 import SessionProvider from '@/components/common/SessionProvider'
 import { PlayerProvider } from '@/lib/playerContext'
 import LeftSide from "@/layout/LeftSide";
@@ -88,7 +89,7 @@ export default async function RootLayout({
                     <MobileBottomSpacer />
                   </div>
                   <footer className="absolute bottom-0 left-0 right-0 text-center text-[10px] text-white/20 h-5 leading-5">
-                    © 2026 zei. All rights reserved.
+                    © 2026 zei. All rights reserved. · v{APP_VERSION}
                   </footer>
                 </DynamicBackground>
                 {/* RightSide - 데스크탑 이상, 토글 가능 */}

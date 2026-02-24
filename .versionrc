@@ -1,4 +1,9 @@
 {
+  "bumpFiles": [
+    { "filename": "package.json", "type": "json" },
+    { "filename": "package-lock.json", "type": "json" },
+    { "filename": "src/lib/version.ts", "type": "plain-text", "updater": "scripts/version-updater.js" }
+  ],
   "types": [
     { "type": "feat", "section": "기능 추가" },
     { "type": "fix", "section": "버그 수정" },

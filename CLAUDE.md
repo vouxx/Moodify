@@ -50,6 +50,15 @@ Next.js 14 + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
 
 Phase 상태: ⏸️ 대기 → 🔄 진행 중 → ✅ 완료
 
+## 버전 관리
+
+- 앱 버전은 `src/lib/version.ts`의 `APP_VERSION` 상수에 저장
+- `npm run ship` 실행 시 `standard-version`이 `.versionrc`의 `bumpFiles` 설정을 통해 자동으로 버전 업데이트:
+  - `package.json` / `package-lock.json` (json)
+  - `src/lib/version.ts` (plain-text, `scripts/version-updater.js`)
+- `layout.tsx` footer에서 `APP_VERSION`을 import하여 `© 2026 zei · v{APP_VERSION}` 형태로 표시
+- **절대 수동으로 `version.ts`를 수정하지 않는다** — `npm run ship`이 자동 처리
+
 ## 네이밍 규칙
 
 | 대상 | 규칙 | 예시 |
