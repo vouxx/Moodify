@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.2.1](https://github.com/vouxx/Moodify/compare/v1.2.0...v1.2.1) (2026-02-24)
+
+
+### 성능 개선
+
+* 페이지 로딩 성능 개선 + Spotify API 호출 수 감축 ([cb5532c](https://github.com/vouxx/Moodify/commit/cb5532cf136f20c04ede1dda3ff251d2e4d62dec))
+
 ## [1.2.0](https://github.com/vouxx/Moodify/compare/v1.1.1...v1.2.0) (2026-02-23)
 
 
