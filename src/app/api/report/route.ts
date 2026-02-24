@@ -123,8 +123,9 @@ export async function GET() {
       avgPopularity = Math.round(pops.reduce((a, b) => a + b, 0) / pops.length);
     }
 
-    // 최근 재생 → 리스닝 패턴
+    // 최근 재생 → 리스닝 패턴 + 클라이언트용 트랙 데이터
     let listeningPatterns = null;
+    const recentTracksForClient: { id: string; duration_ms: number; artists: { id: string; name: string }[]; played_at?: string }[] = [];
     if (recentRes.ok) {
       const data = await recentRes.json();
       const seen = new Set<string>();
@@ -134,6 +135,12 @@ export async function GET() {
         if (track && !seen.has(track.id)) {
           seen.add(track.id);
           recentTracks.push({ played_at: item.played_at, artists: track.artists });
+          recentTracksForClient.push({
+            id: track.id,
+            duration_ms: track.duration_ms,
+            artists: track.artists,
+            played_at: item.played_at,
+          });
         }
       }
       const artistGenreMap = new Map<string, string[]>();
@@ -228,8 +235,9 @@ export async function GET() {
       badges,
     };
 
-    setCache(cacheKey, result, CACHE_TTL);
-    return NextResponse.json(result);
+    const fullResponse = { ...result, recentTracks: recentTracksForClient };
+    setCache(cacheKey, fullResponse, CACHE_TTL);
+    return NextResponse.json(fullResponse);
   } catch (err) {
     console.error("[report] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

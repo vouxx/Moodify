@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 
 type Theme = "dark" | "light";
 
@@ -20,18 +20,12 @@ export function useTheme() {
 const STORAGE_KEY = "moodify_theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
-
-  // 초기 로드 시 localStorage에서 테마 복원
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-      if (saved === "light" || saved === "dark") {
-        setTheme(saved);
-        document.documentElement.classList.toggle("dark", saved === "dark");
-      }
-    } catch {}
-  }, []);
+  // blocking script에서 이미 classList를 설정했으므로 DOM에서 읽어 동기화
+  const [theme, setTheme] = useState<Theme>(() =>
+    typeof window !== "undefined" && document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light"
+  );
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {

@@ -12,6 +12,7 @@ import AlbumHeader from "@/components/album/AlbumHeader";
 import Link from "next/link";
 import { FaPlay } from "react-icons/fa";
 import { IoMdShuffle } from "react-icons/io";
+import { AlbumSkeleton } from "@/components/common/Skeleton";
 
 export default function AlbumPage() {
   const { id } = useParams<{ id: string }>();
@@ -58,13 +59,7 @@ export default function AlbumPage() {
     return () => { cancelled = true; };
   }, [status, id]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <AlbumSkeleton />;
 
   if (!album) {
     return <p className="text-lightgray text-center mt-20">앨범을 불러올 수 없습니다</p>;

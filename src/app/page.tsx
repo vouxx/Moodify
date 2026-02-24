@@ -3,15 +3,15 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
-import MoodSelector from "@/components/recommend/MoodSelector";
-import FeelingSelector from "@/components/recommend/FeelingSelector";
-import SituationSelector from "@/components/recommend/SituationSelector";
-import GenreSelector from "@/components/recommend/GenreSelector";
-import RegionSelector from "@/components/recommend/RegionSelector";
-import DecadeSelector from "@/components/recommend/DecadeSelector";
-import TempoSelector from "@/components/recommend/TempoSelector";
 import TrackList from "@/components/recommend/TrackList";
 import dynamic from "next/dynamic";
+const MoodSelector = dynamic(() => import("@/components/recommend/MoodSelector"));
+const FeelingSelector = dynamic(() => import("@/components/recommend/FeelingSelector"));
+const SituationSelector = dynamic(() => import("@/components/recommend/SituationSelector"));
+const GenreSelector = dynamic(() => import("@/components/recommend/GenreSelector"));
+const RegionSelector = dynamic(() => import("@/components/recommend/RegionSelector"));
+const DecadeSelector = dynamic(() => import("@/components/recommend/DecadeSelector"));
+const TempoSelector = dynamic(() => import("@/components/recommend/TempoSelector"));
 const MoodyQuiz = dynamic(() => import("@/components/recommend/MoodyQuiz"));
 import { usePlayer } from "@/lib/playerContext";
 import { MOOD_MAP, type Mood, type Feeling, type Situation, type Genre, type Region, type Decade, type Tempo } from "@/lib/recommend";
@@ -58,9 +58,10 @@ export default function Home() {
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [nickname, setNickname] = useState<string | undefined>();
 
-  // for-you 코어만 프리페치 (report는 무거워서 제외 — API 예산 절약)
+  // for-you 코어만 프리페치 (캐시 있으면 스킵 — API 예산 절약)
   useEffect(() => {
     if (!session?.accessToken) return;
+    if (readCache("fy_core")) return; // 세션 내 캐시 히트 시 스킵
     const timer = setTimeout(() => {
       fetch("/api/for-you/core").catch(() => {});
     }, 1000);

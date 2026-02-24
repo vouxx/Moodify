@@ -46,7 +46,7 @@ export async function GET() {
       // 관련 아티스트
       (async (): Promise<RelatedArtist[]> => {
         let related: RelatedArtist[] = [];
-        const seeds = base.topArtists.slice(0, 2);
+        const seeds = base.topArtists.slice(0, 1);
 
         // 아티스트 검색 병렬
         const searchResults = await Promise.all(
@@ -72,8 +72,8 @@ export async function GET() {
         }
         related = related.slice(0, 12);
 
-        // 상위 3명 트랙 병렬 (API 호출 절감)
-        const top3 = related.slice(0, 3);
+        // 상위 2명 트랙 병렬 (API 호출 절감)
+        const top3 = related.slice(0, 2);
         const trackResults = await Promise.all(
           top3.map(async (artist) => {
             const q = artist.name.replace(/[^a-zA-Z0-9\u3000-\u9FFF\uAC00-\uD7AF\s]/g, "").trim();
@@ -95,7 +95,7 @@ export async function GET() {
       (async (): Promise<NewRelease[]> => {
         const releases: NewRelease[] = [];
         const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-        const nrArtists = base.topArtists.slice(0, 3);
+        const nrArtists = base.topArtists.slice(0, 2);
 
         const albumResults = await Promise.all(
           nrArtists.map(async (artist) => {
@@ -112,7 +112,7 @@ export async function GET() {
         const trackFetches: Promise<NewRelease | null>[] = [];
         for (const { artist, albums } of albumResults) {
           for (const album of albums) {
-            if (releases.length + trackFetches.length >= 3) break;
+            if (releases.length + trackFetches.length >= 2) break;
             trackFetches.push(
               spotifyFetch(`${SPOTIFY_API}/albums/${album.id}/tracks?limit=5&market=KR`, { headers })
                 .then(async (r) => {
@@ -144,7 +144,7 @@ export async function GET() {
         }
         const results = await Promise.all(trackFetches);
         for (const r of results) if (r) releases.push(r);
-        return releases.slice(0, 3);
+        return releases.slice(0, 2);
       })(),
     ]);
 

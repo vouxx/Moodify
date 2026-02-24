@@ -45,8 +45,8 @@ export async function GET() {
     // spotifyFetch 큐가 rate limit을 처리하므로 짧은 대기만
     await new Promise((r) => setTimeout(r, 500));
 
-    // 상위 3개 장르만 검색 (API 호출 절감)
-    const topGenres = base.sortedGenres.slice(0, 3);
+    // 상위 2개 장르만 검색 (API 호출 절감)
+    const topGenres = base.sortedGenres.slice(0, 2);
     if (topGenres.length > 0) {
       sectionKeys = topGenres.map((g) => ({ key: g, label: formatLabel(g), type: "genre" as const }));
 
@@ -67,7 +67,7 @@ export async function GET() {
     // 장르 결과 부족 시 아티스트 기반
     const totalFound = [...searchResults.values()].reduce((s, t) => s + t.length, 0);
     if (totalFound < 10 && base.topArtists.length > 0) {
-      const artistsForSections = base.topArtists.slice(0, 5);
+      const artistsForSections = base.topArtists.slice(0, 3);
       sectionKeys = artistsForSections.map((a) => ({ key: a.id, label: a.name, type: "artist" as const }));
       await Promise.all(
         artistsForSections.map(async (artist) => {

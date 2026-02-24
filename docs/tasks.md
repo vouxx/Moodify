@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 47 완료 ✅
+## Current Phase: Phase 49 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -657,3 +657,26 @@
 
 ### Phase 47: 토스트 메시지 테마 대응 ✅
 - [x] Toast 컴포넌트 `bg-black/85` → `glass-panel` 적용 — 라이트/다크모드 자동 대응
+
+### Phase 48: 페이지 로딩 성능 전면 개선 ✅
+- [x] AppGate 동기 초기화 — `checked` state + `useEffect` 제거, `useState` 초기값에서 localStorage 동기 읽기
+- [x] Progress 폴링 rAF 기반 전환 — `setInterval(200ms)` + `getCurrentState()` → `requestAnimationFrame` 로컬 카운터
+- [x] 앨범 색상 캐시 — `useAlbumColor.ts`에 모듈 레벨 `Map` 캐시 추가 (최대 50개 LRU)
+- [x] 상세 페이지 스켈레톤 UI — `Skeleton.tsx` 공통 컴포넌트 + Album/Artist/Playlist 스켈레톤 적용
+- [x] 홈페이지 셀렉터 dynamic import — 7개 셀렉터를 `next/dynamic`으로 코드 스플리팅
+- [x] 테마 FOUC 수정 — `layout.tsx` blocking `<script>` + `themeContext.tsx` DOM 동기 초기화
+- [x] spotifyFetch 큐 완화 — 직렬 큐 → 세마포어 기반 동시성 3개, 간격 100ms → 50ms
+- [x] Spotify SDK preconnect — `dns-prefetch` → `preconnect` 업그레이드
+- [x] 빌드 성공 확인
+
+### Phase 49: Spotify API 호출 수 감축 ✅
+- [x] Report 페이지 중복 호출 제거 — `/api/recently-played`, `/api/stats/top-tracks`, `/api/stats/top-artists` 초기 로드 제거, report 응답에서 recentTracks 추출
+- [x] Report route 확장 — `recentTracksForClient` 배열을 응답에 포함
+- [x] For-You Sections 검색 축소 — 장르 3→2개, 아티스트 폴백 5→3명
+- [x] For-You Artists 검색 축소 — 아티스트 seed 2→1, 트랙 3→2, 앨범 3→2, 앨범 트랙 3→2
+- [x] Recommendations 검색 라운드 축소 — 1차 아티스트 3→2명, 2차 장르 3→2/아티스트 2→1
+- [x] 세마포어 동시성 조정 — MAX_CONCURRENT 3→2, GAP 50→100ms (rate limit 회피)
+- [x] Home prefetch 캐시 스킵 — sessionStorage에 `fy_core` 캐시 있으면 prefetch 스킵
+- [x] 빌드 성공 확인
+- [x] Playwright 검증 — 코드 검증 12개 + 스모크 5개 = 17/17 통과 (`e2e/api-reduction.spec.ts`)
+- [x] 기존 E2E 스모크 테스트 14/14 통과 (`e2e/smoke.spec.ts`)

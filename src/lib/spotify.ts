@@ -5,18 +5,34 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
  * 403 경로 블록 — 403 반환된 경로를 5분간 자동 차단
  */
 let _cooldownUntil = 0;
-let _queue: Promise<void> = Promise.resolve();
 
 // 403 반환된 경로를 5분간 블록
 const _403blockedPaths = new Map<string, number>();
 
+// 세마포어 기반 동시성 제한 (최대 2개, 100ms 간격 — rate limit 회피)
+const _MAX_CONCURRENT = 2;
+const _GAP_MS = 100;
+let _running = 0;
+const _waiting: Array<() => void> = [];
+
 export function spotifyFetch(url: string, options: RequestInit = {}): Promise<Response> {
-  const job = _queue.then(() => _spotifyFetchInner(url, options));
-  _queue = job.then(
-    () => new Promise((r) => setTimeout(r, 100)),
-    () => new Promise((r) => setTimeout(r, 100)),
-  );
-  return job;
+  return new Promise((resolve, reject) => {
+    const run = async () => {
+      _running++;
+      try {
+        const res = await _spotifyFetchInner(url, options);
+        resolve(res);
+      } catch (e) {
+        reject(e);
+      } finally {
+        await new Promise((r) => setTimeout(r, _GAP_MS));
+        _running--;
+        if (_waiting.length > 0) _waiting.shift()!();
+      }
+    };
+    if (_running < _MAX_CONCURRENT) run();
+    else _waiting.push(run);
+  });
 }
 
 function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 8000): Promise<Response> {
@@ -375,12 +391,12 @@ export async function getRecommendations(
     "rap": ["Kendrick Lamar rap", "J. Cole", "Eminem", "Nas", "Jay-Z", "Kanye West"],
   };
 
-  // 풀에서 랜덤 3명 선택
+  // 풀에서 랜덤 2명 선택 (API 호출 절감)
   const { shuffle } = await import("@/lib/utils");
   const pickArtists = (genre: string): string[] => {
     const pool = GENRE_POOL[genre];
     if (!pool) return [];
-    return shuffle([...pool]).slice(0, 3);
+    return shuffle([...pool]).slice(0, 2);
   };
 
   const yearFilter = params.year_range ? ` year:${params.year_range}` : "";
@@ -412,14 +428,13 @@ export async function getRecommendations(
     }
   }
 
-  // 2차: 부족하면 분위기 키워드 없이 재검색
+  // 2차: 부족하면 분위기 키워드 없이 재검색 (2장르 × 1아티스트)
   if (trackMap.size < limit) {
-    for (const g of searchGenres) {
+    for (const g of searchGenres.slice(0, 2)) {
       if (trackMap.size >= limit * 2) break;
       const artists = genreArtists.get(g) ?? [];
-      for (const artist of artists.slice(0, 2)) {
-        if (trackMap.size >= limit * 2) break;
-        await search(`${artist}${yearFilter}`);
+      if (artists.length > 0) {
+        await search(`${artists[0]}${yearFilter}`);
       }
     }
   }

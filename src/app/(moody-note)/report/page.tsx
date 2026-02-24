@@ -75,36 +75,44 @@ export default function ReportPage() {
   const [overviewReady, setOverviewReady] = useState(false);
 
   // 그룹 C: stats 데이터 (기간 필터)
-  const [timeRange, setTimeRange] = useState<TimeRange>("medium_term");
+  const [timeRange, setTimeRange] = useState<TimeRange>("long_term");
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [statsLoading, setStatsLoading] = useState(true);
 
   // sessionStorage 캐시에서 즉시 복원
   useEffect(() => {
-    const cachedReport = readCache<TasteReport>(CACHE_KEYS.report);
+    const cachedReport = readCache<any>(CACHE_KEYS.report);
     if (cachedReport) {
       setReport(cachedReport);
       setReportLoading(false);
+      if (cachedReport.recentTracks) setRecentTracks(cachedReport.recentTracks);
     }
 
-    const cachedOverview = readCache<{ playlists: PlaylistSummary[]; savedTotal: number; recentTracks: RecentTrack[] }>(CACHE_KEYS.overview);
+    const cachedOverview = readCache<{ playlists: PlaylistSummary[]; savedTotal: number }>(CACHE_KEYS.overview);
     if (cachedOverview) {
       setPlaylists(cachedOverview.playlists);
       setSavedTotal(cachedOverview.savedTotal);
-      setRecentTracks(cachedOverview.recentTracks);
       setOverviewReady(true);
     }
 
-    const cachedStats = readCache<{ tracks: SpotifyTrack[]; artists: Artist[] }>(CACHE_KEYS.stats("medium_term"));
+    const cachedStats = readCache<{ tracks: SpotifyTrack[]; artists: Artist[] }>(CACHE_KEYS.stats("long_term"));
     if (cachedStats) {
       setTracks(cachedStats.tracks);
       setArtists(cachedStats.artists);
       setStatsLoading(false);
+    } else if (cachedReport?.topTracks?.length > 0) {
+      setTracks(cachedReport.topTracks);
+      setArtists((cachedReport.topArtists ?? []).map((a: any) => ({
+        id: a.id, name: a.name,
+        images: a.image ? [{ url: a.image }] : [],
+        genres: a.genres ?? [], popularity: 0,
+      })));
+      setStatsLoading(false);
     }
   }, []);
 
-  // 그룹 A: report fetch (SWR)
+  // 그룹 A: report fetch (SWR) — recentTracks + 초기 stats 데이터도 추출
   useEffect(() => {
     if (!session?.accessToken) return;
     if (isClientCoolingDown()) { setReportLoading(false); return; }
@@ -116,47 +124,57 @@ export default function ReportPage() {
         if (cancelled || !d) return;
         setReport(d);
         writeCache(CACHE_KEYS.report, d);
+        if (d.recentTracks) setRecentTracks(d.recentTracks);
+        // report의 topTracks/topArtists를 초기 stats로 사용
+        if (d.topTracks?.length > 0) {
+          const mappedArtists = (d.topArtists ?? []).map((a: any) => ({
+            id: a.id, name: a.name,
+            images: a.image ? [{ url: a.image }] : [],
+            genres: a.genres ?? [], popularity: 0,
+          }));
+          setTracks(d.topTracks);
+          setArtists(mappedArtists);
+          writeCache(CACHE_KEYS.stats("long_term"), { tracks: d.topTracks, artists: mappedArtists });
+        }
       })
       .catch(() => {})
-      .finally(() => { if (!cancelled) setReportLoading(false); });
+      .finally(() => { if (!cancelled) { setReportLoading(false); setStatsLoading(false); } });
 
     return () => { cancelled = true; };
   }, [session?.accessToken]);
 
-  // 그룹 B: playlists + recently-played (SWR)
+  // 그룹 B: playlists만 (recentTracks는 report에서 추출)
   useEffect(() => {
     if (!session?.accessToken) return;
     let cancelled = false;
 
-    Promise.all([
-      fetch("/api/playlists").then((r) => r.json()).catch(() => ({ playlists: [] })),
-      fetch("/api/recently-played").then((r) => r.json()).catch(() => ({ tracks: [] })),
-    ]).then(([plData, recentData]) => {
-      if (cancelled) return;
-      const pl = plData.playlists ?? [];
-      const st = plData.savedTotal ?? 0;
-      const rt = recentData.tracks ?? [];
-      setPlaylists(pl);
-      setSavedTotal(st);
-      setRecentTracks(rt);
-      setOverviewReady(true);
-      writeCache(CACHE_KEYS.overview, { playlists: pl, savedTotal: st, recentTracks: rt });
-    });
+    fetch("/api/playlists")
+      .then((r) => r.json())
+      .catch(() => ({ playlists: [] }))
+      .then((plData) => {
+        if (cancelled) return;
+        const pl = plData.playlists ?? [];
+        const st = plData.savedTotal ?? 0;
+        setPlaylists(pl);
+        setSavedTotal(st);
+        setOverviewReady(true);
+        writeCache(CACHE_KEYS.overview, { playlists: pl, savedTotal: st });
+      });
 
     return () => { cancelled = true; };
   }, [session?.accessToken]);
 
-  // 그룹 C: stats fetch (기간별, SWR)
+  // 그룹 C: stats fetch (기간 변경 시만 lazy load)
   const fetchStats = useCallback(async (range: TimeRange) => {
     const cached = readCache<{ tracks: SpotifyTrack[]; artists: Artist[] }>(CACHE_KEYS.stats(range));
     if (cached) {
       setTracks(cached.tracks);
       setArtists(cached.artists);
       setStatsLoading(false);
-    } else {
-      setStatsLoading(true);
+      return;
     }
 
+    setStatsLoading(true);
     try {
       const [tracksRes, artistsRes] = await Promise.all([
         fetch(`/api/stats/top-tracks?time_range=${range}`),
@@ -171,9 +189,10 @@ export default function ReportPage() {
     setStatsLoading(false);
   }, []);
 
-  useEffect(() => {
-    if (session?.accessToken) fetchStats(timeRange);
-  }, [session?.accessToken, timeRange, fetchStats]);
+  const handleTimeRangeChange = useCallback((range: TimeRange) => {
+    setTimeRange(range);
+    if (session?.accessToken) fetchStats(range);
+  }, [session?.accessToken, fetchStats]);
 
   // --- 로딩 / 비로그인 ---
   if (status === "loading") {
@@ -279,7 +298,7 @@ export default function ReportPage() {
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Top 아티스트 & 트랙</h2>
-          <TimeRangeSelector selected={timeRange} onSelect={setTimeRange} />
+          <TimeRangeSelector selected={timeRange} onSelect={handleTimeRangeChange} />
         </div>
         {statsLoading ? (
           <div className="space-y-3">

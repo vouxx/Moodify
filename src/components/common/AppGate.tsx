@@ -1,23 +1,19 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import MoodyAvatar from "./MoodyAvatar";
 
 const GUEST_KEY = "moodify_guest";
 
 export default function AppGate({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
-  const [guestMode, setGuestMode] = useState(false);
-  const [checked, setChecked] = useState(false);
+  const [guestMode, setGuestMode] = useState(() =>
+    typeof window !== "undefined" ? localStorage.getItem(GUEST_KEY) === "true" : false
+  );
 
-  useEffect(() => {
-    setGuestMode(localStorage.getItem(GUEST_KEY) === "true");
-    setChecked(true);
-  }, []);
-
-  // 세션/게스트 체크 중 로딩
-  if (!checked || status === "loading") {
+  // 세션 체크 중 로딩
+  if (status === "loading") {
     return (
       <div className="fixed inset-0 flex flex-col items-center justify-center gap-4">
         <MoodyAvatar size="lg" animate />

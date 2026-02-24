@@ -98,7 +98,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const playerRef = useRef<Spotify.Player | null>(null);
   const deviceIdRef = useRef<string | null>(null);
-  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [queue, setQueue] = useState<SpotifyTrack[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
@@ -274,28 +273,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, [accessToken]);
 
-  // Progress 업데이트 인터벌
+  // Progress 업데이트: rAF 기반 로컬 카운터 (SDK 호출 최소화)
   useEffect(() => {
-    if (progressIntervalRef.current) {
-      clearInterval(progressIntervalRef.current);
-      progressIntervalRef.current = null;
-    }
-
-    if (isPlaying) {
-      progressIntervalRef.current = setInterval(() => {
-        playerRef.current?.getCurrentState().then((state) => {
-          if (state) {
-            setProgress(state.position / 1000);
-          }
-        });
-      }, 200);
-    }
-
-    return () => {
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
-      }
+    if (!isPlaying) return;
+    let raf: number;
+    let lastTime = performance.now();
+    const tick = () => {
+      const now = performance.now();
+      const delta = (now - lastTime) / 1000;
+      lastTime = now;
+      setProgress((prev) => prev + delta);
+      raf = requestAnimationFrame(tick);
     };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [isPlaying]);
 
   // 트랙 종료 감지 (중복 호출 방지용 ref)

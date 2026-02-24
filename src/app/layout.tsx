@@ -63,9 +63,10 @@ export default async function RootLayout({
   return (
     <html lang="ko" style={{ overflow: 'hidden', height: '100%', margin: 0 }}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{if(localStorage.getItem("moodify_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}})()` }} />
         <link rel="preconnect" href="https://i.scdn.co" />
         <link rel="dns-prefetch" href="https://api.spotify.com" />
-        <link rel="dns-prefetch" href="https://sdk.scdn.co" />
+        <link rel="preconnect" href="https://sdk.scdn.co" />
       </head>
       <body className="text-white antialiased" style={{ overflow: 'hidden', height: '100%', margin: 0 }}>
         <SessionProvider session={session}>

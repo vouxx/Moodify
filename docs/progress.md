@@ -1091,12 +1091,64 @@
 
 ---
 
+## Phase 48: 페이지 로딩 성능 전면 개선 (2026-02-24) ✅
+
+**생성:**
+- `src/components/common/Skeleton.tsx` — 공통 스켈레톤 컴포넌트 (Skeleton, AlbumSkeleton, ArtistSkeleton, PlaylistSkeleton)
+
+**수정:**
+- `src/components/common/AppGate.tsx` — `checked` state + `useEffect` 제거, `guestMode` useState 초기값에서 localStorage 동기 읽기 (페이지 전환 시 스피너 깜빡임 제거)
+- `src/lib/playerContext.tsx` — `setInterval(200ms)` + `getCurrentState()` → `requestAnimationFrame` 로컬 카운터 (재생 중 SDK 호출 5/s → 0/s, 이벤트 기반 보정)
+- `src/lib/useAlbumColor.ts` — 모듈 레벨 `Map` 캐시 추가 (최대 50개 LRU), 3곳 독립 호출 → 캐시 히트 시 즉시 반환
+- `src/app/album/[id]/page.tsx` — 풀스크린 스피너 → `AlbumSkeleton` 교체
+- `src/app/artist/[id]/page.tsx` — 풀스크린 스피너 → `ArtistSkeleton` 교체
+- `src/app/playlist/[id]/page.tsx` — 풀스크린 스피너 → `PlaylistSkeleton` 교체
+- `src/app/page.tsx` — 7개 셀렉터 static import → `next/dynamic` 코드 스플리팅
+- `src/app/layout.tsx` — blocking `<script>` 추가 (다크모드 FOUC 제거), `dns-prefetch` → `preconnect` (sdk.scdn.co)
+- `src/lib/themeContext.tsx` — `useEffect` 기반 테마 복원 제거, `document.documentElement.classList.contains("dark")`로 동기 초기화
+- `src/lib/spotify.ts` — 직렬 큐(`_queue` chain) → 세마포어 기반 동시성 3개 + 50ms 간격
+
+**주요 변경:**
+- AppGate: localStorage.getItem은 동기 API → useState 초기값에서 즉시 읽어 불필요한 로딩 스피너 제거
+- Progress: rAF 기반 로컬 카운터로 부드러운 진행 + player_state_changed 이벤트에서 보정 (SDK 호출 제거)
+- 앨범 색상: DynamicBackground/FullscreenPlayer/LyricsPanel 3곳에서 같은 이미지 중복 추출 → 캐시 히트
+- 스켈레톤: 풀스크린 스피너 대신 실제 레이아웃과 유사한 펄스 애니메이션으로 체감 로딩 개선
+- spotifyFetch: Report 페이지 3개 Spotify API 호출이 직렬(900ms+) → 동시(300ms)로 단축
+- 테마 FOUC: hydration 전 blocking script로 다크모드 클래스 적용 → 깜빡임 제거
+
+---
+
+## Phase 49: Spotify API 호출 수 감축 (2026-02-24) ✅
+
+**수정:**
+- `src/app/api/report/route.ts` — `recentTracksForClient` 배열 수집 + 응답에 포함 (클라이언트가 별도 recently-played 호출 불필요)
+- `src/app/(moody-note)/report/page.tsx` — 중복 API 3개 제거 (`/api/recently-played`, `/api/stats/top-tracks`, `/api/stats/top-artists` 초기 로드), report 응답에서 recentTracks/초기 stats 추출, stats lazy load (timeRange 변경 시만), default timeRange `medium_term` → `long_term`
+- `src/app/api/for-you/sections/route.ts` — 장르 검색 3→2개, 아티스트 폴백 5→3명
+- `src/app/api/for-you/artists/route.ts` — 아티스트 seed 2→1, 트랙 검색 3→2, 앨범 검색 3→2, 앨범 트랙 3→2
+- `src/lib/spotify.ts` — getRecommendations: 1차 아티스트 3→2명, 2차 장르 3→2/아티스트 2→1; 세마포어 MAX_CONCURRENT 3→2, GAP 50→100ms
+- `src/app/page.tsx` — for-you/core prefetch: sessionStorage 캐시 히트 시 스킵
+
+**생성:**
+- `e2e/api-reduction.spec.ts` — Phase 49 Playwright 검증 (코드 검증 12개 + 스모크 테스트 5개)
+- `playwright.e2e.config.ts` — 포트 3001 전용 Playwright 설정 (dev 서버 재사용)
+
+**주요 변경:**
+- Report 페이지: 마운트 시 5개 API 호출 → 2개 (`/api/report` + `/api/playlists`)만, Spotify 호출 ~13회 → ~3회
+- For-You Sections: 최대 10회 → 최대 7회
+- For-You Artists: 최대 11회 → 최대 7회
+- Recommendations: 최대 18회 → 최대 11회
+- 세마포어: 호출 속도 절반으로 감속 → rate limit 30초 윈도우 내 호출 수 감소
+- Home prefetch: 재방문 시 3~9회 절약
+- Playwright 검증: api-reduction 17/17 통과 + 기존 smoke 14/14 통과 = **총 31개 테스트 전체 통과**
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 47 완료 (토스트 메시지 테마 대응) |
-| 2 | 다음에 할 일은? | 프로덕션 배포 + 기능 테스트 |
+| 1 | 현재 어느 단계인가? | Phase 49 완료 (Spotify API 호출 수 감축) |
+| 2 | 다음에 할 일은? | Playwright 테스트 포함 커밋 + 프로덕션 배포 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) text-white가 라이트모드에서 #1a1025(어두운색)이므로 배경도 테마 변수 사용 필요 |
-| 5 | 완료한 작업은? | Phase 1~47 완료 |
+| 4 | 지금까지 배운 것? | (이전 내용 +) Spotify Dev Mode rate limit은 롤링 30초 윈도우, 동시성 줄이고 호출 수 자체를 줄이는 게 핵심 |
+| 5 | 완료한 작업은? | Phase 1~49 완료 |

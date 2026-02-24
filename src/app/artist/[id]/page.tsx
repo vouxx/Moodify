@@ -13,6 +13,7 @@ import ArtistAlbumGrid from "@/components/artist/ArtistAlbumGrid";
 import Image from "next/image";
 import { MdMusicNote } from "react-icons/md";
 import Link from "next/link";
+import { ArtistSkeleton } from "@/components/common/Skeleton";
 
 export default function ArtistPage() {
   const { id } = useParams<{ id: string }>();
@@ -66,13 +67,7 @@ export default function ArtistPage() {
     return () => { cancelled = true; };
   }, [status, id]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <ArtistSkeleton />;
 
   if (!artist) {
     return <p className="text-lightgray text-center mt-20">아티스트를 불러올 수 없습니다</p>;
