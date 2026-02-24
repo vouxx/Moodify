@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.3.0](https://github.com/vouxx/Moodify/compare/v1.2.1...v1.3.0) (2026-02-24)
+
+
+### 기능 추가
+
+* 카피라이트 옆 앱 버전 표시 + npm run ship 자동 bump ([d6a4a7e](https://github.com/vouxx/Moodify/commit/d6a4a7ec27f1a175a2f6892bf4bd1054f5ebfaa3))
+
 ### [1.2.1](https://github.com/vouxx/Moodify/compare/v1.2.0...v1.2.1) (2026-02-24)
 
 
