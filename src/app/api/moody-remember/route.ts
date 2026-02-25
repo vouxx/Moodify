@@ -28,7 +28,7 @@ suggestRecommend: 음악 추천을 제안하는 답변이면 true로 설정해.
 
 export async function POST(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
 
     const client = await clientPromise;
     const db = client.db(DB_NAME);
-    const filter = { spotifyId: auth.id };
+    const filter = { spotifyId: auth.spotifyId };
 
     if (hasChanges) {
       // 1) 제거
@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
           {
             $addToSet: addOps,
             $set: { updatedAt: new Date() },
-            $setOnInsert: { spotifyId: auth.id },
+            $setOnInsert: { spotifyId: auth.spotifyId },
           },
           { upsert: true }
         );

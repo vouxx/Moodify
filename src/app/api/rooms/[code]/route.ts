@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ code: string }> }
 ) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -37,7 +37,7 @@ export async function PUT(
   { params }: { params: Promise<{ code: string }> }
 ) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -49,7 +49,7 @@ export async function PUT(
     const db = client.db(DB_NAME);
 
     const result = await db.collection(COLLECTION).updateOne(
-      { code, hostSpotifyId: auth.id },
+      { code, hostSpotifyId: auth.spotifyId },
       { $set: { currentTrack: { ...currentTrack, updatedAt: Date.now() } } }
     );
 
@@ -69,7 +69,7 @@ export async function DELETE(
   { params }: { params: Promise<{ code: string }> }
 ) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -78,7 +78,7 @@ export async function DELETE(
   try {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
-    await db.collection(COLLECTION).deleteOne({ code, hostSpotifyId: auth.id });
+    await db.collection(COLLECTION).deleteOne({ code, hostSpotifyId: auth.spotifyId });
 
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -62,7 +62,7 @@ async function collectUserData(accessToken: string, spotifyId: string, name: str
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
       userA: { name: blend.userA?.name, spotifyId: blend.userA?.spotifyId },
       userB: blend.userB ? { name: blend.userB.name, spotifyId: blend.userB.spotifyId } : null,
       result: blend.result ?? null,
-      isOwner: blend.userA?.spotifyId === auth.id,
+      isOwner: blend.userA?.spotifyId === auth.spotifyId,
     });
   } catch (err) {
     console.error("[blend/code] GET error:", err);
@@ -92,7 +92,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const auth = await getAuthToken();
-  if (!auth?.accessToken || !session?.user?.id) {
+  if (!auth?.accessToken || !auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -114,14 +114,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ code
     }
 
     // 자기 자신의 블렌드에 참여하는 것 방지
-    if (blend.userA?.spotifyId === auth.id) {
+    if (blend.userA?.spotifyId === auth.spotifyId) {
       return NextResponse.json({ error: "Cannot blend with yourself" }, { status: 400 });
     }
 
     // 유저B 데이터 수집
     const userBData = await collectUserData(
       auth.accessToken,
-      auth.id,
+      auth.spotifyId,
       auth.name || "유저"
     );
 

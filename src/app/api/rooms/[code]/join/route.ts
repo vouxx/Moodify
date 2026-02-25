@@ -11,7 +11,7 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> }
 ) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -31,7 +31,7 @@ export async function POST(
     }
 
     const alreadyJoined = room.participants.some(
-      (p: any) => p.spotifyId === auth!.id
+      (p: any) => p.spotifyId === auth!.spotifyId
     );
 
     if (!alreadyJoined) {
@@ -40,7 +40,7 @@ export async function POST(
         {
           $push: {
             participants: {
-              spotifyId: auth.id,
+              spotifyId: auth.spotifyId,
               name: auth.name || "참여자",
             },
           } as any,

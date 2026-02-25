@@ -6,6 +6,7 @@ interface AuthResult {
   accessToken: string;
   email: string;
   spotifyId: string;
+  name: string;
 }
 
 /**
@@ -21,6 +22,7 @@ export async function getAuthToken(): Promise<AuthResult | null> {
       accessToken: session.accessToken,
       email: session.user?.email ?? "",
       spotifyId: session.user?.id ?? "",
+      name: session.user?.name ?? "",
     };
   }
 
@@ -43,6 +45,7 @@ export async function getAuthToken(): Promise<AuthResult | null> {
       accessToken,
       email: user.email ?? "",
       spotifyId: user.id ?? "",
+      name: user.display_name ?? "",
     };
   } catch {
     return null;

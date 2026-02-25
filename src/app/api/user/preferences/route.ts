@@ -7,7 +7,7 @@ const COLLECTION = "user_preferences";
 
 export async function GET() {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -16,7 +16,7 @@ export async function GET() {
     const db = client.db(DB_NAME);
     const prefs = await db
       .collection(COLLECTION)
-      .findOne({ spotifyId: auth.id });
+      .findOne({ spotifyId: auth.spotifyId });
 
     return NextResponse.json({
       preferences: prefs ?? {
@@ -35,7 +35,7 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -61,8 +61,8 @@ export async function PUT(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION).updateOne(
-      { spotifyId: auth.id },
-      { $set: update, $setOnInsert: { spotifyId: auth.id } },
+      { spotifyId: auth.spotifyId },
+      { $set: update, $setOnInsert: { spotifyId: auth.spotifyId } },
       { upsert: true }
     );
 

@@ -11,7 +11,7 @@ const CACHE_TTL = 30 * 60 * 1000; // 30분
 
 export async function GET() {
   const auth = await getAuthToken();
-  if (!auth?.accessToken || !session?.user?.id) {
+  if (!auth?.accessToken || !auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -87,7 +87,7 @@ export async function GET() {
       const moodEntries = await db
         .collection("mood_history")
         .find({
-          spotifyId: auth.id,
+          spotifyId: auth.spotifyId,
           timestamp: { $gte: monday },
         })
         .toArray();

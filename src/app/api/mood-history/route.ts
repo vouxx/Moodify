@@ -8,7 +8,7 @@ const COLLECTION = "mood_history";
 
 export async function GET() {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -19,7 +19,7 @@ export async function GET() {
 
     // 최근 30개 기록
     const recentEntries = (await col
-      .find({ spotifyId: auth.id })
+      .find({ spotifyId: auth.spotifyId })
       .sort({ timestamp: -1 })
       .limit(30)
       .toArray()) as unknown as MoodHistoryEntry[];
@@ -39,7 +39,7 @@ export async function GET() {
     const weekAgoEnd = new Date(weekAgo.getTime() + 12 * 60 * 60 * 1000);
 
     const weekAgoEntry = (await col.findOne({
-      spotifyId: auth.id,
+      spotifyId: auth.spotifyId,
       timestamp: { $gte: weekAgoStart, $lte: weekAgoEnd },
     })) as unknown as MoodHistoryEntry | null;
 
@@ -58,7 +58,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     // 중복 방지: 같은 mood+feeling+mode 조합이 1분 이내에 저장된 적 있으면 스킵
     const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
     const recent = await col.findOne({
-      spotifyId: auth.id,
+      spotifyId: auth.spotifyId,
       mood,
       feeling,
       mode,
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     }
 
     const entry: Omit<MoodHistoryEntry, "_id"> = {
-      spotifyId: auth.id,
+      spotifyId: auth.spotifyId,
       mood,
       feeling,
       situation: situation || undefined,

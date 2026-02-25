@@ -25,7 +25,7 @@ comment는 이 가사의 핵심을 짚으면서 공감하는 Moody 코멘트.`;
 
 export async function POST(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session) {
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

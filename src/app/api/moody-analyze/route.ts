@@ -21,7 +21,7 @@ comment는 사용자의 상황에 공감하면서 음악을 골라준 이유를 
 
 export async function POST(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session) {
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

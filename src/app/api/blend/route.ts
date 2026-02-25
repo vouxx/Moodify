@@ -83,7 +83,7 @@ async function collectUserData(accessToken: string, spotifyId: string, name: str
 
 export async function POST() {
   const auth = await getAuthToken();
-  if (!auth?.accessToken || !session?.user?.id) {
+  if (!auth?.accessToken || !auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -105,7 +105,7 @@ export async function POST() {
     // 유저 데이터 수집
     const userData = await collectUserData(
       auth.accessToken,
-      auth.id,
+      auth.spotifyId,
       auth.name || "유저"
     );
 

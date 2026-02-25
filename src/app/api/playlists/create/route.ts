@@ -6,7 +6,7 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 
 export async function POST(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!auth?.accessToken || !session?.user?.id) {
+  if (!auth?.accessToken || !auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Name required" }, { status: 400 });
     }
 
-    const res = await spotifyFetch(`${SPOTIFY_API}/users/${auth.id}/playlists`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/users/${auth.spotifyId}/playlists`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${auth.accessToken}`,

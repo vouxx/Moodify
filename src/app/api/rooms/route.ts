@@ -16,7 +16,7 @@ function generateCode(): string {
 
 export async function POST(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -37,9 +37,9 @@ export async function POST(req: NextRequest) {
 
     const room = {
       code,
-      hostSpotifyId: auth.id,
+      hostSpotifyId: auth.spotifyId,
       hostName: auth.name || "호스트",
-      participants: [{ spotifyId: auth.id, name: auth.name || "호스트" }],
+      participants: [{ spotifyId: auth.spotifyId, name: auth.name || "호스트" }],
       currentTrack: null,
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24시간 후 만료
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -69,8 +69,8 @@ export async function GET() {
       .collection(COLLECTION)
       .find({
         $or: [
-          { hostSpotifyId: auth.id },
-          { "participants.spotifyId": auth.id },
+          { hostSpotifyId: auth.spotifyId },
+          { "participants.spotifyId": auth.spotifyId },
         ],
         expiresAt: { $gt: new Date() },
       })

@@ -8,14 +8,14 @@ const COLLECTION = "user_preferences";
 // GET: 블랙리스트 조회
 export async function GET() {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
-    const prefs = await db.collection(COLLECTION).findOne({ spotifyId: auth.id });
+    const prefs = await db.collection(COLLECTION).findOne({ spotifyId: auth.spotifyId });
 
     return NextResponse.json({
       blacklist: prefs?.blacklist ?? { artists: [], tracks: [] },
@@ -29,7 +29,7 @@ export async function GET() {
 // POST: 블랙리스트에 추가
 export async function POST(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -44,10 +44,10 @@ export async function POST(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION).updateOne(
-      { spotifyId: auth.id },
+      { spotifyId: auth.spotifyId },
       {
         $addToSet: { [field]: { id, name } },
-        $setOnInsert: { spotifyId: auth.id },
+        $setOnInsert: { spotifyId: auth.spotifyId },
       },
       { upsert: true }
     );
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 // DELETE: 블랙리스트에서 제거
 export async function DELETE(req: NextRequest) {
   const auth = await getAuthToken();
-  if (!session?.user?.id) {
+  if (!auth?.spotifyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -77,7 +77,7 @@ export async function DELETE(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION).updateOne(
-      { spotifyId: auth.id },
+      { spotifyId: auth.spotifyId },
       { $pull: { [field]: { id } } as any }
     );
 
