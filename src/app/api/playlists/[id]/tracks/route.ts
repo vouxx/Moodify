@@ -22,7 +22,7 @@ export async function POST(
       return NextResponse.json({ error: "URIs required" }, { status: 400 });
     }
 
-    const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}/tracks`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}/items`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${auth.accessToken}`,
@@ -57,7 +57,7 @@ export async function DELETE(
   try {
     const { uris } = await req.json();
 
-    const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}/tracks`, {
+    const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}/items`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${auth.accessToken}`,

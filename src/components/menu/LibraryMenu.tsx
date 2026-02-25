@@ -93,6 +93,27 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
       .catch(() => {});
   }, [status]);
 
+  // 플레이리스트 삭제 이벤트 수신
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const deletedId = (e as CustomEvent).detail;
+      setPlaylists((prev) => {
+        const updated = prev.filter((p) => p.id !== deletedId);
+        saveLocalPlaylists(updated);
+        writeCache(CACHE_KEY, updated);
+        return updated;
+      });
+      setPinnedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(deletedId);
+        localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify([...next]));
+        return next;
+      });
+    };
+    window.addEventListener("playlist-deleted", handler);
+    return () => window.removeEventListener("playlist-deleted", handler);
+  }, []);
+
   // 3) API에서 최신 데이터 가져옴 (백그라운드 갱신)
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -235,7 +256,12 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onCreated={(pl) => {
-          setPlaylists((prev) => [{ id: pl.id, name: pl.name, image: null, owner: "", tracksTotal: 0 }, ...prev]);
+          setPlaylists((prev) => {
+            const updated = [{ id: pl.id, name: pl.name, image: null, owner: "", tracksTotal: 0 }, ...prev];
+            saveLocalPlaylists(updated);
+            writeCache(CACHE_KEY, updated);
+            return updated;
+          });
         }}
       />
     </div>

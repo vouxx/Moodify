@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 52 완료 ✅
+## Current Phase: Phase 53 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -707,3 +707,26 @@
   - recommendations, report, rooms, search, stats, top-genres
   - user (preferences, blacklist), weekly-recap
 - [x] 웹 기존 동작 유지 (세션 쿠키 우선 확인)
+
+### Phase 53: Spotify API 2026.02 마이그레이션 + 플레이리스트 CRUD 수정 ✅
+
+#### 53-1. Spotify API 엔드포인트 마이그레이션 ✅
+- [x] 플레이리스트 생성: `POST /users/{id}/playlists` → `POST /me/playlists`
+- [x] 트랙 추가: `POST /playlists/{id}/tracks` → `POST /playlists/{id}/items`
+- [x] 트랙 삭제: `DELETE /playlists/{id}/tracks` → `DELETE /playlists/{id}/items`
+- [x] playlistFallback: `/tracks` → `/items`
+
+#### 53-2. 플레이리스트 생성 후 사이드바 동기화 수정 ✅
+- [x] `onCreated`에서 `saveLocalPlaylists` + `writeCache` 호출 추가
+- [x] `playlists/create` API에서 서버 캐시 `invalidateCache` 호출
+
+#### 53-3. 플레이리스트 삭제(unfollow) 기능 추가 ✅
+- [x] `DELETE /api/playlists/[id]/unfollow` API 라우트 생성
+- [x] `PlaylistActionBar`에 삭제 버튼 추가 (상세 페이지)
+- [x] `playlist/[id]/page.tsx`에서 삭제 핸들러 + 홈 이동
+- [x] `playlist-deleted` 커스텀 이벤트로 `LibraryMenu` 사이드바 즉시 동기화
+
+#### 53-4. Rate limit 대응 ✅
+- [x] `playlists/create` — `spotifyFetch` → 직접 `fetch` + 429 재시도 (최대 30초 대기)
+- [x] `playlists/[id]/unfollow` — 직접 `fetch` + 429 재시도 (최대 30초 대기)
+- [x] `CreatePlaylistModal` — 에러 상태 + 실패 시 에러 메시지 UI 추가

@@ -40,6 +40,9 @@
 | 2026-02-23 | 재생목록 active 색상 text-pink 통일 | 재생 바 애니메이션(bg-pink), 곡명(text-pink)과 번호(text-accent)가 불일치 → 전부 text-pink로 통일 |
 | 2026-02-25 | NextAuth 세션 쿠키 모바일 미작동 | 모바일 앱(Expo Go)은 웹 쿠키를 공유하지 않아 `getServerSession()`이 항상 null 반환. Bearer 토큰 fallback으로 해결 |
 | 2026-02-25 | Bearer 토큰 유저 정보 | 세션에는 email/id가 포함되지만 Bearer 토큰에는 없음. Spotify `/me` API 1회 호출로 유저 정보 확보. 캐싱 고려 가능 |
+| 2026-02-25 | Spotify 2026.02 API 엔드포인트 제거 | `POST /users/{id}/playlists` 제거 → `POST /me/playlists`, `/playlists/{id}/tracks` → `/playlists/{id}/items` (GET/POST/PUT/DELETE 모두). 기존 앱 3/9 강제 마이그레이션 |
+| 2026-02-25 | 사용자 액션은 spotifyFetch 우회 필요 | `spotifyFetch` 쿨다운(30초)이 생성/삭제 같은 사용자 직접 액션까지 차단. 사용자 액션은 직접 `fetch` + Retry-After 재시도로 분리해야 함 |
+| 2026-02-25 | `/me/` 경로의 isCorePath 한계 | `spotifyFetch`에서 `/me/*`는 쿨다운 체크를 우회하지만, Spotify 자체 429 발생 시 30초 전역 쿨다운 설정은 core path 여부와 무관하게 적용 |
 
 ## 발견 사항
 

@@ -1220,12 +1220,34 @@
 
 ---
 
+## Phase 53: Spotify API 2026.02 마이그레이션 + 플레이리스트 CRUD 수정 (2026-02-25) ✅
+
+**수정:**
+- `src/app/api/playlists/create/route.ts` — `/users/{id}/playlists` → `/me/playlists`, `spotifyFetch` → 직접 `fetch` + 429 재시도 (30초 대기), `invalidateCache` 추가
+- `src/app/api/playlists/[id]/tracks/route.ts` — POST/DELETE `/tracks` → `/items`
+- `src/lib/playlistFallback.ts` — `/tracks` → `/items`
+- `src/components/playlist/CreatePlaylistModal.tsx` — 에러 상태 + 실패 시 에러 메시지 UI
+- `src/components/menu/LibraryMenu.tsx` — `onCreated`에서 `saveLocalPlaylists` + `writeCache` 추가, `playlist-deleted` 이벤트 리스너
+- `src/components/menu/LibraryItems.tsx` — 기존 핀 버튼 구조 복원 (삭제 버튼은 상세 페이지로 이동)
+- `src/components/playlist/PlaylistActionBar.tsx` — 삭제 버튼 추가 (휴지통 아이콘, `ml-auto`)
+- `src/app/playlist/[id]/page.tsx` — `handleDelete` 핸들러 + `playlist-deleted` 이벤트 발행 + 홈 이동
+
+**생성:**
+- `src/app/api/playlists/[id]/unfollow/route.ts` — Spotify `DELETE /playlists/{id}/followers` + 직접 `fetch` + 429 재시도
+
+**주요 변경:**
+- Spotify 2026년 2월 API 변경 대응: 제거된 엔드포인트를 신규 엔드포인트로 전환
+- 플레이리스트 생성/삭제를 `spotifyFetch` 큐에서 분리 → 사용자 액션이 rate limit 쿨다운에 차단되지 않음
+- 삭제(unfollow) 기능 추가: 상세 페이지 ActionBar에 휴지통 버튼 → confirm → Spotify unfollow → 사이드바 즉시 동기화
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 52 완료 (모바일 앱 Bearer 토큰 인증 지원) |
-| 2 | 다음에 할 일은? | 프로덕션 배포 + 모바일 앱 연동 테스트 |
-| 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 + 모바일 앱 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) NextAuth 세션 쿠키는 모바일 앱에서 작동 안 함, Bearer 토큰 fallback 필요 |
-| 5 | 완료한 작업은? | Phase 1~52 완료 |
+| 1 | 현재 어느 단계인가? | Phase 53 완료 (Spotify API 마이그레이션 + 플레이리스트 CRUD) |
+| 2 | 다음에 할 일은? | 프로덕션 배포 |
+| 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
+| 4 | 지금까지 배운 것? | (이전 내용 +) Spotify 2026.02 API 변경: /users/{id}/playlists 제거 → /me/playlists, /tracks → /items; 사용자 액션(생성/삭제)은 spotifyFetch 큐가 아닌 직접 fetch로 rate limit 우회 |
+| 5 | 완료한 작업은? | Phase 1~53 완료 |

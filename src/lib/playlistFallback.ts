@@ -57,7 +57,7 @@ export async function getPlaylistFallback(
   const trackResults = await Promise.all(
     sorted.map((p: any) =>
       spotifyFetch(
-        `${SPOTIFY_API}/playlists/${p.id}/tracks?limit=${MAX_TRACKS_PER_PLAYLIST}&market=KR`,
+        `${SPOTIFY_API}/playlists/${p.id}/items?limit=${MAX_TRACKS_PER_PLAYLIST}&market=KR`,
         { headers },
       )
         .then(async (r) => {

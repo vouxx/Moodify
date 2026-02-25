@@ -2,7 +2,7 @@
 
 import { FaPlay, FaPause } from "react-icons/fa";
 import { IoMdShuffle } from "react-icons/io";
-import { IoAnalytics } from "react-icons/io5";
+import { IoAnalytics, IoTrashOutline } from "react-icons/io5";
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 
@@ -10,9 +10,10 @@ interface Props {
   onPlayAll: () => void;
   onShuffle: () => void;
   tracks?: SpotifyTrack[];
+  onDelete?: () => void;
 }
 
-export default function PlaylistActionBar({ onPlayAll, onShuffle, tracks }: Props) {
+export default function PlaylistActionBar({ onPlayAll, onShuffle, tracks, onDelete }: Props) {
   const { rightPanelTab, setRightPanelTab, setAnalysisData, queue, currentIndex, isPlaying, togglePlay } = usePlayer();
   const isAnalysisOpen = rightPanelTab === "analysis";
 
@@ -61,6 +62,15 @@ export default function PlaylistActionBar({ onPlayAll, onShuffle, tracks }: Prop
         >
           <IoAnalytics size={14} />
           분석
+        </button>
+      )}
+      {onDelete && (
+        <button
+          onClick={onDelete}
+          className="ml-auto text-lightgray hover:text-red-400 transition-colors cursor-pointer"
+          title="플레이리스트 삭제"
+        >
+          <IoTrashOutline size={22} />
         </button>
       )}
     </div>

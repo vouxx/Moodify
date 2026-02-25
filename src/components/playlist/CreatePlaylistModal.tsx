@@ -13,6 +13,7 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   if (!open) return null;
 
@@ -20,6 +21,7 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
     if (!name.trim() || loading) return;
 
     setLoading(true);
+    setError("");
     try {
       const res = await fetch("/api/playlists/create", {
         method: "POST",
@@ -32,8 +34,13 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
         onCreated(data);
         setName("");
         setDescription("");
+        setError("");
         onClose();
+      } else {
+        setError("플레이리스트 생성에 실패했습니다. 다시 시도해주세요.");
       }
+    } catch {
+      setError("네트워크 오류가 발생했습니다.");
     } finally {
       setLoading(false);
     }
@@ -69,6 +76,10 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
           rows={3}
           className="w-full px-3 py-2 bg-border rounded-md text-sm text-white placeholder:text-lightgray outline-none resize-none mb-4"
         />
+
+        {error && (
+          <p className="text-red-400 text-xs mb-3">{error}</p>
+        )}
 
         <div className="flex justify-end gap-2">
           <button

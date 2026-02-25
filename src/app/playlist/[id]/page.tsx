@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { usePlayer } from "@/lib/playerContext";
 import PlaylistHeader from "@/components/playlist/PlaylistHeader";
@@ -20,6 +20,7 @@ interface PlaylistTrackItem extends SpotifyTrack {
 
 export default function PlaylistDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { status } = useSession();
   const { playTrack, setRightPanelTab, setAnalysisData } = usePlayer();
 
@@ -123,6 +124,17 @@ export default function PlaylistDetailPage() {
     playTrack(track, tracks);
   };
 
+  const handleDelete = async () => {
+    if (!confirm("이 플레이리스트를 삭제하시겠습니까?")) return;
+    try {
+      const res = await fetch(`/api/playlists/${id}/unfollow`, { method: "DELETE" });
+      if (res.ok) {
+        window.dispatchEvent(new CustomEvent("playlist-deleted", { detail: id }));
+        router.push("/");
+      }
+    } catch {}
+  };
+
   if (loading) return <PlaylistSkeleton />;
 
   if (!playlist) {
@@ -142,7 +154,7 @@ export default function PlaylistDetailPage() {
   return (
     <div className="pb-4">
       <PlaylistHeader playlist={playlist} />
-      <PlaylistActionBar onPlayAll={handlePlayAll} onShuffle={handleShuffle} tracks={tracks} />
+      <PlaylistActionBar onPlayAll={handlePlayAll} onShuffle={handleShuffle} tracks={tracks} onDelete={handleDelete} />
       <PlaylistTrackTable tracks={tracks} onPlay={handleTrackPlay} />
       {loadingMore && (
         <div className="flex items-center justify-center py-4">
