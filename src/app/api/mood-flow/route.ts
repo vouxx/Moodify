@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { MOOD_MAP, type Mood } from "@/lib/recommend";
 import { getRecommendations, type RecommendationParams } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
@@ -14,8 +13,8 @@ function lerp(a: number, b: number, t: number): number {
 
 export async function GET(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.accessToken) {
+    const auth = await getAuthToken();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -53,7 +52,7 @@ export async function GET(req: Request) {
         limit: 7,
       };
 
-      const { tracks } = await getRecommendations(session.accessToken, params);
+      const { tracks } = await getRecommendations(auth.accessToken, params);
       for (const track of tracks) {
         if (!seenIds.has(track.id)) {
           seenIds.add(track.id);

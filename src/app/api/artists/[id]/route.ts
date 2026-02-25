@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 
@@ -11,8 +10,8 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -22,7 +21,7 @@ export async function GET(
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
-  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const headers = { Authorization: `Bearer ${auth.accessToken}` };
 
   try {
     // artist 정보 + top-tracks 병렬 호출 (독립 데이터)

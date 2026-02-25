@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { getRecommendations, spotifyFetch, enrichArtistGenres } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 import { calcGenreDistribution } from "@/lib/utils";
@@ -9,19 +8,19 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 5 * 60 * 1000; // 5분
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `recent-recs:${session.user?.email}`;
+  const cacheKey = `recent-recs:${auth.email}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
     // 1. 최근 재생 트랙 가져오기
     const recentRes = await spotifyFetch(`${SPOTIFY_API}/me/player/recently-played?limit=20`, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
     });
 
     if (!recentRes.ok) {
@@ -55,7 +54,7 @@ export async function GET() {
 
     await enrichArtistGenres(
       artistObjs,
-      { Authorization: `Bearer ${session.accessToken}` },
+      { Authorization: `Bearer ${auth.accessToken}` },
       10,
     );
 
@@ -67,7 +66,7 @@ export async function GET() {
     }
 
     // 5. 장르 기반 추천
-    const recResult = await getRecommendations(session.accessToken, {
+    const recResult = await getRecommendations(auth.accessToken, {
       seed_genres: topGenres,
       limit: 15,
     });

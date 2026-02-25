@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 import { calcGenreDistribution } from "@/lib/utils";
@@ -22,18 +21,18 @@ export interface Section {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `top-genres:${session.user?.email}`;
+  const cacheKey = `top-genres:${auth.email}`;
   const cached = getCache<any>(cacheKey);
   if (cached) {
     return NextResponse.json(cached);
   }
 
-  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const headers = { Authorization: `Bearer ${auth.accessToken}` };
 
   try {
     // 1. Top Artists 가져오기

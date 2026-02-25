@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, extractTrack } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 import { getForYouBase } from "@/lib/forYouBase";
@@ -12,19 +11,19 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 2 * 60 * 60 * 1000; // 2시간
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const email = session.user?.email ?? "";
+  const { accessToken, email, spotifyId } = auth;
   const cacheKey = `for-you-artists:${email}`;
   const cached = getCache<ForYouArtists>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
-    const base = await getForYouBase(session.accessToken, email);
-    const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const base = await getForYouBase(accessToken, email);
+    const headers = { Authorization: `Bearer ${accessToken}` };
     const topIds = new Set(base.topArtists.map((a) => a.id));
 
     // 블랙리스트 아티스트 조회
@@ -32,7 +31,7 @@ export async function GET() {
     try {
       const client = await clientPromise;
       const prefs = await client.db("moodify").collection("user_preferences").findOne(
-        { spotifyId: session.user?.id },
+        { spotifyId },
         { projection: { "blacklist.artists": 1 } }
       );
       const blockedArtists: { id: string }[] = prefs?.blacklist?.artists ?? [];

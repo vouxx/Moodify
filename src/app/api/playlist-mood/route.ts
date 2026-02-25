@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { enrichArtistGenres } from "@/lib/spotify";
 import { buildMoodFromGenres } from "@/lib/estimateMood";
 import { getCache, setCache } from "@/lib/cache";
@@ -19,8 +18,8 @@ const CACHE_TTL = 5 * 60 * 1000; // 5분
 
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.accessToken) {
+    const auth = await getAuthToken();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -42,7 +41,7 @@ export async function POST(req: Request) {
       return { id: a.id, name: a.name, genres: [] as string[] };
     });
 
-    const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const headers = { Authorization: `Bearer ${auth.accessToken}` };
     await enrichArtistGenres(enrichable, headers, 10);
 
     const moodDistribution = buildMoodFromGenres(enrichable);

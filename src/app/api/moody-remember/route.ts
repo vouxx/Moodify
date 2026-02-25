@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -28,7 +27,7 @@ suggestRecommend: 음악 추천을 제안하는 답변이면 true로 설정해.
 취향 얘기가 아니면 배열은 전부 비워둬.`;
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -101,7 +100,7 @@ export async function POST(req: NextRequest) {
 
     const client = await clientPromise;
     const db = client.db(DB_NAME);
-    const filter = { spotifyId: session.user.id };
+    const filter = { spotifyId: auth.id };
 
     if (hasChanges) {
       // 1) 제거
@@ -126,7 +125,7 @@ export async function POST(req: NextRequest) {
           {
             $addToSet: addOps,
             $set: { updatedAt: new Date() },
-            $setOnInsert: { spotifyId: session.user.id },
+            $setOnInsert: { spotifyId: auth.id },
           },
           { upsert: true }
         );

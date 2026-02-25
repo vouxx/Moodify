@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 
@@ -8,8 +7,8 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 30 * 1000; // 30초
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -36,7 +35,7 @@ export async function GET(req: NextRequest) {
     });
 
     const res = await spotifyFetch(`${SPOTIFY_API}/search?${params}`, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
     });
 
     if (!res.ok) {

@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { extractTrack } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 
@@ -11,8 +10,8 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -25,7 +24,7 @@ export async function GET(
   try {
     // 직렬 큐(spotifyFetch) 사용하지 않음 — 단일 호출 + 캐시로 충분
     const res = await fetch(`${SPOTIFY_API}/albums/${id}`, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
     });
 
     if (!res.ok) {

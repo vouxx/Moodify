@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
@@ -21,7 +20,7 @@ genres는 Spotify 장르 중에서 골라줘 (예: pop, indie, rock, hip-hop, r-
 comment는 사용자의 상황에 공감하면서 음악을 골라준 이유를 자연스럽게 설명해줘.`;
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

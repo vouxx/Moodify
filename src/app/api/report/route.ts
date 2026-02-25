@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, extractTrack, enrichArtistGenres } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 import { getPlaylistFallback } from "@/lib/playlistFallback";
@@ -20,16 +19,16 @@ function formatGenre(genre: string): string {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `report:${session.user?.email}`;
+  const cacheKey = `report:${auth.email}`;
   const cached = getCache<TasteReport>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
-  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const headers = { Authorization: `Bearer ${auth.accessToken}` };
 
   try {
     // 병렬 fetch
@@ -66,7 +65,7 @@ export async function GET() {
     // 여전히 장르 부족하면 플레이리스트에서 보충
     const artistsWithGenres = topArtists.filter((a) => a.genres.length > 0);
     if (artistsWithGenres.length < 5) {
-      const fallback = await getPlaylistFallback(session.accessToken, session.user?.email ?? "");
+      const fallback = await getPlaylistFallback(auth.accessToken, auth.email);
       if (fallback) {
         // 기존 아티스트의 빈 장르 업데이트
         const fallbackMap = new Map(fallback.artists.map((a) => [a.id, a.genres]));
@@ -105,7 +104,7 @@ export async function GET() {
 
     // 트랙 부족하면 플레이리스트에서 보충
     if (topTracks.length < 10) {
-      const fallback = await getPlaylistFallback(session.accessToken, session.user?.email ?? "");
+      const fallback = await getPlaylistFallback(auth.accessToken, auth.email);
       if (fallback) {
         const existingIds = new Set(topTracks.map((t) => t.id));
         for (const t of fallback.tracks) {

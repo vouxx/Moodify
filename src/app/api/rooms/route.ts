@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 
 const DB_NAME = "moodify";
@@ -16,7 +15,7 @@ function generateCode(): string {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -38,9 +37,9 @@ export async function POST(req: NextRequest) {
 
     const room = {
       code,
-      hostSpotifyId: session.user.id,
-      hostName: session.user.name || "호스트",
-      participants: [{ spotifyId: session.user.id, name: session.user.name || "호스트" }],
+      hostSpotifyId: auth.id,
+      hostName: auth.name || "호스트",
+      participants: [{ spotifyId: auth.id, name: auth.name || "호스트" }],
       currentTrack: null,
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24시간 후 만료
@@ -58,7 +57,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -70,8 +69,8 @@ export async function GET() {
       .collection(COLLECTION)
       .find({
         $or: [
-          { hostSpotifyId: session.user.id },
-          { "participants.spotifyId": session.user.id },
+          { hostSpotifyId: auth.id },
+          { "participants.spotifyId": auth.id },
         ],
         expiresAt: { $gt: new Date() },
       })

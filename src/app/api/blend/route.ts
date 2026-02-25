@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 import { spotifyFetch } from "@/lib/spotify";
 import { buildMoodFromGenres } from "@/lib/estimateMood";
@@ -83,8 +82,8 @@ async function collectUserData(accessToken: string, spotifyId: string, name: str
 }
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken || !session?.user?.id) {
+  const auth = await getAuthToken();
+  if (!auth?.accessToken || !session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -105,9 +104,9 @@ export async function POST() {
 
     // 유저 데이터 수집
     const userData = await collectUserData(
-      session.accessToken,
-      session.user.id,
-      session.user.name || "유저"
+      auth.accessToken,
+      auth.id,
+      auth.name || "유저"
     );
 
     const blend = {

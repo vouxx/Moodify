@@ -1166,12 +1166,66 @@
 
 ---
 
+## Phase 52: 모바일 앱 Bearer 토큰 인증 지원 (2026-02-25) ✅
+
+**생성:**
+- `src/lib/getAuthToken.ts` — 세션 쿠키 OR Bearer 토큰 듀얼 인증 헬퍼
+  - 1순위: `getServerSession(authOptions)` (웹 쿠키)
+  - 2순위: `Authorization: Bearer` 헤더 + Spotify `/me` 유저 정보 조회 (모바일)
+  - 반환: `{ accessToken, email, spotifyId }`
+
+**수정 (36개 API 라우트):**
+- `src/app/api/for-you/core/route.ts`
+- `src/app/api/for-you/sections/route.ts`
+- `src/app/api/for-you/artists/route.ts`
+- `src/app/api/albums/[id]/route.ts`
+- `src/app/api/artists/[id]/route.ts`
+- `src/app/api/audio-features/[id]/route.ts`
+- `src/app/api/auto-recommend/route.ts`
+- `src/app/api/blend/route.ts`
+- `src/app/api/blend/[code]/route.ts`
+- `src/app/api/dj-next/route.ts`
+- `src/app/api/genre-recommendations/route.ts`
+- `src/app/api/lyrics-analyze/route.ts`
+- `src/app/api/mood-flow/route.ts`
+- `src/app/api/mood-history/route.ts`
+- `src/app/api/moody-analyze/route.ts`
+- `src/app/api/moody-remember/route.ts`
+- `src/app/api/playlist-mood/route.ts`
+- `src/app/api/playlists/route.ts`
+- `src/app/api/playlists/[id]/route.ts`
+- `src/app/api/playlists/[id]/edit/route.ts`
+- `src/app/api/playlists/[id]/tracks/route.ts`
+- `src/app/api/playlists/create/route.ts`
+- `src/app/api/recently-played/route.ts`
+- `src/app/api/recently-played-recommendations/route.ts`
+- `src/app/api/recommendations/route.ts`
+- `src/app/api/report/route.ts`
+- `src/app/api/rooms/route.ts`
+- `src/app/api/rooms/[code]/route.ts`
+- `src/app/api/rooms/[code]/join/route.ts`
+- `src/app/api/search/route.ts`
+- `src/app/api/stats/top-artists/route.ts`
+- `src/app/api/stats/top-tracks/route.ts`
+- `src/app/api/top-genres/route.ts`
+- `src/app/api/user/preferences/route.ts`
+- `src/app/api/user/blacklist/route.ts`
+- `src/app/api/weekly-recap/route.ts`
+
+**주요 변경:**
+- 모든 API 라우트에서 `getServerSession` + `authOptions` import → `getAuthToken` import 교체
+- `session.accessToken` → `auth.accessToken`, `session.user?.email` → `auth.email`, `session.user?.id` → `auth.spotifyId`
+- 웹: 기존 세션 쿠키 동작 100% 유지 (getAuthToken이 세션 우선 확인)
+- 모바일: Bearer 토큰으로 인증 시 Spotify /me 1회 호출로 유저 정보 확보
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 51 완료 (minimatch ReDoS 보안 취약점 패치) |
-| 2 | 다음에 할 일은? | 프로덕션 배포 |
-| 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) Spotify Dev Mode rate limit은 롤링 30초 윈도우, 동시성 줄이고 호출 수 자체를 줄이는 게 핵심 |
-| 5 | 완료한 작업은? | Phase 1~51 완료 |
+| 1 | 현재 어느 단계인가? | Phase 52 완료 (모바일 앱 Bearer 토큰 인증 지원) |
+| 2 | 다음에 할 일은? | 프로덕션 배포 + 모바일 앱 연동 테스트 |
+| 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 + 모바일 앱 |
+| 4 | 지금까지 배운 것? | (이전 내용 +) NextAuth 세션 쿠키는 모바일 앱에서 작동 안 함, Bearer 토큰 fallback 필요 |
+| 5 | 완료한 작업은? | Phase 1~52 완료 |

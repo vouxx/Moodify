@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { getCache, setCache } from "@/lib/cache";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -25,7 +24,7 @@ emotions는 1~3개: 예) "행복", "슬픔", "설렘", "그리움", "분노", "�
 comment는 이 가사의 핵심을 짚으면서 공감하는 Moody 코멘트.`;
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

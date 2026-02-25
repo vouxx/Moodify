@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 51 완료 ✅
+## Current Phase: Phase 52 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -695,3 +695,15 @@
   - minimatch 9.0.5 → 9.0.7
   - minimatch 10.2.0 → 10.2.3
 - [x] `npm audit` 0 vulnerabilities 확인
+
+### Phase 52: 모바일 앱 Bearer 토큰 인증 지원 ✅
+- [x] `src/lib/getAuthToken.ts` 생성 — 세션 쿠키 OR Bearer 토큰 인증 헬퍼
+- [x] 36개 API 라우트 마이그레이션 — `getServerSession(authOptions)` → `getAuthToken()`
+  - for-you (core, sections, artists)
+  - albums, artists, audio-features, auto-recommend, blend, dj-next
+  - genre-recommendations, lyrics-analyze, mood-flow, mood-history
+  - moody-analyze, moody-remember, playlist-mood
+  - playlists (CRUD + tracks + edit), recently-played, recently-played-recommendations
+  - recommendations, report, rooms, search, stats, top-genres
+  - user (preferences, blacklist), weekly-recap
+- [x] 웹 기존 동작 유지 (세션 쿠키 우선 확인)

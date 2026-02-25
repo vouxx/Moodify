@@ -38,6 +38,8 @@
 | 2026-02-23 | 캐러셀 버튼 배치: overlay → 양옆 flex | 콘텐츠 위 absolute overlay는 카드 클릭 영역 침범 + 라이트 모드 색상 불일치. flex `[버튼][콘텐츠][버튼]` 구조로 양옆 배치가 UX/디자인 모두 우수 |
 | 2026-02-23 | 캐러셀 테마 변수 사용 | `bg-black/60` 하드코딩 → `bg-lineblack` + `border-border` + `text-lightgray` CSS 변수로 라이트/다크 동시 대응 |
 | 2026-02-23 | 재생목록 active 색상 text-pink 통일 | 재생 바 애니메이션(bg-pink), 곡명(text-pink)과 번호(text-accent)가 불일치 → 전부 text-pink로 통일 |
+| 2026-02-25 | NextAuth 세션 쿠키 모바일 미작동 | 모바일 앱(Expo Go)은 웹 쿠키를 공유하지 않아 `getServerSession()`이 항상 null 반환. Bearer 토큰 fallback으로 해결 |
+| 2026-02-25 | Bearer 토큰 유저 정보 | 세션에는 email/id가 포함되지만 Bearer 토큰에는 없음. Spotify `/me` API 1회 호출로 유저 정보 확보. 캐싱 고려 가능 |
 
 ## 발견 사항
 

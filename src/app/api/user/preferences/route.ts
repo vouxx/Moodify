@@ -1,13 +1,12 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 
 const DB_NAME = "moodify";
 const COLLECTION = "user_preferences";
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -17,7 +16,7 @@ export async function GET() {
     const db = client.db(DB_NAME);
     const prefs = await db
       .collection(COLLECTION)
-      .findOne({ spotifyId: session.user.id });
+      .findOne({ spotifyId: auth.id });
 
     return NextResponse.json({
       preferences: prefs ?? {
@@ -35,7 +34,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -62,8 +61,8 @@ export async function PUT(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION).updateOne(
-      { spotifyId: session.user.id },
-      { $set: update, $setOnInsert: { spotifyId: session.user.id } },
+      { spotifyId: auth.id },
+      { $set: update, $setOnInsert: { spotifyId: auth.id } },
       { upsert: true }
     );
 

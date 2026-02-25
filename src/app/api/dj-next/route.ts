@@ -1,14 +1,13 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 60 * 1000; // 1분
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -24,7 +23,7 @@ export async function POST(req: NextRequest) {
     const cached = getCache<any>(cacheKey);
     if (cached) return NextResponse.json(cached);
 
-    const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const headers = { Authorization: `Bearer ${auth.accessToken}` };
 
     // 시드 아티스트의 관련 아티스트에서 트랙 검색
     const tracks: any[] = [];

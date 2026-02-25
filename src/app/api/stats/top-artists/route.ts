@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, enrichArtistGenres } from "@/lib/spotify";
 import { calcGenreDistribution } from "@/lib/utils";
 import { getCache, setCache } from "@/lib/cache";
@@ -10,22 +9,22 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 30 * 60 * 1000; // 30분
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const timeRange = req.nextUrl.searchParams.get("time_range") || "medium_term";
   const limit = req.nextUrl.searchParams.get("limit") || "50";
 
-  const cacheKey = `top-artists:${session.user?.email}:${timeRange}`;
+  const cacheKey = `top-artists:${auth.email}:${timeRange}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
     const res = await spotifyFetch(
       `${SPOTIFY_API}/me/top/artists?time_range=${timeRange}&limit=${limit}`,
-      { headers: { Authorization: `Bearer ${session.accessToken}` } }
+      { headers: { Authorization: `Bearer ${auth.accessToken}` } }
     );
 
     if (!res.ok) {
@@ -47,7 +46,7 @@ export async function GET(req: NextRequest) {
     if (!hasGenres && artists.length > 0) {
       await enrichArtistGenres(
         artists,
-        { Authorization: `Bearer ${session.accessToken}` },
+        { Authorization: `Bearer ${auth.accessToken}` },
         10,
       );
     }
@@ -55,7 +54,7 @@ export async function GET(req: NextRequest) {
     // 부족하면 플레이리스트에서 보충
     const artistsWithGenres = artists.filter((a: any) => a.genres.length > 0);
     if (artistsWithGenres.length < 5) {
-      const fallback = await getPlaylistFallback(session.accessToken, session.user?.email ?? "");
+      const fallback = await getPlaylistFallback(auth.accessToken, auth.email);
       if (fallback) {
         // 기존 아티스트의 빈 장르 업데이트
         const fallbackMap = new Map(fallback.artists.map((a) => [a.id, a.genres]));

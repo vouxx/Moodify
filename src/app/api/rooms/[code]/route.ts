@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 
 const DB_NAME = "moodify";
@@ -10,7 +9,7 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ code: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -37,7 +36,7 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ code: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -50,7 +49,7 @@ export async function PUT(
     const db = client.db(DB_NAME);
 
     const result = await db.collection(COLLECTION).updateOne(
-      { code, hostSpotifyId: session.user.id },
+      { code, hostSpotifyId: auth.id },
       { $set: { currentTrack: { ...currentTrack, updatedAt: Date.now() } } }
     );
 
@@ -69,7 +68,7 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ code: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -79,7 +78,7 @@ export async function DELETE(
   try {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
-    await db.collection(COLLECTION).deleteOne({ code, hostSpotifyId: session.user.id });
+    await db.collection(COLLECTION).deleteOne({ code, hostSpotifyId: auth.id });
 
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { getCache, setCache } from "@/lib/cache";
 import { getForYouBase, getTopTracksLong } from "@/lib/forYouBase";
 import { analyzeListeningPatterns } from "@/lib/listeningPatterns";
@@ -71,21 +70,20 @@ async function getAccumulatedHistory(spotifyId: string): Promise<
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const email = session.user?.email ?? "";
-  const spotifyId = session.user?.id ?? "";
+  const { accessToken, email, spotifyId } = auth;
   const cacheKey = `for-you-core:${email}`;
   const cached = getCache<ForYouCore>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
     const [base, topTracksLong] = await Promise.all([
-      getForYouBase(session.accessToken, email),
-      getTopTracksLong(session.accessToken, email),
+      getForYouBase(accessToken, email),
+      getTopTracksLong(accessToken, email),
     ]);
 
     // recently-played를 MongoDB에 누적 저장 (비동기, 응답 대기 안 함)

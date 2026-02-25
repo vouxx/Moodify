@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 
 const DB_NAME = "moodify";
@@ -11,7 +10,7 @@ export async function POST(
   _req: NextRequest,
   { params }: { params: Promise<{ code: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -32,7 +31,7 @@ export async function POST(
     }
 
     const alreadyJoined = room.participants.some(
-      (p: any) => p.spotifyId === session.user!.id
+      (p: any) => p.spotifyId === auth!.id
     );
 
     if (!alreadyJoined) {
@@ -41,8 +40,8 @@ export async function POST(
         {
           $push: {
             participants: {
-              spotifyId: session.user.id,
-              name: session.user.name || "참여자",
+              spotifyId: auth.id,
+              name: auth.name || "참여자",
             },
           } as any,
         }

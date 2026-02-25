@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 import { spotifyFetch } from "@/lib/spotify";
 import { buildMoodFromGenres } from "@/lib/estimateMood";
@@ -62,7 +61,7 @@ async function collectUserData(accessToken: string, spotifyId: string, name: str
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -83,7 +82,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
       userA: { name: blend.userA?.name, spotifyId: blend.userA?.spotifyId },
       userB: blend.userB ? { name: blend.userB.name, spotifyId: blend.userB.spotifyId } : null,
       result: blend.result ?? null,
-      isOwner: blend.userA?.spotifyId === session.user.id,
+      isOwner: blend.userA?.spotifyId === auth.id,
     });
   } catch (err) {
     console.error("[blend/code] GET error:", err);
@@ -92,8 +91,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken || !session?.user?.id) {
+  const auth = await getAuthToken();
+  if (!auth?.accessToken || !session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -115,15 +114,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ code
     }
 
     // 자기 자신의 블렌드에 참여하는 것 방지
-    if (blend.userA?.spotifyId === session.user.id) {
+    if (blend.userA?.spotifyId === auth.id) {
       return NextResponse.json({ error: "Cannot blend with yourself" }, { status: 400 });
     }
 
     // 유저B 데이터 수집
     const userBData = await collectUserData(
-      session.accessToken,
-      session.user.id,
-      session.user.name || "유저"
+      auth.accessToken,
+      auth.id,
+      auth.name || "유저"
     );
 
     // 비교 결과 계산

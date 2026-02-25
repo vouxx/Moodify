@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { getCache, setCache } from "@/lib/cache";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
@@ -16,17 +15,17 @@ function fetchOnce(url: string, options: RequestInit): Promise<Response> {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `playlists:${session.user?.email}`;
+  const cacheKey = `playlists:${auth.email}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
-    const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const headers = { Authorization: `Bearer ${auth.accessToken}` };
     const fetchOpts = { headers, cache: "no-store" as const };
 
     const res = await fetchOnce(`${SPOTIFY_API}/me/playlists?limit=50`, fetchOpts);
@@ -42,7 +41,7 @@ export async function GET() {
 
     const data = await res.json();
 
-    const userId = session.user?.id ?? "";
+    const userId = auth.spotifyId;
     const playlists = mapPlaylists(data, userId);
 
     // tracksTotal이 0인 항목이 있으면 개별 조회로 보정 (실패해도 무시)

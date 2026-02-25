@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { extractTrack, spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 
@@ -8,12 +7,12 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 2 * 60 * 1000; // 2분 (최근 재생은 자주 바뀜)
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `recently-played:${session.user?.email}`;
+  const cacheKey = `recently-played:${auth.email}`;
   const cached = getCache<any>(cacheKey);
   if (cached) {
     return NextResponse.json(cached);
@@ -21,7 +20,7 @@ export async function GET() {
 
   try {
     const res = await spotifyFetch(`${SPOTIFY_API}/me/player/recently-played?limit=20`, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
     });
 
     if (!res.ok) {

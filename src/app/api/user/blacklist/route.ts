@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import clientPromise from "@/lib/mongodb";
 
 const DB_NAME = "moodify";
@@ -8,7 +7,7 @@ const COLLECTION = "user_preferences";
 
 // GET: 블랙리스트 조회
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -16,7 +15,7 @@ export async function GET() {
   try {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
-    const prefs = await db.collection(COLLECTION).findOne({ spotifyId: session.user.id });
+    const prefs = await db.collection(COLLECTION).findOne({ spotifyId: auth.id });
 
     return NextResponse.json({
       blacklist: prefs?.blacklist ?? { artists: [], tracks: [] },
@@ -29,7 +28,7 @@ export async function GET() {
 
 // POST: 블랙리스트에 추가
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -45,10 +44,10 @@ export async function POST(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION).updateOne(
-      { spotifyId: session.user.id },
+      { spotifyId: auth.id },
       {
         $addToSet: { [field]: { id, name } },
-        $setOnInsert: { spotifyId: session.user.id },
+        $setOnInsert: { spotifyId: auth.id },
       },
       { upsert: true }
     );
@@ -62,7 +61,7 @@ export async function POST(req: NextRequest) {
 
 // DELETE: 블랙리스트에서 제거
 export async function DELETE(req: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const auth = await getAuthToken();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -78,7 +77,7 @@ export async function DELETE(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION).updateOne(
-      { spotifyId: session.user.id },
+      { spotifyId: auth.id },
       { $pull: { [field]: { id } } as any }
     );
 

@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { getCache, setCache } from "@/lib/cache";
 import type { SpotifyTrack } from "@/lib/spotify";
 
@@ -45,8 +44,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -55,7 +54,7 @@ export async function GET(
 
   // after 파라미터가 있으면 추가 트랙만 반환 (2차 요청)
   if (after) {
-    return fetchRemainingTracks(after, session.accessToken);
+    return fetchRemainingTracks(after, auth.accessToken);
   }
 
   // 전체 캐시가 있으면 바로 반환
@@ -63,7 +62,7 @@ export async function GET(
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
-  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const headers = { Authorization: `Bearer ${auth.accessToken}` };
 
   try {
     const playlistRes = await fetchWithRetry(`${SPOTIFY_API}/playlists/${id}`, headers);

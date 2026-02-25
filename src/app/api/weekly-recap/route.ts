@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, extractTrack } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 import clientPromise from "@/lib/mongodb";
@@ -11,19 +10,19 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 30 * 60 * 1000; // 30분
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken || !session?.user?.id) {
+  const auth = await getAuthToken();
+  if (!auth?.accessToken || !session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `weekly-recap:${session.user.email}`;
+  const cacheKey = `weekly-recap:${auth.email}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
     // 1) Spotify 최근 재생 (최대 50곡)
     const res = await spotifyFetch(`${SPOTIFY_API}/me/player/recently-played?limit=50`, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
     });
 
     let recentTracks: any[] = [];
@@ -88,7 +87,7 @@ export async function GET() {
       const moodEntries = await db
         .collection("mood_history")
         .find({
-          spotifyId: session.user.id,
+          spotifyId: auth.id,
           timestamp: { $gte: monday },
         })
         .toArray();

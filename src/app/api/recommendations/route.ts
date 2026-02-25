@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { getRecommendations } from "@/lib/spotify";
 import { buildRecommendationParams } from "@/lib/recommend";
 import { getCache, setCache } from "@/lib/cache";
@@ -10,8 +9,8 @@ import type { WeatherCondition } from "@/lib/weather";
 const CACHE_TTL = 3 * 60 * 1000; // 3분
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.accessToken) {
+  const auth = await getAuthToken();
+  if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -54,7 +53,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const result = await getRecommendations(session.accessToken, params);
+    const result = await getRecommendations(auth.accessToken, params);
 
     // rate limit으로 트랙을 못 가져온 경우 구분
     const rateLimited = result.debugLog.some((l) => l.includes("status=429"));
