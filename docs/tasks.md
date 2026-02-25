@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 50 완료 ✅
+## Current Phase: Phase 51 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -688,3 +688,10 @@
 - [x] `src/app/layout.tsx` — footer에 `v{APP_VERSION}` 표시
 - [x] `CLAUDE.md` — 버전 관리 규칙 섹션 추가
 - [x] 빌드 성공 확인
+
+### Phase 51: 보안 취약점 패치 ✅
+- [x] minimatch ReDoS 취약점 패치 (`npm audit fix`)
+  - minimatch 3.1.2 → 3.1.4
+  - minimatch 9.0.5 → 9.0.7
+  - minimatch 10.2.0 → 10.2.3
+- [x] `npm audit` 0 vulnerabilities 확인
