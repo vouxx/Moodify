@@ -324,11 +324,6 @@ export default function ReportPage() {
           </>
         )}
       </section>
-
-      {/* 데이터 출처 */}
-      <p className="text-xs text-lightgray/40 text-center pb-2">
-        Spotify 최근 데이터 기반 분석
-      </p>
     </div>
   );
 }

@@ -1,11 +1,13 @@
 'use client'
 import { signOut } from "next-auth/react";
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { BiUser } from 'react-icons/bi';
 import { RxTriangleDown, RxTriangleUp, RxExternalLink } from "react-icons/rx";
-import { MdEdit, MdCheck, MdClose } from "react-icons/md";
+import { MdEdit, MdCheck, MdClose, MdInfoOutline } from "react-icons/md";
 
 export default function UserMenu({ session }: { session: any }) {
+  const router = useRouter();
   const [menuToggle, setMenuToggle] = useState(false);
   const [nickname, setNickname] = useState<string | undefined>();
   const [editing, setEditing] = useState(false);
@@ -86,15 +88,9 @@ export default function UserMenu({ session }: { session: any }) {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setMenuToggle(!menuToggle)}
-        className="flex items-center gap-2 h-8 pl-0.5 pr-2.5 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer"
+        className="flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer"
       >
-        <div className="flex justify-center items-center w-7 h-7 rounded-full bg-white/10">
-          <BiUser size='16' className='text-lightgray'/>
-        </div>
-        <span className="max-w-[100px] overflow-hidden whitespace-nowrap text-ellipsis text-sm text-white">
-          {displayName}
-        </span>
-        {menuToggle ? <RxTriangleUp size='14' className='text-lightgray'/> : <RxTriangleDown size='14' className='text-lightgray'/>}
+        <BiUser size='16' className='text-lightgray'/>
       </button>
 
       <div className={`absolute right-0 top-11 w-[220px] p-1.5 glass-panel z-20 transition-all duration-200 ease-out origin-top-right ${menuToggle ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-95 pointer-events-none'}`}>
@@ -124,7 +120,7 @@ export default function UserMenu({ session }: { session: any }) {
               <button
                 onClick={saveNickname}
                 disabled={saving}
-                className="p-1.5 rounded-lg text-accent hover:bg-white/5 transition-colors"
+                className="p-1.5 rounded-lg text-pink hover:bg-white/5 transition-colors"
               >
                 <MdCheck size={16} />
               </button>
@@ -145,6 +141,17 @@ export default function UserMenu({ session }: { session: any }) {
             <MdEdit size={14} />
           </button>
         )}
+
+        <button
+          onClick={() => {
+            setMenuToggle(false);
+            router.push("/about");
+          }}
+          className="flex justify-between items-center w-full h-9 px-3 text-sm text-lightgray hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+        >
+          About
+          <MdInfoOutline size={14} />
+        </button>
 
         <button
           onClick={() => {

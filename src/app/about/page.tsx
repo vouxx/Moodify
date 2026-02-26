@@ -1,6 +1,7 @@
 import { APP_VERSION } from "@/lib/version";
+import MoodyAvatar from "@/components/common/MoodyAvatar";
 import {
-  MdMusicNote, MdAutoAwesome, MdQuestionAnswer, MdTune, MdRoute,
+  MdAutoAwesome, MdQuestionAnswer, MdTune, MdRoute,
   MdSearch, MdBarChart, MdGroup, MdPlaylistAdd, MdDarkMode,
   MdShare, MdEditNote, MdSmartToy, MdOfflineBolt, MdPerson,
   MdGraphicEq, MdDevices, MdBrush,
@@ -43,9 +44,7 @@ export default function AboutPage() {
     <div className="max-w-2xl mx-auto py-8 px-2 space-y-10">
       {/* 헤더 */}
       <div className="flex flex-col items-center">
-        <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-accent/15 mb-4">
-          <MdMusicNote size={32} className="text-accent" />
-        </div>
+        <MoodyAvatar size="lg" className="mb-4" />
         <h1 className="text-2xl font-bold">Moodify</h1>
         <p className="text-sm text-lightgray mt-1">Feel the Music</p>
         <span className="text-xs text-lightgray/50 mt-2">v{APP_VERSION}</span>
@@ -105,8 +104,7 @@ export default function AboutPage() {
       </section>
 
       {/* 크레딧 */}
-      <div className="text-center text-xs text-lightgray/50 space-y-1 pt-4 border-t border-white/5">
-        <p>Powered by Spotify & Google Gemini</p>
+      <div className="text-center text-xs text-lightgray/50 pt-4 border-t border-white/5">
         <p>Made by zei</p>
       </div>
     </div>

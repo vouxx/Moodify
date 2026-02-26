@@ -1280,14 +1280,23 @@
 - `src/app/(moody-note)/report/page.tsx` — MoodHistory 추가, 5개 섹션으로 재구성 (이번 주 / 나의 취향 / 리스닝 패턴 / 뱃지 / Top 아티스트&트랙)
 - `src/components/recommend/MoodHistory.tsx` — full 모드 2컬럼 재설계 (감정 타임라인 + 지난주 비교)
 
+## Phase 55: UI 소소한 개선 ✅
+
+### 2026-02-26 - Report/About/UserMenu UI 개선
+
+**수정:**
+- `src/app/(moody-note)/report/page.tsx` — 하단 "Spotify 최근 데이터 기반 분석" 텍스트 제거
+- `src/components/menu/UserMenu.tsx` — 닉네임 저장 버튼 `text-accent` → `text-pink`, 버튼에서 닉네임/삼각형 제거(아이콘만), About 메뉴 항목 추가
+- `src/app/about/page.tsx` — 음표 아이콘 → MoodyAvatar 교체, "Powered by Spotify & Google Gemini" 제거
+
 ---
 
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 54 완료 (로딩 성능 최적화 + UI 개선) |
+| 1 | 현재 어느 단계인가? | Phase 55 완료 (UI 소소한 개선) |
 | 2 | 다음에 할 일은? | 프로덕션 배포 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4 | 지금까지 배운 것? | (이전 내용 +) SWR 패턴(캐시 즉시 표시 + 백그라운드 갱신), rAF에서 state 대신 ref로 실시간 추적 + 250ms sync, AppGate 세션 체크 순서로 중복 로딩 제거 |
-| 5 | 완료한 작업은? | Phase 1~54 완료 |
+| 5 | 완료한 작업은? | Phase 1~55 완료 |

@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 54 완료 ✅
+## Current Phase: Phase 55 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -757,3 +757,12 @@
 - [x] `MoodHistory` for-you → report 이동
 - [x] report 페이지 5개 논리 섹션 그룹핑 (이번 주 / 나의 취향 / 리스닝 패턴 / 뱃지 / Top 리스트)
 - [x] `MoodHistory` 풀 모드 2열 레이아웃 (감정 타임라인 | 지난주 비교)
+
+### Phase 55: UI 소소한 개선 ✅
+
+- [x] Report 페이지 하단 "Spotify 최근 데이터 기반 분석" 텍스트 제거
+- [x] UserMenu 닉네임 저장 버튼 색상 `text-accent`(흰색) → `text-pink`(로즈) 변경
+- [x] About 페이지 음표 아이콘(`MdMusicNote`) → `MoodyAvatar` 캐릭터로 교체
+- [x] UserMenu 드롭다운에 "About" 메뉴 항목 추가 (로그인 상태에서도 About 접근 가능)
+- [x] UserMenu 버튼에서 닉네임/삼각형 제거 — 사람 아이콘만 표시
+- [x] About 페이지 하단 "Powered by Spotify & Google Gemini" 텍스트 제거
