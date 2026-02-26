@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.4.0](https://github.com/vouxx/Moodify/compare/v1.3.0...v1.4.0) (2026-02-26)
+
+
+### 버그 수정
+
+* 빌드 에러 수정 — 남은 session 참조 및 auth.id → auth.spotifyId 교체 ([72d93da](https://github.com/vouxx/Moodify/commit/72d93da4f10eb82f1ebba66277f3623e6c1e59fb))
+* minimatch ReDoS 보안 취약점 패치 ([f7eff5e](https://github.com/vouxx/Moodify/commit/f7eff5ed361cebb1c87a0759a6ff96472ac8da17))
+* Report/About/UserMenu UI 개선 — 불필요한 텍스트 제거 + 아이콘 교체 + 메뉴 추가 ([5478e23](https://github.com/vouxx/Moodify/commit/5478e23a56740eaa375cb47cd9275cca4de56659))
+
+
+### 기능 추가
+
+* 로딩 성능 최적화 + About 페이지 + UI 개선 ([9b405bd](https://github.com/vouxx/Moodify/commit/9b405bdaf9ca2ade47bc9c0236e2eb34cbfb3f28))
+* 모바일 앱 Bearer 토큰 인증 지원 ([5aea6ca](https://github.com/vouxx/Moodify/commit/5aea6ca8ab87d6b7084c01eacae9ae7f82800985))
+* 전체 아이콘 Lucide 통일 + 재생버튼 핑크 원형 스타일 ([82ec262](https://github.com/vouxx/Moodify/commit/82ec262bd09acc21ca0b36c996da64dfd80c3ad3))
+* Spotify 2026.02 API 마이그레이션 + 플레이리스트 삭제 기능 ([5108dd3](https://github.com/vouxx/Moodify/commit/5108dd300bdc8b62cf245e4e8a438d5acfdedb63))
+
 ## [1.3.0](https://github.com/vouxx/Moodify/compare/v1.2.1...v1.3.0) (2026-02-24)
 
 
