@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 53 완료 ✅
+## Current Phase: Phase 54 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -730,3 +730,30 @@
 - [x] `playlists/create` — `spotifyFetch` → 직접 `fetch` + 429 재시도 (최대 30초 대기)
 - [x] `playlists/[id]/unfollow` — 직접 `fetch` + 429 재시도 (최대 30초 대기)
 - [x] `CreatePlaylistModal` — 에러 상태 + 실패 시 에러 메시지 UI 추가
+
+### Phase 54: UI/UX 개선 + 성능 최적화 ✅
+
+#### 54-1. 로그인 버튼 드롭다운 + About 페이지 ✅
+- [x] `SignIn.tsx` — 비로그인 시 BiUser 아이콘 + 드롭다운 (로그인, About)
+- [x] `src/app/about/page.tsx` — 프로젝트 소개 + 기능 17개 + 기술 스택 + 데이터 소스
+- [x] `AppGate.tsx` — `/about` 경로 PUBLIC_PATHS로 비로그인 접근 허용
+
+#### 54-2. 페이지 로딩 성능 최적화 ✅
+- [x] `clientCache.ts` — `readCache`에 `maxAgeMs` TTL 파라미터 추가
+- [x] `artist/[id]/page.tsx` — SWR 적용 (캐시 즉시 표시 + 백그라운드 갱신)
+- [x] `album/[id]/page.tsx` — SWR 적용 (동일 패턴)
+- [x] `page.tsx` — For-You 프리페치 확장 (core + sections + artists, 30분 TTL)
+
+#### 54-3. Progress 무한 업데이트 루프 수정 ✅
+- [x] `playerContext.tsx` — progress를 ref 기반 추적, state는 250ms마다 동기화
+- [x] 트랙 종료 감지를 rAF tick 내 ref 기반으로 이동 (progress state 의존 제거)
+- [x] `prev` 함수 progressRef 참조로 변경
+
+#### 54-4. 초기 페이지 로딩 개선 ✅
+- [x] `AppGate.tsx` — session/guestMode 체크를 loading보다 먼저 실행
+- [x] 5개 페이지 중복 로딩 스피너 제거 (page, for-you, report, listen-together, blend)
+
+#### 54-5. 무디 노트 레이아웃 리디자인 ✅
+- [x] `MoodHistory` for-you → report 이동
+- [x] report 페이지 5개 논리 섹션 그룹핑 (이번 주 / 나의 취향 / 리스닝 패턴 / 뱃지 / Top 리스트)
+- [x] `MoodHistory` 풀 모드 2열 레이아웃 (감정 타임라인 | 지난주 비교)

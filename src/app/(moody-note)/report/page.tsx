@@ -13,6 +13,7 @@ import StatsOverview from "@/components/stats/StatsOverview";
 import TopArtistsList from "@/components/stats/TopArtistsList";
 import TopTracksList from "@/components/stats/TopTracksList";
 import TimeRangeSelector from "@/components/stats/TimeRangeSelector";
+import MoodHistory from "@/components/recommend/MoodHistory";
 import MoodyMessage from "@/components/common/MoodyMessage";
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 import type { TasteReport } from "@/types/report";
@@ -195,13 +196,7 @@ export default function ReportPage() {
   }, [session?.accessToken, fetchStats]);
 
   // --- 로딩 / 비로그인 ---
-  if (status === "loading") {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (status === "loading") return null;
 
   if (!session) {
     return (
@@ -239,63 +234,73 @@ export default function ReportPage() {
   }
 
   return (
-    <>
-      {/* 이번 주의 기록 */}
-      <WeeklyRecap />
+    <div className="space-y-8">
+      {/* ── 이번 주 ── */}
+      <section>
+        <WeeklyRecap />
+        <MoodHistory />
+      </section>
 
-      {/* 취향 요약 */}
+      {/* ── 나의 취향 ── */}
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">나의 취향</h2>
+
+        {report ? (
+          <TasteOverview
+            tasteDescription={report.tasteDescription}
+            genreDiversityScore={report.genreDiversityScore}
+            avgPopularity={report.avgPopularity}
+          />
+        ) : reportLoading ? (
+          <div className="h-24 rounded-2xl bg-white/5 animate-pulse" />
+        ) : null}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {report ? (
+            <GenreDiversity
+              genres={report.topGenres}
+              diversityScore={report.genreDiversityScore}
+            />
+          ) : reportLoading ? (
+            <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+          ) : null}
+          {report?.moodDistribution && report.moodDistribution.length > 0 && (
+            <MoodProfile
+              distribution={report.moodDistribution}
+              topMood={report.topMood}
+            />
+          )}
+        </div>
+      </section>
+
+      {/* ── 리스닝 패턴 ── */}
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">리스닝 패턴</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {overviewReady ? (
+            <StatsOverview tracks={tracks} artists={artists} playlists={playlists} savedTotal={savedTotal} recentTracks={recentTracks} />
+          ) : (
+            <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+          )}
+          {report ? (
+            <ListeningPatterns data={report.listeningPatterns} compact />
+          ) : reportLoading ? (
+            <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
+          ) : null}
+        </div>
+      </section>
+
+      {/* ── 뱃지 ── */}
       {report ? (
-        <TasteOverview
-          tasteDescription={report.tasteDescription}
-          genreDiversityScore={report.genreDiversityScore}
-          avgPopularity={report.avgPopularity}
-        />
+        <section>
+          <FunFacts badges={report.badges} />
+        </section>
       ) : reportLoading ? (
-        <div className="h-24 rounded-2xl bg-white/5 animate-pulse mb-4" />
+        <div className="h-32 rounded-xl bg-white/5 animate-pulse" />
       ) : null}
 
-      {/* 데이터 출처 안내 */}
-      <p className="text-xs text-lightgray/60 mb-3 -mt-1">
-        Spotify 최근 데이터 기반 분석 · 앱 내 별도 누적 없음
-      </p>
-
-      {/* 대시보드 그리드 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6 md:mb-8">
-        {overviewReady ? (
-          <StatsOverview tracks={tracks} artists={artists} playlists={playlists} savedTotal={savedTotal} recentTracks={recentTracks} />
-        ) : (
-          <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
-        )}
-        {report ? (
-          <GenreDiversity
-            genres={report.topGenres}
-            diversityScore={report.genreDiversityScore}
-          />
-        ) : reportLoading ? (
-          <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
-        ) : null}
-        {report ? (
-          <ListeningPatterns data={report.listeningPatterns} compact />
-        ) : reportLoading ? (
-          <div className="h-40 rounded-xl bg-white/5 animate-pulse" />
-        ) : null}
-        {report?.moodDistribution && report.moodDistribution.length > 0 && (
-          <MoodProfile
-            distribution={report.moodDistribution}
-            topMood={report.topMood}
-          />
-        )}
-        {report ? (
-          <div className="md:col-span-2">
-            <FunFacts badges={report.badges} />
-          </div>
-        ) : reportLoading ? (
-          <div className="md:col-span-2 h-32 rounded-xl bg-white/5 animate-pulse" />
-        ) : null}
-      </div>
-
-      {/* 7. Top 아티스트 & 트랙 */}
-      <div className="space-y-8">
+      {/* ── Top 아티스트 & 트랙 ── */}
+      <section className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Top 아티스트 & 트랙</h2>
           <TimeRangeSelector selected={timeRange} onSelect={handleTimeRangeChange} />
@@ -318,7 +323,12 @@ export default function ReportPage() {
             <TopTracksList tracks={tracks} />
           </>
         )}
-      </div>
-    </>
+      </section>
+
+      {/* 데이터 출처 */}
+      <p className="text-xs text-lightgray/40 text-center pb-2">
+        Spotify 최근 데이터 기반 분석
+      </p>
+    </div>
   );
 }

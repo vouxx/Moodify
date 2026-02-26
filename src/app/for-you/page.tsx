@@ -8,7 +8,6 @@ import GenreRecommendations from "@/components/recommend/GenreRecommendations";
 import RecentlyPlayedRecommendations from "@/components/recommend/RecentlyPlayedRecommendations";
 import HiddenGems from "@/components/recommend/HiddenGems";
 import RelatedArtists from "@/components/recommend/RelatedArtists";
-import MoodHistory from "@/components/recommend/MoodHistory";
 import Rediscover from "@/components/recommend/Rediscover";
 import SimilarTracks from "@/components/recommend/SimilarTracks";
 import NewReleases from "@/components/recommend/NewReleases";
@@ -103,13 +102,7 @@ export default function ForYouPage() {
     return () => { cancelled = true; };
   }, [session?.accessToken]);
 
-  if (status === "loading") {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (status === "loading") return null;
 
   if (!session) {
     return (
@@ -178,8 +171,7 @@ export default function ForYouPage() {
 
       {/* === 내 기록 패널 === */}
       <div className="rounded-2xl bg-lineblack/50 p-4 mb-8">
-        <RecentlyPlayed tracks={core?.recentlyPlayed ?? []} className="mb-4" />
-        <MoodHistory compact />
+        <RecentlyPlayed tracks={core?.recentlyPlayed ?? []} />
       </div>
 
       {/* === 추천 === */}

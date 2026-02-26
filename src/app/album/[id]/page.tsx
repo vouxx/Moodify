@@ -25,17 +25,18 @@ export default function AlbumPage() {
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    // 캐시 확인
+    // 캐시 즉시 표시 (SWR)
     const cacheKey = `album:${id}`;
     const cached = readCache<{ album: AlbumDetail; tracks: SpotifyTrack[] }>(cacheKey);
     if (cached) {
       setAlbum(cached.album);
       setTracks(cached.tracks ?? []);
       setLoading(false);
-      return;
     }
 
+    // 백그라운드 갱신 (캐시 유무와 무관하게 항상 fetch)
     let cancelled = false;
+    if (!cached) setLoading(true);
 
     const fetchAlbum = async (retries = 2): Promise<void> => {
       try {

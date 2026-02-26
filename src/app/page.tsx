@@ -58,12 +58,14 @@ export default function Home() {
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [nickname, setNickname] = useState<string | undefined>();
 
-  // for-you 코어만 프리페치 (캐시 있으면 스킵 — API 예산 절약)
+  // for-you 프리페치 (30분 이내 캐시 있으면 스킵)
   useEffect(() => {
     if (!session?.accessToken) return;
-    if (readCache("fy_core")) return; // 세션 내 캐시 히트 시 스킵
+    const TTL = 30 * 60 * 1000;
     const timer = setTimeout(() => {
-      fetch("/api/for-you/core").catch(() => {});
+      if (!readCache("fy_core", TTL)) fetch("/api/for-you/core").catch(() => {});
+      if (!readCache("fy_sections", TTL)) fetch("/api/for-you/sections").catch(() => {});
+      if (!readCache("fy_artists", TTL)) fetch("/api/for-you/artists").catch(() => {});
     }, 1000);
     return () => clearTimeout(timer);
   }, [session?.accessToken]);
@@ -401,15 +403,8 @@ export default function Home() {
 
   const hasSelection = mood || feeling || weather || situation || genre || region || decade || tempo;
 
-  // 세션 로딩 중
-  if (status === "loading") {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] text-center">
-        <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin mb-4" />
-        <p className="text-lightgray text-sm">로딩 중...</p>
-      </div>
-    );
-  }
+  // 세션 로딩 중 (서버 세션이 전달되므로 거의 발생하지 않음, AppGate에서 처리)
+  if (status === "loading") return null;
 
   // 온보딩 (로그인 유저만)
   if (session && showOnboarding) {

@@ -1242,12 +1242,52 @@
 
 ---
 
+## Phase 54: 로딩 성능 최적화 + UI 개선 (2026-02-26) ✅
+
+### 54-1: 로그인 버튼 드롭다운 + About 페이지
+**수정:**
+- `src/components/button/SignIn.tsx` — 텍스트 → BiUser 아이콘 + 드롭다운 (Login, About)
+
+**생성:**
+- `src/app/about/page.tsx` — 프로젝트 소개 + 17개 기능 + 기술스택 + 데이터 출처 + 크레딧
+
+**수정:**
+- `src/components/common/AppGate.tsx` — PUBLIC_PATHS (`/about`) 바이패스 추가
+
+### 54-2: 페이지 로딩 성능 최적화 (SWR + 프리페치)
+**수정:**
+- `src/lib/clientCache.ts` — `readCache`에 `maxAgeMs` optional 파라미터 추가
+- `src/app/artist/[id]/page.tsx` — 캐시 히트 시 `return` 제거 → SWR 패턴 (즉시 표시 + 백그라운드 갱신)
+- `src/app/album/[id]/page.tsx` — 동일 SWR 패턴 적용
+- `src/app/page.tsx` — For-You 프리페치 core → core/sections/artists 3개 확장 (30분 TTL)
+
+### 54-3: playerContext 무한 업데이트 수정
+**수정:**
+- `src/lib/playerContext.tsx` — `progressRef` 도입, rAF에서 ref로 실시간 추적 + 250ms 간격 state sync, 트랙 종료 감지도 ref 기반
+
+### 54-4: 초기 로딩 스피너 제거
+**수정:**
+- `src/components/common/AppGate.tsx` — 세션 체크 순서 변경 (session/guestMode → loading)
+- `src/app/page.tsx` — 중복 로딩 스피너 → `return null`
+- `src/app/for-you/page.tsx` — 중복 로딩 스피너 → `return null`
+- `src/app/(moody-note)/report/page.tsx` — 중복 로딩 스피너 → `return null`
+- `src/app/listen-together/page.tsx` — 중복 로딩 스피너 → `return null`
+- `src/app/blend/page.tsx` — 중복 로딩 스피너 → `return null`
+
+### 54-5: MoodHistory 이동 + Report 레이아웃 재설계
+**수정:**
+- `src/app/for-you/page.tsx` — MoodHistory import/컴포넌트 제거
+- `src/app/(moody-note)/report/page.tsx` — MoodHistory 추가, 5개 섹션으로 재구성 (이번 주 / 나의 취향 / 리스닝 패턴 / 뱃지 / Top 아티스트&트랙)
+- `src/components/recommend/MoodHistory.tsx` — full 모드 2컬럼 재설계 (감정 타임라인 + 지난주 비교)
+
+---
+
 ## 5-Question Reboot Check
 
 | # | 질문 | 답변 |
 |---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 53 완료 (Spotify API 마이그레이션 + 플레이리스트 CRUD) |
+| 1 | 현재 어느 단계인가? | Phase 54 완료 (로딩 성능 최적화 + UI 개선) |
 | 2 | 다음에 할 일은? | 프로덕션 배포 |
 | 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) Spotify 2026.02 API 변경: /users/{id}/playlists 제거 → /me/playlists, /tracks → /items; 사용자 액션(생성/삭제)은 spotifyFetch 큐가 아닌 직접 fetch로 rate limit 우회 |
-| 5 | 완료한 작업은? | Phase 1~53 완료 |
+| 4 | 지금까지 배운 것? | (이전 내용 +) SWR 패턴(캐시 즉시 표시 + 백그라운드 갱신), rAF에서 state 대신 ref로 실시간 추적 + 250ms sync, AppGate 세션 체크 순서로 중복 로딩 제거 |
+| 5 | 완료한 작업은? | Phase 1~54 완료 |

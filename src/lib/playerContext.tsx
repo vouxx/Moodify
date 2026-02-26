@@ -104,6 +104,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [playId, setPlayId] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(100);
   const [shuffle, setShuffle] = useState(false);
@@ -243,7 +244,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           return;
         }
         setIsPlaying(!state.paused);
-        setProgress(state.position / 1000);
+        progressRef.current = state.position / 1000;
+        setProgress(progressRef.current);
         setDuration(state.duration / 1000);
       });
 
@@ -274,37 +276,45 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [accessToken]);
 
   // Progress 업데이트: rAF 기반 로컬 카운터 (SDK 호출 최소화)
-  useEffect(() => {
-    if (!isPlaying) return;
-    let raf: number;
-    let lastTime = performance.now();
-    const tick = () => {
-      const now = performance.now();
-      const delta = (now - lastTime) / 1000;
-      lastTime = now;
-      setProgress((prev) => prev + delta);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [isPlaying]);
-
-  // 트랙 종료 감지 (중복 호출 방지용 ref)
+  // ref로 실시간 추적, state는 250ms마다 동기화 (리렌더 최소화)
   const endHandledRef = useRef(false);
+  const durationRef = useRef(duration);
+  durationRef.current = duration;
 
   useEffect(() => {
-    // 새 트랙 시작하면 종료 처리 플래그 리셋
     endHandledRef.current = false;
   }, [currentIndex]);
 
   useEffect(() => {
-    if (!isPlaying || duration === 0) return;
-    if (progress >= duration - 0.5 && !endHandledRef.current) {
-      endHandledRef.current = true;
-      handleEnded();
-    }
+    if (!isPlaying) return;
+    let raf: number;
+    let lastTime = performance.now();
+    let lastSync = 0;
+    const tick = () => {
+      const now = performance.now();
+      const delta = (now - lastTime) / 1000;
+      lastTime = now;
+      progressRef.current += delta;
+
+      // UI state는 250ms마다 동기화
+      if (now - lastSync > 250) {
+        lastSync = now;
+        setProgress(progressRef.current);
+      }
+
+      // 트랙 종료 감지 (ref 기반, state 의존 없음)
+      const dur = durationRef.current;
+      if (dur > 0 && progressRef.current >= dur - 0.5 && !endHandledRef.current) {
+        endHandledRef.current = true;
+        handleEnded();
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress, duration, isPlaying]);
+  }, [isPlaying]);
 
   const handleEnded = useCallback(() => {
     if (repeat === "one") {
@@ -322,6 +332,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           });
         }
       }
+      progressRef.current = 0;
       setProgress(0);
       // 다시 반복할 수 있도록 종료 플래그 리셋 (재생 재시작 후 즉시 재트리거 방지)
       setTimeout(() => { endHandledRef.current = false; }, 1500);
@@ -506,19 +517,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const seek = useCallback((time: number) => {
     playerRef.current?.seek(time * 1000);
+    progressRef.current = time;
     setProgress(time);
   }, []);
 
   const prev = useCallback(() => {
     // 3초 이상 재생했으면 처음으로
-    if (progress > 3) {
+    if (progressRef.current > 3) {
       seek(0);
       return;
     }
 
     setCurrentIndex((prevIdx) => (prevIdx > 0 ? prevIdx - 1 : prevIdx));
     setPlayId((n) => n + 1);
-  }, [progress, seek]);
+  }, [seek]);
 
   const volumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

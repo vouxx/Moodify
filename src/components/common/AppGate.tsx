@@ -2,17 +2,27 @@
 
 import { useSession } from "next-auth/react";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import MoodyAvatar from "./MoodyAvatar";
 
 const GUEST_KEY = "moodify_guest";
+const PUBLIC_PATHS = ["/about"];
 
 export default function AppGate({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
+  const pathname = usePathname();
   const [guestMode, setGuestMode] = useState(() =>
     typeof window !== "undefined" ? localStorage.getItem(GUEST_KEY) === "true" : false
   );
 
-  // 세션 체크 중 로딩
+  // 공개 경로 → 게이트 없이 표시
+  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) return <>{children}</>;
+
+  // 서버에서 session prop이 전달되므로 loading 상태는 거의 발생하지 않음
+  // 로그인 됐거나 게스트 모드 → 앱 즉시 표시
+  if (session || guestMode) return <>{children}</>;
+
+  // 세션 체크 중이면 잠깐 대기 (서버 세션 없을 때만 발생)
   if (status === "loading") {
     return (
       <div className="fixed inset-0 flex flex-col items-center justify-center gap-4">
@@ -21,9 +31,6 @@ export default function AppGate({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
-  // 로그인 됐거나 게스트 모드 → 앱 표시
-  if (session || guestMode) return <>{children}</>;
 
   // 랜딩 화면
   return (

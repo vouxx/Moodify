@@ -27,7 +27,7 @@ export default function ArtistPage() {
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
-    // 캐시 확인
+    // 캐시 즉시 표시 (SWR)
     const cacheKey = `artist:${id}`;
     const cached = readCache<{ artist: ArtistDetail; topTracks: SpotifyTrack[]; albums: ArtistAlbum[] }>(cacheKey);
     if (cached) {
@@ -35,11 +35,11 @@ export default function ArtistPage() {
       setTopTracks(cached.topTracks ?? []);
       setAlbums(cached.albums ?? []);
       setLoading(false);
-      return;
     }
 
+    // 백그라운드 갱신 (캐시 유무와 무관하게 항상 fetch)
     let cancelled = false;
-    setLoading(true);
+    if (!cached) setLoading(true);
 
     fetch(`/api/artists/${id}`)
       .then((res) => {
@@ -51,7 +51,6 @@ export default function ArtistPage() {
           setArtist(data.artist);
           setTopTracks(data.topTracks ?? []);
           setAlbums(data.albums ?? []);
-          // topTracks나 albums가 있을 때만 캐시
           if ((data.topTracks?.length ?? 0) > 0 || (data.albums?.length ?? 0) > 0) {
             writeCache(cacheKey, data);
           }

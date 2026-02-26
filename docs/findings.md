@@ -43,6 +43,13 @@
 | 2026-02-25 | Spotify 2026.02 API 엔드포인트 제거 | `POST /users/{id}/playlists` 제거 → `POST /me/playlists`, `/playlists/{id}/tracks` → `/playlists/{id}/items` (GET/POST/PUT/DELETE 모두). 기존 앱 3/9 강제 마이그레이션 |
 | 2026-02-25 | 사용자 액션은 spotifyFetch 우회 필요 | `spotifyFetch` 쿨다운(30초)이 생성/삭제 같은 사용자 직접 액션까지 차단. 사용자 액션은 직접 `fetch` + Retry-After 재시도로 분리해야 함 |
 | 2026-02-25 | `/me/` 경로의 isCorePath 한계 | `spotifyFetch`에서 `/me/*`는 쿨다운 체크를 우회하지만, Spotify 자체 429 발생 시 30초 전역 쿨다운 설정은 core path 여부와 무관하게 적용 |
+| 2026-02-26 | 상세 페이지 SWR 패턴 적용 | artist/album 상세 페이지가 캐시 히트 시 `return` → 데이터 갱신 불가. 캐시 즉시 표시 + 백그라운드 갱신 (for-you 동일 패턴) |
+| 2026-02-26 | clientCache readCache에 maxAgeMs 추가 | 캐시 만료 판단용 TTL 파라미터. 기존 `ts` 필드 활용, 기본값 undefined (무제한) |
+| 2026-02-26 | For-You 프리페치 3개 확장 | 홈에서 core만 프리페치 → core/sections/artists 전부. 서버 캐시 2시간 TTL이라 추가 429 거의 없음, 30분 TTL |
+| 2026-02-26 | AppGate 세션 체크 순서 변경 | `status === "loading"` 전에 `session \|\| guestMode` 체크 → 서버 세션 이미 제공된 경우 로딩 스피너 스킵 |
+| 2026-02-26 | PUBLIC_PATHS AppGate 바이패스 | `/about` 같은 공개 경로는 인증 게이트 우회. `usePathname`으로 현재 경로 판별 |
+| 2026-02-26 | MoodHistory를 report 페이지로 이동 | 감정 기록은 "Moody Pick"보다 "Moody 노트"에 더 적합. 지난주 비교 카드 추가 (2컬럼) |
+| 2026-02-26 | 로그인 버튼 드롭다운 전환 | 텍스트 → BiUser 아이콘 + 드롭다운 (Login, About). UserMenu와 동일한 glass-panel 스타일 |
 
 ## 발견 사항
 
@@ -183,6 +190,7 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 ```
 
 | 2026-02-18 | React Strict Mode OFF | dev 모드에서 모든 useEffect 2회 실행 → API 호출 2배 → 429 유발, 프로덕션에는 영향 없음 |
+| 2026-02-26 | progressRef 패턴 (rAF + state 분리) | `setProgress`를 매 rAF 프레임(~60fps) 호출 → Maximum update depth exceeded. ref로 실시간 추적 + 250ms 간격 state 동기화로 해결 |
 | 2026-02-18 | Playlists 큐 분리 | playlists fetch가 spotifyFetch 직렬 큐에 들어가면 429 재시도로 15초+ 블로킹 → 별도 fetch로 분리 |
 | 2026-02-18 | 상세페이지 API 패턴 통일 | 플레이리스트 상세가 사이드바 패턴(`retry:true` 200)과 앨범 패턴(HTTP 에러 직접) 혼용 → 앨범 패턴으로 통일. 상세페이지 3종(앨범/아티스트/플레이리스트) 동일 구조 |
 | 2026-02-18 | 서버 Retry-After 존중 | 클라이언트 재시도만으로는 429 지속 → 서버에서 Spotify `Retry-After` 헤더(보통 1~2초) 대기 후 1회 재시도가 성공률 높음. `Math.min(retryAfter, 5)` cap으로 과도한 대기 방지 |
@@ -258,3 +266,4 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 | 2026-02-21 | 스플래시 JPEG vs PNG | 스플래시는 투명도 불필요 → JPEG quality 85로 총 1.9MB (PNG 대비 ~70% 절약) |
 | 2026-02-21 | Android PWA 스플래시 자동 생성 | Android/Chrome은 manifest.json의 name + background_color + icons로 런타임에 스플래시 자동 생성. 별도 이미지 불필요 |
 | 2026-02-21 | Spotify PUT/DELETE Content-Type + body 불일치 | `Content-Type: application/json` 헤더 설정 시 Spotify가 body에서 ids를 읽음. query param만으로 ids 전달 시 body 비어있어 동작 실패. body에 `{ ids: [id] }` JSON 포함 필요 |
+| 2026-02-26 | rAF state update 무한루프 | `setProgress` 매 프레임 호출 → deps `[progress, duration, isPlaying]` useEffect 재실행 → Maximum update depth exceeded. useRef로 분리해 250ms 간격 sync |

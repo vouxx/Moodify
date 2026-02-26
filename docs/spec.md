@@ -25,7 +25,7 @@
 ### 2. 나를 위한 추천 (`/for-you`)
 - **Moody 개인화 인사**: 닉네임 + 시간대별 인사말 (moodyVoice)
 - **시간대별 리스닝 패턴**: 최근 재생 시간대 분석 → 시간대별 카드 시각화 + 인사이트
-- **무드 히스토리**: 추천 기록 MongoDB 저장 → 지난주 이맘때 + 최근 무드 타임라인
+- **무드 히스토리**: 추천 기록 MongoDB 저장 → 최근 무드 타임라인 (report 페이지에서 표시)
 - **최근 재생**: Spotify recently-played 기반 히스토리
 - **숨겨진 보석 추천**: 인기도 낮은 숨은 명곡 (popularity < 40) 필터링
 - **최근 재생 기반 추천**: 최근 들은 곡의 아티스트 장르 분석 → 유사 트랙 추천
@@ -115,14 +115,15 @@
 ## UI 구성
 
 - **홈 (`/`)**: Moody 추천 / Moody에게 물어보기 / 직접 선택 탭 + 추천 트랙 + "나를 위한 추천" 링크
-- **나를 위한 추천 (`/for-you`)**: Moody 인사 + 리스닝 패턴 + 무드 히스토리 + 최근 재생 + 숨은 명곡 + 다시 듣기 + 유사 트랙 + 신곡 + 계절 추천 + 관련 아티스트 + 장르 추천
-- **취향 리포트 (`/report`)**: 취향 요약 + 장르 분포 + 무드 프로필 + 뱃지
+- **나를 위한 추천 (`/for-you`)**: Moody 인사 + 최근 재생 + 숨은 명곡 + 다시 듣기 + 유사 트랙 + 신곡 + 계절 추천 + 관련 아티스트 + 장르 추천
+- **취향 리포트 (`/report`)**: 이번 주 요약 + 감정 기록(타임라인 + 지난주 비교) + 나의 취향(장르 분포 + 무드 프로필) + 리스닝 패턴 + 뱃지 + Top 아티스트&트랙
+- **About (`/about`)**: 프로젝트 소개 + 기능 목록 + 기술 스택 + 데이터 출처
 - **검색 (`/search`)**: 카테고리별 검색 결과
 - **통계 (`/stats`)**: 탑 트랙/아티스트/장르 대시보드
 - **같이 듣기 (`/listen-together`)**: 방 생성/참여/동기화
 - **왼쪽 사이드바**: 네비게이션 (홈, 검색, Moody Pick, Moody 노트) + 라이브러리
 - **하단 플레이어**: 재생 컨트롤 + 크로스페이드 설정
-- **Header**: 검색바 + 테마 토글 + 유저 메뉴
+- **Header**: 검색바 + 테마 토글 + 유저 메뉴 (비로그인 시 BiUser 드롭다운)
 
 ## 12. E2E 테스트 (Playwright)
 - **빌드 검증**: `next build` 에러 없이 완료 확인
@@ -195,6 +196,19 @@
 - **플레이리스트 핀**: localStorage + MongoDB 이중 저장 (새로고침 후 즉시 복원)
 - **온보딩 상태**: localStorage + MongoDB 이중 체크 (서버 실패 시에도 재질문 방지)
 - **Preferences API 통합 캐시**: 모듈 레벨 캐시로 3곳 동시 호출 → 1회 네트워크 요청 (30초 TTL)
+
+### 23. About 페이지 (`/about`)
+- 프로젝트 소개 (Moodify 설명)
+- 17개 주요 기능 목록 (아이콘 + 설명 카드)
+- 기술 스택 9개 (Next.js, React, TypeScript, Tailwind, NextAuth, MongoDB, Spotify API, OpenWeatherMap, Gemini)
+- 데이터 출처 4개 (Spotify, OpenWeatherMap, MongoDB, Gemini)
+- 크레딧 + 앱 버전 표시
+- 비로그인 상태에서도 접근 가능 (PUBLIC_PATHS)
+
+### 24. 로그인 버튼 드롭다운
+- 비로그인 시: BiUser 아이콘 → 드롭다운 (로그인 + About)
+- glass-panel 스타일 (UserMenu와 동일)
+- 외부 클릭 시 닫힘
 
 ### 22. 프로덕션 로딩 최적화
 - **Dynamic imports**: Player, RightSidePanel, FullscreenPlayer, KeyboardShortcuts, MobileNav, MiniPlayer, MobileExpandedPlayer 7개 컴포넌트 코드 스플리팅

@@ -14,13 +14,7 @@ export default function ListenTogetherPage() {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
 
-  if (status === "loading") {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-lightgray border-t-white rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (status === "loading") return null;
 
   if (!session) {
     return (

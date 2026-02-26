@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { MOOD_LABELS, FEELING_LABELS } from "@/lib/autoMood";
-import type { MoodHistorySummary } from "@/types/moodHistory";
+import type { MoodHistorySummary, MoodHistoryEntry } from "@/types/moodHistory";
 import type { IconType } from "react-icons";
 import { LuZap, LuLeaf, LuSmile, LuCloudRain, LuHeart, LuSparkles, LuCloudMoon, LuMusic, LuFilm, LuDisc3 } from "react-icons/lu";
+import { MdTrendingUp, MdTrendingDown, MdTrendingFlat } from "react-icons/md";
 
 const MOOD_ICONS: Record<string, IconType> = {
   energetic: LuZap,
@@ -22,6 +23,28 @@ const MOOD_ICONS: Record<string, IconType> = {
 
 interface Props {
   compact?: boolean;
+}
+
+function splitByWeek(entries: MoodHistoryEntry[]) {
+  const now = Date.now();
+  const oneWeek = 7 * 24 * 60 * 60 * 1000;
+  const thisWeek: MoodHistoryEntry[] = [];
+  const lastWeek: MoodHistoryEntry[] = [];
+
+  for (const e of entries) {
+    const age = now - new Date(e.timestamp).getTime();
+    if (age < oneWeek) thisWeek.push(e);
+    else if (age < oneWeek * 2) lastWeek.push(e);
+  }
+  return { thisWeek, lastWeek };
+}
+
+function countMoods(entries: MoodHistoryEntry[]) {
+  const counts = new Map<string, number>();
+  for (const e of entries) counts.set(e.mood, (counts.get(e.mood) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([mood, count]) => ({ mood, count }))
+    .sort((a, b) => b.count - a.count);
 }
 
 export default function MoodHistory({ compact }: Props) {
@@ -68,52 +91,83 @@ export default function MoodHistory({ compact }: Props) {
     );
   }
 
-  const weekAgo = data.weekAgoEntry;
+  const { thisWeek, lastWeek } = splitByWeek(data.recentEntries);
+  const thisWeekMoods = countMoods(thisWeek);
+  const lastWeekMoods = countMoods(lastWeek);
+  const lastWeekMap = new Map(lastWeekMoods.map((m) => [m.mood, m.count]));
 
   return (
-    <div className="mb-6 md:mb-8">
-      <h2 className="text-lg font-bold mb-1">네 감정 기록이야</h2>
-      <p className="text-xs text-lightgray mb-3">어떤 기분으로 음악 들었는지 모아봤어</p>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* 왼쪽: 감정 타임라인 */}
+      <div className="rounded-xl bg-lineblack p-4">
+        <h3 className="text-sm font-semibold mb-1">감정 기록</h3>
+        <p className="text-[10px] text-lightgray mb-3">최근 기분 변화</p>
 
-      {/* 지난주 이맘때 카드 */}
-      {weekAgo && (() => {
-        const WeekIcon = MOOD_ICONS[weekAgo.mood] ?? LuMusic;
-        return (
-          <div className="p-4 rounded-xl bg-accent/10 border border-accent/20 mb-4">
-            <p className="text-xs text-lightgray mb-1">지난주 이맘때</p>
-            <p className="text-sm font-medium flex items-center gap-1.5">
-              <WeekIcon size={16} className="shrink-0" />
-              {MOOD_LABELS[weekAgo.mood as keyof typeof MOOD_LABELS] ?? weekAgo.mood} &{" "}
-              {FEELING_LABELS[weekAgo.feeling as keyof typeof FEELING_LABELS] ?? weekAgo.feeling}{" "}
-              기분이었어요
-            </p>
-          </div>
-        );
-      })()}
+        <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1">
+          {data.recentEntries.slice(0, 10).map((entry, i) => {
+            const date = new Date(entry.timestamp);
+            const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
+            const timeStr = `${date.getHours()}시`;
+            const moodLabel = MOOD_LABELS[entry.mood as keyof typeof MOOD_LABELS] ?? entry.mood;
+            const MoodIcon = MOOD_ICONS[entry.mood] ?? LuMusic;
 
-      {/* 최근 무드 타임라인 */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
-        {data.recentEntries.slice(0, 10).map((entry, i) => {
-          const date = new Date(entry.timestamp);
-          const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-          const timeStr = `${date.getHours()}시`;
-          const moodLabel = MOOD_LABELS[entry.mood as keyof typeof MOOD_LABELS] ?? entry.mood;
-          const MoodIcon = MOOD_ICONS[entry.mood] ?? LuMusic;
-
-          return (
-            <div
-              key={`${entry.timestamp}-${i}`}
-              className="flex-shrink-0 w-[90px] rounded-xl bg-lineblack p-3 text-center"
-            >
-              <div className="flex justify-center mb-1">
-                <MoodIcon size={20} />
+            return (
+              <div
+                key={`${entry.timestamp}-${i}`}
+                className="flex-shrink-0 w-[80px] rounded-lg bg-white/5 p-2.5 text-center"
+              >
+                <div className="flex justify-center mb-1">
+                  <MoodIcon size={18} />
+                </div>
+                <p className="text-[11px] font-medium truncate">{moodLabel}</p>
+                <p className="text-[10px] text-lightgray">{dateStr} {timeStr}</p>
               </div>
-              <p className="text-xs font-medium truncate">{moodLabel}</p>
-              <p className="text-xs text-lightgray">{dateStr}</p>
-              <p className="text-xs text-lightgray">{timeStr}</p>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 오른쪽: 지난주 비교 */}
+      <div className="rounded-xl bg-lineblack p-4">
+        <h3 className="text-sm font-semibold mb-1">지난주 비교</h3>
+        <p className="text-[10px] text-lightgray mb-3">
+          이번 주 {thisWeek.length}회 · 지난주 {lastWeek.length}회
+        </p>
+
+        {thisWeekMoods.length > 0 ? (
+          <div className="space-y-2">
+            {thisWeekMoods.slice(0, 5).map(({ mood, count }) => {
+              const moodLabel = MOOD_LABELS[mood as keyof typeof MOOD_LABELS] ?? mood;
+              const MoodIcon = MOOD_ICONS[mood] ?? LuMusic;
+              const lastCount = lastWeekMap.get(mood) ?? 0;
+              const diff = count - lastCount;
+
+              return (
+                <div key={mood} className="flex items-center gap-2">
+                  <MoodIcon size={14} className="shrink-0 text-lightgray" />
+                  <span className="text-xs font-medium w-14 truncate">{moodLabel}</span>
+                  <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-pink rounded-full transition-all"
+                      style={{ width: `${Math.min((count / Math.max(...thisWeekMoods.map((m) => m.count))) * 100, 100)}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] text-lightgray w-4 text-right">{count}</span>
+                  <span className={`flex items-center text-[10px] w-10 ${diff > 0 ? "text-pink" : diff < 0 ? "text-blue-400" : "text-lightgray/50"}`}>
+                    {diff > 0 ? <MdTrendingUp size={12} /> : diff < 0 ? <MdTrendingDown size={12} /> : <MdTrendingFlat size={12} />}
+                    <span className="ml-0.5">{diff > 0 ? `+${diff}` : diff === 0 ? "=" : diff}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-xs text-lightgray/50 text-center py-4">이번 주 기록이 아직 없어요</p>
+        )}
+
+        {lastWeek.length === 0 && thisWeek.length > 0 && (
+          <p className="text-[10px] text-lightgray/40 mt-2">지난주 데이터 없음 — 비교 불가</p>
+        )}
       </div>
     </div>
   );

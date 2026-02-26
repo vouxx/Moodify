@@ -12,14 +12,17 @@ interface CacheEntry<T> {
   data: T;
 }
 
-/** sessionStorage에서 캐시 데이터 읽기 (버전 불일치 시 null) */
-export function readCache<T>(key: string): T | null {
+/** sessionStorage에서 캐시 데이터 읽기 (버전 불일치 시 null, maxAgeMs 초과 시 null) */
+export function readCache<T>(key: string, maxAgeMs?: number): T | null {
   try {
     const raw = sessionStorage.getItem(key);
     if (!raw) return null;
     const entry: CacheEntry<T> = JSON.parse(raw);
     if (entry.v !== CACHE_VERSION) {
       sessionStorage.removeItem(key);
+      return null;
+    }
+    if (maxAgeMs !== undefined && Date.now() - entry.ts > maxAgeMs) {
       return null;
     }
     return entry.data;
