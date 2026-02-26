@@ -1,6 +1,6 @@
 "use client";
 
-import { AiFillStepForward } from "react-icons/ai";
+import { LuSkipForward } from "react-icons/lu";
 import Button from "@/components/button/common/Button";
 import { usePlayer } from "@/lib/playerContext";
 
@@ -9,7 +9,7 @@ export default function FowardButton() {
 
   return (
     <Button title="다음곡" onClick={next}>
-      <AiFillStepForward size="22" className="svgIcon" />
+      <LuSkipForward size={18} className="text-white opacity-70" />
     </Button>
   );
 }

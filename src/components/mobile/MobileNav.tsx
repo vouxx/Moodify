@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MdHomeFilled, MdAutoAwesome, MdPerson, MdQueueMusic } from "react-icons/md";
+import { LuHouse, LuSparkles, LuUser, LuListMusic } from "react-icons/lu";
 import { usePlayer } from "@/lib/playerContext";
 import { useState } from "react";
 import MobileLibrary from "./MobileLibrary";
 
 const NAV_ITEMS = [
-  { href: "/", icon: MdHomeFilled, label: "홈" },
-  { href: "/for-you", icon: MdAutoAwesome, label: "Pick" },
-  { href: "/report", icon: MdPerson, label: "노트" },
+  { href: "/", icon: LuHouse, label: "홈" },
+  { href: "/for-you", icon: LuSparkles, label: "Pick" },
+  { href: "/report", icon: LuUser, label: "노트" },
 ];
 
 export default function MobileNav() {
@@ -43,7 +43,7 @@ export default function MobileNav() {
               showLibrary ? "text-accent" : "text-lightgray"
             }`}
           >
-            <MdQueueMusic size={22} />
+            <LuListMusic size={22} />
             <span className="text-[10px]">보관함</span>
           </button>
         </div>

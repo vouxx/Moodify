@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { usePlayer } from "@/lib/playerContext";
-import { MdPlayArrow, MdPause, MdSkipNext } from "react-icons/md";
+import { LuPlay, LuPause, LuSkipForward } from "react-icons/lu";
 
 export default function MiniPlayer() {
   const {
@@ -75,9 +75,13 @@ export default function MiniPlayer() {
           className="w-11 h-11 flex items-center justify-center flex-shrink-0"
         >
           {isPlaying ? (
-            <MdPause size={28} className="text-white" />
+            <div className="w-9 h-9 rounded-full bg-pink flex items-center justify-center">
+              <LuPause size={16} className="text-white" fill="white" stroke="white" />
+            </div>
           ) : (
-            <MdPlayArrow size={28} className="text-white" />
+            <div className="w-9 h-9 rounded-full bg-pink flex items-center justify-center">
+              <LuPlay size={16} className="text-white ml-0.5" fill="white" stroke="white" />
+            </div>
           )}
         </button>
 
@@ -89,7 +93,7 @@ export default function MiniPlayer() {
           }}
           className="w-9 h-11 flex items-center justify-center flex-shrink-0"
         >
-          <MdSkipNext size={24} className="text-lightgray" />
+          <LuSkipForward size={22} className="text-lightgray" />
         </button>
       </div>
     </div>

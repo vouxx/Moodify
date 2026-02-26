@@ -3,14 +3,14 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import {
-  TbDeviceDesktop,
-  TbDeviceMobile,
-  TbDeviceSpeaker,
-  TbDeviceTv,
-  TbDevices,
-  TbRefresh,
-} from "react-icons/tb";
-import { IoVolumeHigh } from "react-icons/io5";
+  LuMonitor,
+  LuSmartphone,
+  LuSpeaker,
+  LuTv,
+  LuTablet,
+  LuRefreshCw,
+  LuVolume2,
+} from "react-icons/lu";
 import Button from "@/components/button/common/Button";
 
 const THIS_PLAYER_NAME = "Moodify Web Player";
@@ -27,17 +27,17 @@ interface SpotifyDevice {
 function DeviceIcon({ type, size = 20 }: { type: string; size?: number }) {
   switch (type.toLowerCase()) {
     case "computer":
-      return <TbDeviceDesktop size={size} />;
+      return <LuMonitor size={size} />;
     case "smartphone":
-      return <TbDeviceMobile size={size} />;
+      return <LuSmartphone size={size} />;
     case "speaker":
     case "castaudio":
-      return <TbDeviceSpeaker size={size} />;
+      return <LuSpeaker size={size} />;
     case "tv":
     case "castvideo":
-      return <TbDeviceTv size={size} />;
+      return <LuTv size={size} />;
     default:
-      return <TbDevices size={size} />;
+      return <LuTablet size={size} />;
   }
 }
 
@@ -142,12 +142,12 @@ export default function DeviceConnectButton() {
         <button
           title="기기 연결"
           onClick={handleClick}
-          className="flex items-center justify-center transition-all duration-300 ease-in-out opacity-70 hover:opacity-100"
+          className="flex items-center justify-center transition-colors"
         >
-          <TbDeviceDesktop
-            size="20"
+          <LuMonitor
+            size={18}
             className={`transition-colors ${
-              thisDeviceActive || open ? "text-pink opacity-100" : "text-white opacity-70"
+              thisDeviceActive || open ? "text-pink" : "text-white opacity-70"
             }`}
           />
         </button>
@@ -166,7 +166,7 @@ export default function DeviceConnectButton() {
               className="p-1 text-white/40 hover:text-white transition-colors"
               title="새로고침"
             >
-              <TbRefresh size={16} className={loading ? "animate-spin" : ""} />
+              <LuRefreshCw size={16} className={loading ? "animate-spin" : ""} />
             </button>
           </div>
 
@@ -211,7 +211,7 @@ export default function DeviceConnectButton() {
                     {/* 볼륨 슬라이더 — 활성 기기만 */}
                     {device.is_active && device.volume_percent !== null && (
                       <div className="flex items-center gap-2 px-3 pb-2.5">
-                        <IoVolumeHigh size={14} className="text-white/40 shrink-0" />
+                        <LuVolume2 size={14} className="text-white/40 shrink-0" />
                         <input
                           type="range"
                           min={0}

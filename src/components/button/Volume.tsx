@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  BsFillVolumeUpFill,
-  BsFillVolumeMuteFill,
-} from "react-icons/bs";
+import { LuVolume2, LuVolumeX } from "react-icons/lu";
 import Button from "@/components/button/common/Button";
 import { usePlayer } from "@/lib/playerContext";
 
@@ -14,11 +11,11 @@ export default function VolumeButton() {
     setVolume(volume > 0 ? 0 : 100);
   };
 
-  const Icon = volume === 0 ? BsFillVolumeMuteFill : BsFillVolumeUpFill;
+  const Icon = volume === 0 ? LuVolumeX : LuVolume2;
 
   return (
     <Button title="볼륨" onClick={toggleMute}>
-      <Icon size="20" className="svgIcon fill-current text-white opacity-70" />
+      <Icon size={18} className="text-white opacity-70" />
     </Button>
   );
 }

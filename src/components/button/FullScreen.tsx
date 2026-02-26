@@ -1,6 +1,6 @@
 "use client";
 
-import { BiFullscreen, BiExitFullscreen } from "react-icons/bi";
+import { LuMaximize, LuMinimize } from "react-icons/lu";
 import { usePlayer } from "@/lib/playerContext";
 import Button from "@/components/button/common/Button";
 
@@ -10,9 +10,9 @@ export default function FullScreenButton() {
   return (
     <Button title={isFullscreen ? "전체화면 종료" : "전체화면"} onClick={toggleFullscreen}>
       {isFullscreen ? (
-        <BiExitFullscreen size="20" className="mx-auto fill-current text-accent" />
+        <LuMinimize size={18} className="text-pink transition-colors" />
       ) : (
-        <BiFullscreen size="20" className="mx-auto fill-current text-white opacity-70" />
+        <LuMaximize size={18} className="text-white opacity-70 transition-colors" />
       )}
     </Button>
   );

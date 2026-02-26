@@ -4,14 +4,14 @@ import Image from 'next/image';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { MdHomeFilled, MdSearch, MdAutoAwesome, MdPerson } from 'react-icons/md';
+import { LuHouse, LuSearch, LuSparkles, LuUser } from 'react-icons/lu';
 import Logo from "@/static/img/logo.svg";
 
 const NAV_ITEMS = [
-  { href: "/", icon: MdHomeFilled, label: "홈" },
-  { href: "/search", icon: MdSearch, label: "검색" },
-  { href: "/for-you", icon: MdAutoAwesome, label: "Moody Pick" },
-  { href: "/report", icon: MdPerson, label: "Moody 노트" },
+  { href: "/", icon: LuHouse, label: "홈" },
+  { href: "/search", icon: LuSearch, label: "검색" },
+  { href: "/for-you", icon: LuSparkles, label: "Moody Pick" },
+  { href: "/report", icon: LuUser, label: "Moody 노트" },
 ];
 
 export default function NavigationMenu({ collapsed }: { collapsed: boolean }) {

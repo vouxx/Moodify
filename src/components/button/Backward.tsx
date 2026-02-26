@@ -1,6 +1,6 @@
 "use client";
 
-import { AiFillStepBackward } from "react-icons/ai";
+import { LuSkipBack } from "react-icons/lu";
 import Button from "@/components/button/common/Button";
 import { usePlayer } from "@/lib/playerContext";
 
@@ -9,7 +9,7 @@ export default function BackwardButton() {
 
   return (
     <Button title="이전곡" onClick={prev}>
-      <AiFillStepBackward size="22" className="svgIcon" />
+      <LuSkipBack size={18} className="text-white opacity-70" />
     </Button>
   );
 }

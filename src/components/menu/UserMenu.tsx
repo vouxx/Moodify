@@ -2,9 +2,7 @@
 import { signOut } from "next-auth/react";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { BiUser } from 'react-icons/bi';
-import { RxTriangleDown, RxTriangleUp, RxExternalLink } from "react-icons/rx";
-import { MdEdit, MdCheck, MdClose, MdInfoOutline } from "react-icons/md";
+import { LuUser, LuExternalLink, LuPencil, LuCheck, LuX, LuInfo } from "react-icons/lu";
 
 export default function UserMenu({ session }: { session: any }) {
   const router = useRouter();
@@ -90,7 +88,7 @@ export default function UserMenu({ session }: { session: any }) {
         onClick={() => setMenuToggle(!menuToggle)}
         className="flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer"
       >
-        <BiUser size='16' className='text-lightgray'/>
+        <LuUser size={16} className='text-lightgray'/>
       </button>
 
       <div className={`absolute right-0 top-11 w-[220px] p-1.5 glass-panel z-20 transition-all duration-200 ease-out origin-top-right ${menuToggle ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-95 pointer-events-none'}`}>
@@ -122,13 +120,13 @@ export default function UserMenu({ session }: { session: any }) {
                 disabled={saving}
                 className="p-1.5 rounded-lg text-pink hover:bg-white/5 transition-colors"
               >
-                <MdCheck size={16} />
+                <LuCheck size={16} />
               </button>
               <button
                 onClick={cancelEditing}
                 className="p-1.5 rounded-lg text-lightgray hover:bg-white/5 transition-colors"
               >
-                <MdClose size={16} />
+                <LuX size={16} />
               </button>
             </div>
           </div>
@@ -138,7 +136,7 @@ export default function UserMenu({ session }: { session: any }) {
             className="flex justify-between items-center w-full h-9 px-3 text-sm text-lightgray hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
           >
             Moody가 부르는 이름
-            <MdEdit size={14} />
+            <LuPencil size={14} />
           </button>
         )}
 
@@ -150,7 +148,7 @@ export default function UserMenu({ session }: { session: any }) {
           className="flex justify-between items-center w-full h-9 px-3 text-sm text-lightgray hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
         >
           About
-          <MdInfoOutline size={14} />
+          <LuInfo size={14} />
         </button>
 
         <button
@@ -161,7 +159,7 @@ export default function UserMenu({ session }: { session: any }) {
           className="flex justify-between items-center w-full h-9 px-3 text-sm text-lightgray hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
         >
           로그아웃
-          <RxExternalLink size='14'/>
+          <LuExternalLink size={14} />
         </button>
       </div>
     </div>

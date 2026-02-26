@@ -5,15 +5,18 @@ import Image from "next/image";
 import { usePlayer } from "@/lib/playerContext";
 import { useAlbumColor } from "@/lib/useAlbumColor";
 import {
-  MdSkipPrevious,
-  MdSkipNext,
-  MdPlayArrow,
-  MdPause,
-  MdVolumeUp,
-  MdVolumeOff,
-} from "react-icons/md";
-import { TbRepeat, TbRepeatOnce, TbArrowsShuffle, TbWaveSine } from "react-icons/tb";
-import { IoChevronDown } from "react-icons/io5";
+  LuSkipBack,
+  LuSkipForward,
+  LuPlay,
+  LuPause,
+  LuVolume2,
+  LuVolumeX,
+  LuRepeat,
+  LuRepeat1,
+  LuShuffle,
+  LuAudioLines,
+  LuChevronDown,
+} from "react-icons/lu";
 
 function formatTime(sec: number) {
   const m = Math.floor(sec / 60);
@@ -106,7 +109,7 @@ export default function MobileExpandedPlayer() {
           onClick={toggleMobileExpanded}
           className="p-2 text-white/60 active:text-white"
         >
-          <IoChevronDown size={28} />
+          <LuChevronDown size={26} />
         </button>
       </div>
 
@@ -169,24 +172,24 @@ export default function MobileExpandedPlayer() {
               shuffle ? "text-pink" : "text-white/60 active:text-white"
             }`}
           >
-            <TbArrowsShuffle size={22} />
+            <LuShuffle size={20} />
           </button>
 
           <button
             onClick={prev}
             className="p-2 text-white/70 active:text-white transition-colors"
           >
-            <MdSkipPrevious size={36} />
+            <LuSkipBack size={32} />
           </button>
 
           <button
             onClick={togglePlay}
-            className="w-16 h-16 rounded-full bg-white flex items-center justify-center active:scale-95 transition-transform"
+            className="w-16 h-16 rounded-full bg-pink flex items-center justify-center active:scale-95 transition-transform"
           >
             {isPlaying ? (
-              <MdPause size={36} className="text-black" />
+              <LuPause size={28} className="text-white" fill="white" stroke="white" />
             ) : (
-              <MdPlayArrow size={36} className="text-black" />
+              <LuPlay size={28} className="text-white ml-0.5" fill="white" stroke="white" />
             )}
           </button>
 
@@ -194,7 +197,7 @@ export default function MobileExpandedPlayer() {
             onClick={next}
             className="p-2 text-white/70 active:text-white transition-colors"
           >
-            <MdSkipNext size={36} />
+            <LuSkipForward size={32} />
           </button>
 
           <button
@@ -204,9 +207,9 @@ export default function MobileExpandedPlayer() {
             }`}
           >
             {repeat === "one" ? (
-              <TbRepeatOnce size={22} />
+              <LuRepeat1 size={20} />
             ) : (
-              <TbRepeat size={22} />
+              <LuRepeat size={20} />
             )}
           </button>
         </div>
@@ -219,7 +222,7 @@ export default function MobileExpandedPlayer() {
           onTouchEnd={(e) => e.stopPropagation()}
         >
           <button onClick={toggleMute} className="text-white/60 active:text-white p-1">
-            {volume === 0 ? <MdVolumeOff size={20} /> : <MdVolumeUp size={20} />}
+            {volume === 0 ? <LuVolumeX size={18} /> : <LuVolume2 size={18} />}
           </button>
           <input
             type="range"
@@ -241,7 +244,7 @@ export default function MobileExpandedPlayer() {
               : "bg-white/5 text-white/50 border border-white/10"
           }`}
         >
-          <TbWaveSine size={14} />
+          <LuAudioLines size={14} />
           MOODY DJ {djMode ? "ON" : "OFF"}
         </button>
       </div>

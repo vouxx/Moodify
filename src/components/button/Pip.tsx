@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useCallback, useEffect } from "react";
-import { BsPip } from "react-icons/bs";
+import { LuPictureInPicture2 } from "react-icons/lu";
 import { usePlayer } from "@/lib/playerContext";
 import Button from "./common/Button";
 
@@ -131,10 +131,10 @@ export default function PipButton() {
 
   return (
     <Button title="PIP 모드" onClick={handleClick}>
-      <BsPip
-        size="20"
-        className={`mx-auto fill-current transition-colors ${
-          isPip ? "text-accent opacity-100" : "text-white opacity-70"
+      <LuPictureInPicture2
+        size={18}
+        className={`transition-colors ${
+          isPip ? "text-pink" : "text-white opacity-70"
         }`}
       />
     </Button>

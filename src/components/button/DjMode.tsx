@@ -1,7 +1,7 @@
 "use client";
 
 import { usePlayer } from "@/lib/playerContext";
-import { TbWaveSine } from "react-icons/tb";
+import { LuAudioLines } from "react-icons/lu";
 
 export default function DjModeButton() {
   const { djMode, toggleDjMode } = usePlayer();
@@ -11,10 +11,10 @@ export default function DjModeButton() {
       onClick={toggleDjMode}
       title={djMode ? "MOODY DJ 끄기" : "MOODY DJ 켜기"}
       className={`p-1.5 transition-colors ${
-        djMode ? "text-pink" : "text-lightgray hover:text-white"
+        djMode ? "text-pink" : "text-white opacity-70 hover:opacity-100"
       }`}
     >
-      <TbWaveSine className="text-lg" />
+      <LuAudioLines size={18} />
     </button>
   );
 }

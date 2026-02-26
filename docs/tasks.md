@@ -1,6 +1,6 @@
 # 작업 추적
 
-## Current Phase: Phase 55 완료 ✅
+## Current Phase: Phase 56 완료 ✅
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -766,3 +766,25 @@
 - [x] UserMenu 드롭다운에 "About" 메뉴 항목 추가 (로그인 상태에서도 About 접근 가능)
 - [x] UserMenu 버튼에서 닉네임/삼각형 제거 — 사람 아이콘만 표시
 - [x] About 페이지 하단 "Powered by Spotify & Google Gemini" 텍스트 제거
+
+### Phase 56: 아이콘 Lucide 통일 + 재생버튼 스타일 개선 ✅
+
+#### 56-1. 플레이어 아이콘 Lucide 통일 ✅
+- [x] 15개 플레이어 버튼 컴포넌트 아이콘을 react-icons/lu (Lucide)로 통일
+- [x] 혼용 라이브러리 제거 (md, ai, tb, bs, hi, bi, ri, io)
+- [x] 미정의 CSS 클래스 수정 (`svgIcon`, `svgStrokeIcon` → Tailwind 직접 지정)
+- [x] 활성 색상 통일 (inactive: `text-white opacity-70`, active: `text-pink`)
+
+#### 56-2. 재생 버튼 스타일 개선 ✅
+- [x] 4개 플레이어 위치에 핑크 원형 배경 + 흰색 채움 아이콘 적용
+  - PlayPause.tsx, MiniPlayer.tsx, MobileExpandedPlayer.tsx, FullscreenPlayer.tsx
+- [x] `fill="white"` + `stroke="white"` 로 세모/일시정지 아이콘 완전 흰색 처리
+
+#### 56-3. 메뉴/네비게이션 아이콘 Lucide 통일 ✅
+- [x] NavigationMenu.tsx — MdHomeFilled→LuHouse, MdSearch→LuSearch, MdAutoAwesome→LuSparkles, MdPerson→LuUser
+- [x] MobileNav.tsx — 동일 + MdQueueMusic→LuListMusic
+- [x] UserMenu.tsx — BiUser→LuUser, MdEdit→LuPencil, MdCheck→LuCheck, MdClose→LuX, MdInfoOutline→LuInfo, RxExternalLink→LuExternalLink
+- [x] LibraryMenu.tsx — TbLayoutSidebarLeftCollapse/Expand→LuPanelLeftClose/Open, IoAdd→LuPlus
+
+#### 56-4. 패키지 정리 ✅
+- [x] 미사용 LineIcons 패키지 제거 (`@lineiconshq/react-lineicons`, `@lineiconshq/free-icons`)

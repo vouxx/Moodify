@@ -2,9 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useEffect, useState, useCallback } from "react";
-import { LuLibrary } from "react-icons/lu";
-import { TbLayoutSidebarLeftCollapseFilled, TbLayoutSidebarLeftExpandFilled } from "react-icons/tb";
-import { IoAdd } from "react-icons/io5";
+import { LuLibrary, LuPanelLeftClose, LuPanelLeftOpen, LuPlus } from "react-icons/lu";
 import { usePlayer } from "@/lib/playerContext";
 import LibraryItems from "./LibraryItems";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
@@ -193,7 +191,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
               onClick={toggleLeftSidebar}
               className="w-10 h-10 flex items-center justify-center rounded-lg text-lightgray hover:text-white hover:bg-white/5 transition-all"
             >
-              <TbLayoutSidebarLeftExpandFilled className="text-xl" />
+              <LuPanelLeftOpen className="text-xl" />
             </button>
             <span className="w-10 h-10 flex items-center justify-center rounded-lg text-lightgray hover:text-white hover:bg-white/5 transition-all cursor-default">
               <LuLibrary className="text-xl" />
@@ -212,7 +210,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
                   className="text-lightgray hover:text-white p-1 transition-colors"
                   title="새 플레이리스트"
                 >
-                  <IoAdd className="text-xl" />
+                  <LuPlus className="text-xl" />
                 </button>
               )}
               <div className="max-w-0 overflow-hidden group-hover/sidebar:max-w-[32px] transition-all duration-300 ease-in-out flex items-center">
@@ -220,7 +218,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
                   onClick={toggleLeftSidebar}
                   className="text-lightgray hover:text-white p-1 transition-colors"
                 >
-                  <TbLayoutSidebarLeftCollapseFilled className="text-xl" />
+                  <LuPanelLeftClose className="text-xl" />
                 </button>
               </div>
             </div>

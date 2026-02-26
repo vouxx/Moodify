@@ -1,6 +1,6 @@
 "use client";
 
-import { IoShareOutline } from "react-icons/io5";
+import { LuShare2 } from "react-icons/lu";
 import { useToast } from "@/components/common/Toast";
 
 interface Props {
@@ -37,7 +37,7 @@ export default function ShareButton({ url, title, size = 16 }: Props) {
       title="공유"
       className="text-lightgray hover:text-white transition-colors p-1"
     >
-      <IoShareOutline size={size} />
+      <LuShare2 size={size} />
     </button>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { MdOutlineLyrics } from 'react-icons/md';
+import { LuText } from "react-icons/lu";
 import { usePlayer } from "@/lib/playerContext";
 import Button from "./common/Button";
 
@@ -14,10 +14,10 @@ export default function LyricsButton() {
 
   return (
     <Button title='가사' onClick={handleClick}>
-      <MdOutlineLyrics
-        size='20'
-        className={`mx-auto fill-current transition-colors ${
-          isActive ? "text-pink" : "text-white"
+      <LuText
+        size={18}
+        className={`transition-colors ${
+          isActive ? "text-pink" : "text-white opacity-70"
         }`}
       />
     </Button>

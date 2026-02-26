@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
-import { IoClose } from "react-icons/io5";
-import { MdMusicNote } from "react-icons/md";
+import { LuX, LuMusic } from "react-icons/lu";
 import { readCache, writeCache } from "@/lib/clientCache";
 
 interface Playlist {
@@ -56,7 +55,7 @@ export default function MobileLibrary({ open, onClose }: Props) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/5 shrink-0">
           <h2 className="text-base font-bold">내 플레이리스트</h2>
           <button onClick={onClose} className="text-lightgray hover:text-white p-1">
-            <IoClose size={22} />
+            <LuX size={22} />
           </button>
         </div>
 
@@ -75,7 +74,7 @@ export default function MobileLibrary({ open, onClose }: Props) {
                   {pl.image ? (
                     <Image src={pl.image} alt={pl.name} width={48} height={48} className="w-12 h-12 object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-lightgray"><MdMusicNote /></div>
+                    <div className="w-full h-full flex items-center justify-center text-lightgray"><LuMusic /></div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

@@ -1,6 +1,6 @@
 "use client";
 
-import { RiPlayList2Fill } from "react-icons/ri";
+import { LuListMusic } from "react-icons/lu";
 import { usePlayer } from "@/lib/playerContext";
 import Button from "@/components/button/common/Button";
 
@@ -9,10 +9,10 @@ export default function PlayListButton() {
 
   return (
     <Button title="재생 목록" onClick={toggleSidebar}>
-      <RiPlayList2Fill
-        size="20"
-        className={`mx-auto fill-current transition-colors ${
-          sidebarOpen ? "text-pink opacity-100" : "text-white opacity-70"
+      <LuListMusic
+        size={18}
+        className={`transition-colors ${
+          sidebarOpen ? "text-pink" : "text-white opacity-70"
         }`}
       />
     </Button>

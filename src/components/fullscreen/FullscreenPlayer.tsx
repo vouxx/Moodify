@@ -4,9 +4,10 @@ import Image from "next/image";
 import { usePlayer } from "@/lib/playerContext";
 import { useAlbumColor } from "@/lib/useAlbumColor";
 import AudioVisualizer from "@/components/visualizer/AudioVisualizer";
-import { BiExitFullscreen } from "react-icons/bi";
-import { MdSkipPrevious, MdSkipNext, MdPlayArrow, MdPause } from "react-icons/md";
-import { TbRepeat, TbRepeatOnce, TbArrowsShuffle } from "react-icons/tb";
+import {
+  LuSkipBack, LuSkipForward, LuPlay, LuPause,
+  LuMinimize, LuRepeat, LuRepeat1, LuShuffle,
+} from "react-icons/lu";
 
 function formatTime(sec: number) {
   const m = Math.floor(sec / 60);
@@ -68,7 +69,7 @@ export default function FullscreenPlayer() {
         onClick={toggleFullscreen}
         className="absolute top-6 right-6 text-white/70 hover:text-white transition-colors z-10"
       >
-        <BiExitFullscreen size={28} />
+        <LuMinimize size={24} />
       </button>
 
       {/* 메인 컨텐츠 */}
@@ -123,33 +124,33 @@ export default function FullscreenPlayer() {
             onClick={toggleShuffle}
             className={`transition-colors ${shuffle ? "text-accent" : "text-white/70 hover:text-white"}`}
           >
-            <TbArrowsShuffle size={22} />
+            <LuShuffle size={20} />
           </button>
 
           <button onClick={prev} className="text-white/70 hover:text-white transition-colors">
-            <MdSkipPrevious size={36} />
+            <LuSkipBack size={32} />
           </button>
 
           <button
             onClick={togglePlay}
-            className="w-14 h-14 rounded-full bg-white flex items-center justify-center hover:scale-105 transition-transform"
+            className="w-14 h-14 rounded-full bg-pink flex items-center justify-center hover:scale-105 transition-transform"
           >
             {isPlaying ? (
-              <MdPause size={32} className="text-black" />
+              <LuPause size={24} className="text-white" fill="white" stroke="white" />
             ) : (
-              <MdPlayArrow size={32} className="text-black" />
+              <LuPlay size={24} className="text-white ml-0.5" fill="white" stroke="white" />
             )}
           </button>
 
           <button onClick={next} className="text-white/70 hover:text-white transition-colors">
-            <MdSkipNext size={36} />
+            <LuSkipForward size={32} />
           </button>
 
           <button
             onClick={toggleRepeat}
             className={`transition-colors ${repeat !== "off" ? "text-accent" : "text-white/70 hover:text-white"}`}
           >
-            {repeat === "one" ? <TbRepeatOnce size={22} /> : <TbRepeat size={22} />}
+            {repeat === "one" ? <LuRepeat1 size={20} /> : <LuRepeat size={20} />}
           </button>
         </div>
       </div>

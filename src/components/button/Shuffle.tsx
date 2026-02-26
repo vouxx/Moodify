@@ -1,6 +1,6 @@
 "use client";
 
-import { IoMdShuffle } from "react-icons/io";
+import { LuShuffle } from "react-icons/lu";
 import Button from "@/components/button/common/Button";
 import { usePlayer } from "@/lib/playerContext";
 
@@ -9,9 +9,9 @@ export default function ShuffleButton() {
 
   return (
     <Button title="무작위" onClick={toggleShuffle}>
-      <IoMdShuffle
-        size="22"
-        className={shuffle ? "text-pink" : "svgIcon"}
+      <LuShuffle
+        size={18}
+        className={`transition-colors ${shuffle ? "text-pink" : "text-white opacity-70"}`}
       />
     </Button>
   );
