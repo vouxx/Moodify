@@ -1,6 +1,20 @@
-# 작업 추적
+# Tasks: Moodify
 
-## Current Phase: Phase 56 완료 ✅
+<!-- Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 작업 추적 -->
+
+## Goal
+
+Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 추천하는 풀스택 스트리밍 사이트 완성. Spotify Web API 기반 검색/재생/플레이리스트/리포트/모바일/PWA 기능 포함.
+
+## Current Phase
+
+<!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
+
+✅ Phase 56 완료
+
+## Phases
+
+<!-- 각 단계의 작업을 체크박스로 관리합니다. -->
 
 ### Phase 1: 프로젝트 기반 정리 ✅
 - [x] 워크플로우 적용 (CLAUDE.md + docs/)
@@ -788,3 +802,12 @@
 
 #### 56-4. 패키지 정리 ✅
 - [x] 미사용 LineIcons 패키지 제거 (`@lineiconshq/react-lineicons`, `@lineiconshq/free-icons`)
+
+## Notes
+
+<!-- 필요시 추가 항목을 덧붙입니다. -->
+
+- 진행할 때마다 Phase 상태를 업데이트하세요: ⏸️ 대기 → 🔄 진행 중 → ✅ 완료
+- 결정 사항은 findings.md의 Technical Decisions에 기록하세요.
+- 오류는 findings.md의 Issues Encountered에 기록하세요.
+- 각 Phase 완료 시 progress.md에 작업 내역 + 파일 목록 기록하세요.

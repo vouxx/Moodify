@@ -1,4 +1,8 @@
-# 진행 로그
+# Progress Log
+
+> **각 단계를 완료하거나 문제가 발생하면 업데이트하세요.**
+
+<!-- 시간순 작업 기록. tasks.md보다 상세. -->
 
 ## Phase 1: 프로젝트 기반 정리 ✅
 
@@ -1325,12 +1329,46 @@
 
 ---
 
+## Test Results
+
+<!-- 테스트 실행 결과. -->
+
+| Test | Input | Expected | Actual | Status |
+| ---- | ----- | -------- | ------ | ------ |
+| `npm run build` | 전체 빌드 | 에러 없이 완료 | 성공 | ✅ |
+| E2E 빌드 검증 | `next build` | 에러 없음 | 성공 | ✅ |
+| E2E 라우트 스모크 (9개) | 비로그인 페이지 접속 | LandingScreen 렌더링 | LandingScreen 렌더링 | ✅ |
+| E2E /stats 로딩 | /stats 접속 | 페이지 로드 | 성공 | ✅ |
+| E2E DOM 구조 (3개) | 타이틀, lang, pageerror | 정상 | 정상 | ✅ |
+| E2E API 감축 검증 (17개) | 코드 검증 12 + 스모크 5 | 통과 | 17/17 통과 | ✅ |
+| `npm audit` | 보안 취약점 | 0 vulnerabilities | 0 vulnerabilities | ✅ |
+
+## Error Log
+
+<!-- 에러 요약 테이블. 상세 내용은 findings.md의 Issues Encountered에 기록합니다. -->
+
+| Timestamp | Error | Attempt | Resolution |
+| --------- | ----- | ------- | ---------- |
+| 2026-02-17 | MongoDB build failure | 1 | lazy rejection Promise 패턴 |
+| 2026-02-17 | useCallback 무한루프 | 1 | effect에서 직접 처리 |
+| 2026-02-18 | Strict Mode AbortController | 1 | cancelled 플래그 패턴 |
+| 2026-02-18 | Spotify 429 rate limit | 3 | spotifyFetch 직렬 큐 + API 통합 |
+| 2026-02-18 | 플레이리스트 429 지속 | 3 | 앨범 패턴 통일 + Retry-After 존중 |
+| 2026-02-18 | MarqueeText 불안정 | 2 | key prop + overflow 전환 금지 |
+| 2026-02-18 | Turbopack fs import | 1 | fs 사용 금지, console.error 대체 |
+| 2026-02-19 | Spotify fields 문법 오류 | 1 | `tracks(total)` 괄호 표기 |
+| 2026-02-26 | rAF state 무한루프 | 1 | useRef + 250ms sync |
+
 ## 5-Question Reboot Check
 
-| # | 질문 | 답변 |
-|---|------|------|
-| 1 | 현재 어느 단계인가? | Phase 56 완료 (아이콘 Lucide 통일) |
-| 2 | 다음에 할 일은? | 프로덕션 배포 |
-| 3 | 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
-| 4 | 지금까지 배운 것? | (이전 내용 +) Lucide = Feather fork + 추가 아이콘, react-icons에서 fill/stroke prop으로 라인 아이콘을 채움 아이콘으로 변환 가능 |
-| 5 | 완료한 작업은? | Phase 1~56 완료 |
+<!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
+
+작업 재개 시 이 질문들로 컨텍스트 복구:
+
+| Question | Answer |
+| -------- | ------ |
+| 1. 현재 어느 단계인가? | Phase 56 완료 (아이콘 Lucide 통일 + 재생버튼 스타일) |
+| 2. 다음에 할 일은? | 새 기능 추가 또는 프로덕션 배포 |
+| 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
+| 4. 지금까지 배운 것? | findings.md 참고 |
+| 5. 완료한 작업은? | Phase 1~56 완료 (위 내용 참고) |

@@ -16,11 +16,12 @@ Next.js 14 + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
 
 | 파일 | 용도 | 업데이트 시점 |
 | ---- | ---- | ------------ |
-| `docs/spec.md` | 기능 명세 | 요구사항 변경 시 |
-| `docs/plan.md` | 구현 계획 | 새 기능/변경 계획 시 |
-| `docs/tasks.md` | 작업 추적 (Phase별 체크리스트) | 작업 시작/완료 시 |
-| `docs/findings.md` | 기술 발견, 결정, 에러 기록 | 결정/발견/에러 발생 시 |
-| `docs/progress.md` | 진행 로그 (생성/수정 파일 목록) | 각 Phase 완료 시 |
+| `docs/README.md` | 프로젝트 개요 (Background, Goal, How it works) | 프로젝트 방향 변경 시 |
+| `docs/spec.md` | 요구사항 및 상세 스펙 (FR/CON/SC 번호 체계) | 요구사항 변경 시 |
+| `docs/plan.md` | 기술 구현 계획 (Architecture, Implementation Steps) | 새 기능/변경 계획 시 |
+| `docs/tasks.md` | 작업 계획 및 추적 (Phase별 체크리스트) | 작업 시작/완료 시 |
+| `docs/findings.md` | 기술적 발견사항 및 결정 (Technical Decisions, Issues) | 결정/발견/에러 발생 시 |
+| `docs/progress.md` | 세션별 작업 내역 (Test Results, Error Log, Reboot Check) | 각 Phase 완료 시 |
 
 ## 작업 순서
 
