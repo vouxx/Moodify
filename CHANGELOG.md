@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.1](https://github.com/vouxx/Moodify/compare/v1.4.0...v1.4.1) (2026-03-19)
+
+
+### 버그 수정
+
+* **deps:** flatted 3.4.0 + next 16.2.0 보안 패치 ([1ff35b9](https://github.com/vouxx/Moodify/commit/1ff35b91da675aea533513aacd58703925f53edf))
+
 ## [1.4.0](https://github.com/vouxx/Moodify/compare/v1.3.0...v1.4.0) (2026-02-26)
 
 
