@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.2](https://github.com/vouxx/Moodify/compare/v1.4.1...v1.4.2) (2026-03-19)
+
+
+### 버그 수정
+
+* CSP frame-ancestors에 localhost:3000 추가 ([b2f45ea](https://github.com/vouxx/Moodify/commit/b2f45ea0e5b8fe3779642b2079618d2c3be03479))
+* React [#418](https://github.com/vouxx/Moodify/issues/418) hydration mismatch + Weather API 500 수정 ([45ecc8f](https://github.com/vouxx/Moodify/commit/45ecc8f0f34c702739c83026b1d3ee0e44c5687c))
+
 ### [1.4.1](https://github.com/vouxx/Moodify/compare/v1.4.0...v1.4.1) (2026-03-19)
 
 
