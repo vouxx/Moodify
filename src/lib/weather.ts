@@ -20,6 +20,7 @@ export async function getWeatherByCoords(
   lon: number
 ): Promise<WeatherData> {
   const apiKey = process.env.OPENWEATHERMAP_API_KEY;
+  if (!apiKey) throw new Error("OPENWEATHERMAP_API_KEY not configured");
   const res = await fetch(
     `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&lang=kr`
   );

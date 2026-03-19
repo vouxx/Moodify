@@ -1356,6 +1356,20 @@
 - next GHSA-mq59/jcc7/3x4c/h27x/ggv3 (Moderate, CSRF/DoS/HTTP smuggling 등 5건)
 - `npm audit`: 0 vulnerabilities
 
+## Phase 58: Hydration 버그 수정 + Weather API 안정화 ✅
+
+### 2026-03-19 - React #418 hydration mismatch + Weather API 500 수정
+
+**수정 파일**:
+- `src/app/for-you/page.tsx` — `getForYouGreeting()` 직접 호출 → `useState` + `useEffect`로 클라이언트 전용 실행 (SSR/CSR 시간 차이로 인한 hydration 불일치 해결)
+- `src/lib/weather.ts` — `OPENWEATHERMAP_API_KEY` 미설정 시 즉시 throw하는 guard 추가
+
+**주요 변경**:
+- React #418: `getForYouGreeting()`이 `new Date().getHours()`를 사용하여 서버/클라이언트 시간 차이 시 다른 인사말 렌더링 → hydration 불일치
+- Weather API 500: 운영 환경에 `OPENWEATHERMAP_API_KEY` 미등록 시 명확한 에러 메시지 반환
+
+---
+
 ## Error Log
 
 <!-- 에러 요약 테이블. 상세 내용은 findings.md의 Issues Encountered에 기록합니다. -->
@@ -1380,7 +1394,7 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 57 완료 (보안 취약점 패치) |
+| 1. 현재 어느 단계인가? | Phase 58 완료 (Hydration 버그 + Weather API 수정) |
 | 2. 다음에 할 일은? | 새 기능 추가 또는 프로덕션 배포 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |

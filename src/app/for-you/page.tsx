@@ -148,11 +148,16 @@ export default function ForYouPage() {
     );
   }
 
-  const greeting = getForYouGreeting(nickname);
+  const [greeting, setGreeting] = useState({ message: "", sub: "" });
+  useEffect(() => {
+    setGreeting(getForYouGreeting(nickname));
+  }, [nickname]);
 
   return (
     <div className="pb-4">
-      <MoodyMessage message={greeting.message} sub={greeting.sub} size="lg" className="mb-6 md:mb-8" />
+      {greeting.message && (
+        <MoodyMessage message={greeting.message} sub={greeting.sub} size="lg" className="mb-6 md:mb-8" />
+      )}
 
       <Link
         href="/"
