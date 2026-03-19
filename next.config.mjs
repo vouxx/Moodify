@@ -43,7 +43,7 @@ const nextConfig = {
           { key: "X-XSS-Protection", value: "1; mode=block" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
-          { key: "Content-Security-Policy", value: "frame-ancestors https://vouxx-resume.vercel.app" },
+          { key: "Content-Security-Policy", value: "frame-ancestors https://vouxx-resume.vercel.app http://localhost:3000" },
         ],
       },
     ];

@@ -809,6 +809,9 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] npm audit 0 vulnerabilities 확인
 - [x] 빌드 성공 확인
 
+### Phase 58: CSP frame-ancestors 로컬 개발 지원 ✅
+- [x] `next.config.mjs` — frame-ancestors에 `http://localhost:3000` 추가 (vouxx_resume 크로스 레포 연동)
+
 ## Notes
 
 <!-- 필요시 추가 항목을 덧붙입니다. -->

@@ -362,6 +362,16 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 
 **결과**: 해결됨
 
+### 13. CSP frame-ancestors에 localhost 미포함 (2026-03-19)
+
+**문제**: vouxx_resume에서 moodify를 iframe으로 로드할 때 CSP 에러 발생 (localhost 개발 환경)
+
+**원인**: `next.config.mjs`의 `frame-ancestors`가 `https://vouxx-resume.vercel.app`만 허용, `http://localhost:3000` 미포함
+
+**해결**: `frame-ancestors`에 `http://localhost:3000` 추가
+
+**결과**: 로컬 개발 환경에서 iframe CSP 에러 제거
+
 ### 추가 에러 요약
 
 | 날짜 | 에러 | 원인 | 해결 |

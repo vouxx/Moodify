@@ -1370,6 +1370,17 @@
 
 ---
 
+### 2026-03-19 - CSP frame-ancestors 로컬 개발 지원
+
+**수정 파일**:
+- `next.config.mjs` — `frame-ancestors`에 `http://localhost:3000` 추가
+
+**주요 변경**:
+- vouxx_resume의 Playwright E2E 테스트에서 moodify iframe 로드 시 CSP 에러 발견
+- 로컬 개발 환경(localhost:3000)에서 iframe 임베딩 허용
+
+---
+
 ## Error Log
 
 <!-- 에러 요약 테이블. 상세 내용은 findings.md의 Issues Encountered에 기록합니다. -->
@@ -1385,6 +1396,7 @@
 | 2026-02-18 | Turbopack fs import | 1 | fs 사용 금지, console.error 대체 |
 | 2026-02-19 | Spotify fields 문법 오류 | 1 | `tracks(total)` 괄호 표기 |
 | 2026-02-26 | rAF state 무한루프 | 1 | useRef + 250ms sync |
+| 2026-03-19 | CSP frame-ancestors localhost 미포함 | 1 | localhost:3000 추가 |
 
 ## 5-Question Reboot Check
 
@@ -1394,8 +1406,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 58 완료 (Hydration 버그 + Weather API 수정) |
-| 2. 다음에 할 일은? | 새 기능 추가 또는 프로덕션 배포 |
+| 1. 현재 어느 단계인가? | Phase 58 완료 (CSP 수정 포함) |
+| 2. 다음에 할 일은? | 배포 후 확인, 새 기능 요청 대기 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
 | 5. 완료한 작업은? | Phase 1~56 완료 (위 내용 참고) |
