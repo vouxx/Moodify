@@ -372,6 +372,16 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 
 **결과**: 로컬 개발 환경에서 iframe CSP 에러 제거
 
+### 14. React #418 Hydration Mismatch 재발 (2026-03-20)
+
+**문제**: 프로덕션 빌드에서 `Minified React error #418` 콘솔 에러 발생
+
+**원인**: `AppGate.tsx`의 `useState` 초기값에서 `typeof window !== "undefined"` 분기 사용 — SSR에서 `guestMode=false`(랜딩 페이지), CSR에서 localStorage 읽어 `guestMode=true`(children) → 완전히 다른 HTML 트리
+
+**해결**: `useState(false)`로 통일 + `useEffect`에서 마운트 후 localStorage 읽기. e2e 테스트의 hydration 에러 무시 필터도 제거
+
+**결과**: Playwright 12개 테스트 통과, 콘솔 에러 제거
+
 ### 추가 에러 요약
 
 | 날짜 | 에러 | 원인 | 해결 |

@@ -138,8 +138,7 @@ test.describe("Phase 49: Smoke tests", () => {
     await page.waitForTimeout(3000);
 
     const critical = errors.filter(
-      (e) => !e.includes("next-auth") && !e.includes("session") &&
-             !e.includes("hydrat") && !e.includes("Minified React error")
+      (e) => !e.includes("next-auth") && !e.includes("session")
     );
     expect(critical).toHaveLength(0);
   });
@@ -153,8 +152,7 @@ test.describe("Phase 49: Smoke tests", () => {
     await page.waitForTimeout(3000);
 
     const critical = errors.filter(
-      (e) => !e.includes("next-auth") && !e.includes("session") &&
-             !e.includes("hydrat") && !e.includes("Minified React error")
+      (e) => !e.includes("next-auth") && !e.includes("session")
     );
     expect(critical).toHaveLength(0);
   });
@@ -168,8 +166,7 @@ test.describe("Phase 49: Smoke tests", () => {
     await page.waitForTimeout(3000);
 
     const critical = errors.filter(
-      (e) => !e.includes("next-auth") && !e.includes("session") &&
-             !e.includes("hydrat") && !e.includes("Minified React error")
+      (e) => !e.includes("next-auth") && !e.includes("session")
     );
     expect(critical).toHaveLength(0);
   });

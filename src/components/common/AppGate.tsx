@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import MoodyAvatar from "./MoodyAvatar";
 
@@ -11,9 +11,11 @@ const PUBLIC_PATHS = ["/about"];
 export default function AppGate({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
-  const [guestMode, setGuestMode] = useState(() =>
-    typeof window !== "undefined" ? localStorage.getItem(GUEST_KEY) === "true" : false
-  );
+  const [guestMode, setGuestMode] = useState(false);
+
+  useEffect(() => {
+    if (localStorage.getItem(GUEST_KEY) === "true") setGuestMode(true);
+  }, []);
 
   // 공개 경로 → 게이트 없이 표시
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) return <>{children}</>;

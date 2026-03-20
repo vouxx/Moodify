@@ -1381,6 +1381,22 @@
 
 ---
 
+---
+
+### 2026-03-20 - React #418 Hydration Mismatch 재수정
+
+**수정 파일**:
+- `src/components/common/AppGate.tsx` — `useState` 초기값 `typeof window` 분기 제거 → 항상 `false` + `useEffect`로 localStorage 읽기
+- `e2e/api-reduction.spec.ts` — hydration/React 에러 무시 필터 (`!e.includes("hydrat") && !e.includes("Minified React error")`) 제거
+
+**주요 변경**:
+- SSR에서 `guestMode=false` → 랜딩 렌더링, CSR에서 localStorage로 `guestMode=true` → children 렌더링 — 완전히 다른 HTML 트리로 hydration mismatch 발생
+- `useState` 초기값을 서버/클라이언트 동일하게 `false`로 통일, 마운트 후 `useEffect`에서 localStorage 읽기
+- e2e 테스트에서 hydration 에러를 의도적으로 무시하던 필터 제거하여 향후 regression 방지
+- Playwright smoke 테스트 12개 전체 통과 확인 (9개 라우트 + DOM 구조 3개)
+
+---
+
 ## Error Log
 
 <!-- 에러 요약 테이블. 상세 내용은 findings.md의 Issues Encountered에 기록합니다. -->
@@ -1397,6 +1413,7 @@
 | 2026-02-19 | Spotify fields 문법 오류 | 1 | `tracks(total)` 괄호 표기 |
 | 2026-02-26 | rAF state 무한루프 | 1 | useRef + 250ms sync |
 | 2026-03-19 | CSP frame-ancestors localhost 미포함 | 1 | localhost:3000 추가 |
+| 2026-03-20 | React #418 hydration mismatch (AppGate) | 1 | useState 초기값 통일 + useEffect |
 
 ## 5-Question Reboot Check
 
@@ -1406,8 +1423,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 58 완료 (CSP 수정 포함) |
-| 2. 다음에 할 일은? | 배포 후 확인, 새 기능 요청 대기 |
+| 1. 현재 어느 단계인가? | Phase 59 완료 (hydration mismatch 재수정) |
+| 2. 다음에 할 일은? | 커밋 + ship, 새 기능 요청 대기 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~56 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~59 완료 (위 내용 참고) |
