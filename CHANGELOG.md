@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.3](https://github.com/vouxx/Moodify/compare/v1.4.2...v1.4.3) (2026-03-20)
+
+
+### 버그 수정
+
+* AppGate hydration mismatch 재수정 ([#418](https://github.com/vouxx/Moodify/issues/418)) ([ac08493](https://github.com/vouxx/Moodify/commit/ac084931623a7a78ce6dc426a758b9bcffeb2b38))
+
 ### [1.4.2](https://github.com/vouxx/Moodify/compare/v1.4.1...v1.4.2) (2026-03-19)
 
 
