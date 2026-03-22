@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.4](https://github.com/vouxx/Moodify/compare/v1.4.3...v1.4.4) (2026-03-22)
+
+
+### 버그 수정
+
+* update all dependencies to latest versions ([c9d34fe](https://github.com/vouxx/Moodify/commit/c9d34fe2d147cc14207939d2202c1520e08b7ea1))
+
 ### [1.4.3](https://github.com/vouxx/Moodify/compare/v1.4.2...v1.4.3) (2026-03-20)
 
 
