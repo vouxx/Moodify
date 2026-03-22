@@ -40,7 +40,7 @@
     "@types/spotify-web-playback-sdk": "^0.1.19",
     "autoprefixer": "^10.4.24",
     "eslint": "^10",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "^16.2.1",
     "postcss": "^8",
     "standard-version": "^9.5.0",
     "tailwindcss": "^4.1.18",
