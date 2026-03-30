@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 59 완료
+✅ Phase 60 완료
 
 ## Phases
 
@@ -816,6 +816,11 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] `AppGate.tsx` — `useState` 초기값에서 `typeof window` 분기 제거, `useEffect`로 localStorage 읽기
 - [x] `api-reduction.spec.ts` — hydration/React 에러 무시 필터 제거 (테스트에서 hydration 에러도 검출)
 - [x] Playwright e2e 전체 12개 테스트 통과 확인
+
+### Phase 60: handlebars 보안 취약점 패치 ✅
+- [x] GHSA-3mfm-83xf-c92r (CVE-2026-33938) — handlebars @partial-block JS 주입 취약점
+- [x] package.json overrides로 handlebars >=4.7.9 강제 적용
+- [x] npm ls handlebars → 4.7.9 확인
 
 ## Notes
 

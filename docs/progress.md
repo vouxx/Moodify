@@ -1415,6 +1415,18 @@
 | 2026-03-19 | CSP frame-ancestors localhost 미포함 | 1 | localhost:3000 추가 |
 | 2026-03-20 | React #418 hydration mismatch (AppGate) | 1 | useState 초기값 통일 + useEffect |
 
+## Phase 60: handlebars 보안 취약점 패치 ✅
+
+### 2026-03-30 - GHSA-3mfm-83xf-c92r (handlebars @partial-block JS 주입)
+
+**수정 파일:**
+- `package.json` — overrides 추가 (handlebars >=4.7.9)
+- `package-lock.json` — handlebars 4.7.8 → 4.7.9
+
+**주요 변경:**
+- standard-version → conventional-changelog-writer → handlebars 의존 체인의 보안 취약점 패치
+- npm overrides로 간접 의존성 강제 업그레이드
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1423,8 +1435,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 59 완료 (hydration mismatch 재수정) |
-| 2. 다음에 할 일은? | 커밋 + ship, 새 기능 요청 대기 |
+| 1. 현재 어느 단계인가? | Phase 60 완료 (handlebars 보안 패치) |
+| 2. 다음에 할 일은? | ship, 새 기능 요청 대기 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~59 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~60 완료 (위 내용 참고) |
