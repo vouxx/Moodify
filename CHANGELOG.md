@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.4.5](https://github.com/vouxx/Moodify/compare/v1.4.4...v1.4.5) (2026-03-30)
+
+
+### 버그 수정
+
+* patch brace-expansion and picomatch vulnerabilities ([3db9850](https://github.com/vouxx/Moodify/commit/3db9850627865bf5ff2fb7efb17203eddee61c7d))
+* patch handlebars CVE-2026-33938 via npm overrides ([bbdb78b](https://github.com/vouxx/Moodify/commit/bbdb78b8031bc28d830ec7b9b0870d81db883c69))
+
 ### [1.4.4](https://github.com/vouxx/Moodify/compare/v1.4.3...v1.4.4) (2026-03-22)
 
 
