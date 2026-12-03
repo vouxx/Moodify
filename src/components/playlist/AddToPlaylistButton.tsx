@@ -15,6 +15,17 @@ const LIST_TTL_MS = 60_000;
 let _listPromise: Promise<PlaylistOption[]> | null = null;
 let _listFetchedAt = 0;
 
+/** 사이드바가 저장해 둔 목록 — 서버 응답을 기다리는 동안 먼저 보여준다 */
+function readSavedPlaylists(): PlaylistOption[] | null {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("moodify_playlists") ?? "null");
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    return parsed.filter((p) => p?.id && p?.name).map((p) => ({ id: p.id, name: p.name }));
+  } catch {
+    return null;
+  }
+}
+
 function loadMyPlaylists(): Promise<PlaylistOption[]> {
   if (_listPromise && Date.now() - _listFetchedAt < LIST_TTL_MS) return _listPromise;
   _listFetchedAt = Date.now();
@@ -72,6 +83,7 @@ export default function AddToPlaylistButton({
     setPos({ top, left });
     setOpen(true);
     setLoadFailed(false);
+    if (playlists === null) setPlaylists(readSavedPlaylists());
     loadMyPlaylists()
       .then(setPlaylists)
       .catch(() => setLoadFailed(true));
@@ -107,6 +119,8 @@ export default function AddToPlaylistButton({
       });
       if (res.ok) {
         showToast(`'${playlist.name}'에 추가했어`);
+        // 사이드바·모바일 보관함의 곡 수를 바로 맞춘다
+        window.dispatchEvent(new CustomEvent("playlist-tracks-changed", { detail: { id: playlist.id, delta: 1 } }));
         close();
       } else {
         showToast(res.status === 429 ? "요청이 많아. 잠시 후 다시 시도해줘" : "추가하지 못했어. 다시 시도해줘");

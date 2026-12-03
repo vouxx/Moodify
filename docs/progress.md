@@ -1604,7 +1604,23 @@
   - Deezer `/artist/{id}/top`은 호출 지역에 따라 결과가 달라(로컬에서 1곡) 인기 곡 용도로는 쓰지 않음 → 최신 발매작 수록곡으로 보충
   - 추가: `src/lib/artistExtras.ts` / 수정: `src/lib/spotify.ts`, `src/types/artist.ts`, `next.config.mjs`(Deezer 이미지 호스트)
   - 확인: `getRelatedArtists` 실호출 — IU 8명, NewJeans 8명, 없는 이름·빈 문자열 0명
-- 미확인: 실제 로그인 상태에서 앨범 목록·곡 추가 동작 (배포 후 확인)
+
+### 2026-12-03 - 프로덕션 화면 확인 및 발견 문제 수정
+
+- 확인 방법: 로그인된 Chrome으로 프로덕션에서 직접 조작. 곡 추가는 새로 만든 `Moodify 테스트` 플레이리스트에만 실행(Blueming, Bye, Summer 2곡). 모바일은 Chrome 창 크기 조절이 안 돼 로컬 서버(3111) + Playwright 390px + 가짜 세션/API로 확인
+- 정상 확인: 앨범 44개(앨범 6·싱글 38), 비슷한 아티스트 8명과 이미지, 깨진 이미지 0, 콘솔 에러 0, 추가 메뉴 위치(아래 공간 부족 시 위로), 실제 추가(`/api/playlists/{id}`에서 곡 확인), 토스트
+- 발견·수정:
+  - 곡 6개만 표시 — 보충 대상이 최신 발매작 2개(둘 다 2곡짜리 싱글)뿐이었음 → 최신 2개 + 정규 앨범 순으로 최대 5개(`MAX_FILL_ALBUMS`), 캐시 키 `artist:v3`
+  - 첫 방문 장르 없음 — MusicBrainz가 실패한 결과가 그대로 캐시됨 → 장르 또는 비슷한 아티스트가 비면 10분(`PARTIAL_CACHE_TTL`)만 캐시
+  - 생성 직후 새로고침하면 플레이리스트가 사라짐 — `/api/playlists` 메모리 캐시가 인스턴스별이라 캐시를 지운 인스턴스 외에는 옛 목록 반환 → 변경 응답에 `moodify_pl_dirty` 쿠키(시각)를 남기고, 목록·상세 캐시는 그 시각 이후에 만들어진 것만 사용 (`src/lib/playlistDirty.ts`)
+  - 사이드바 곡 수 미갱신 → `playlist-tracks-changed` 이벤트
+  - 추가 메뉴 첫 로딩 지연 → localStorage `moodify_playlists` 먼저 표시
+  - 모바일 곡 행 제목 칸 102px → 재생 시간 `hidden sm:block`, 그리드 열 조정 (194px)
+- 테스트 중 착오: Playwright `getByRole('button', {name})`가 곡 행(`role="button"`)까지 잡아 행을 눌렀음 — 기능 문제 아님. 버튼은 `button[aria-label]`로 지정해야 함
+- 추가: `src/lib/playlistDirty.ts`
+- 수정: `src/app/api/artists/[id]/route.ts`, `src/app/api/playlists/route.ts`, `src/app/api/playlists/[id]/route.ts`, `src/app/api/playlists/[id]/tracks/route.ts`, `src/app/api/playlists/[id]/edit/route.ts`, `src/app/api/playlists/[id]/unfollow/route.ts`, `src/app/api/playlists/create/route.ts`, `src/app/artist/[id]/page.tsx`, `src/app/album/[id]/page.tsx`, `src/components/menu/LibraryMenu.tsx`, `src/components/playlist/AddToPlaylistButton.tsx`
+- 검증: `tsc --noEmit` 통과, 변경 파일 eslint 0 errors (기존 경고 1), 로컬에서 사이드바 곡 수 0곡 → 1곡, 모바일 행 폭 확인
+- 남은 확인: 수정분 배포 후 프로덕션 재확인
 
 ## 5-Question Reboot Check
 
@@ -1614,8 +1630,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 67 진행 중 (아티스트 앨범 수정 + 플레이리스트에 추가 — 코드 완료, 배포 후 확인 대기) / Phase 66은 SQL 실행 대기 |
-| 2. 다음에 할 일은? | 배포 후 아티스트 앨범·곡 추가 확인, `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
+| 1. 현재 어느 단계인가? | Phase 67 진행 중 (프로덕션 확인에서 나온 문제 수정 — 배포 후 재확인 대기) / Phase 66은 SQL 실행 대기 |
+| 2. 다음에 할 일은? | 수정분 배포 후 재확인(곡 10개·생성 직후 새로고침·사이드바 곡 수), `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
 | 5. 완료한 작업은? | Phase 1~65 완료, Phase 66·67 코드 조치 완료 (위 내용 참고) |
