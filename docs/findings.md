@@ -434,6 +434,8 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 
 ### 캐시 전략
 
+- 서버 메모리 캐시는 인스턴스별·배포 시 초기화 — Spotify 호출이 많은 결과는 `moodify.api_cache`에도 저장(`getSharedCache`/`setSharedCache`). DB 캐시는 실패해도 요청을 막지 않게 한다 (2026-12-03)
+
 - localStorage + 서버 DB 이중 저장으로 서버 실패에도 즉시 복원
 - sessionStorage CACHE_VERSION으로 배포 시 자동 캐시 무효화
 - Preferences API는 모듈 레벨 Promise 공유로 다중 호출 통합

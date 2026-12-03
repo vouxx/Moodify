@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import { getCache, setCache } from "@/lib/cache";
+import { getSharedCache, setSharedCache } from "@/lib/cache";
 import { getForYouBase, getTopTracksLong } from "@/lib/forYouBase";
 import { analyzeListeningPatterns } from "@/lib/listeningPatterns";
 import { shuffle } from "@/lib/utils";
@@ -50,7 +50,7 @@ export async function GET() {
 
   const { accessToken, spotifyId } = auth;
   const cacheKey = `for-you-core:${spotifyId}`;
-  const cached = getCache<ForYouCore>(cacheKey);
+  const cached = await getSharedCache<ForYouCore>(cacheKey, CACHE_TTL);
   if (cached) return NextResponse.json(cached);
 
   try {
@@ -95,7 +95,7 @@ export async function GET() {
       playlistProfile: base.playlistProfile,
     };
 
-    setCache(cacheKey, result, CACHE_TTL);
+    await setSharedCache(cacheKey, result, CACHE_TTL);
     return NextResponse.json(result);
   } catch (err) {
     console.error("[for-you/core]", err);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, extractTrack, enrichArtistGenres } from "@/lib/spotify";
-import { getCache, setCache } from "@/lib/cache";
+import { getSharedCache, setSharedCache } from "@/lib/cache";
 import { getPlaylistFallback } from "@/lib/playlistFallback";
 import { analyzeListeningPatterns } from "@/lib/listeningPatterns";
 import { buildMoodFromGenres } from "@/lib/estimateMood";
@@ -25,7 +25,7 @@ export async function GET() {
   }
 
   const cacheKey = `report:${auth.spotifyId}`;
-  const cached = getCache<TasteReport>(cacheKey);
+  const cached = await getSharedCache<TasteReport>(cacheKey, CACHE_TTL);
   if (cached) return NextResponse.json(cached);
 
   const headers = { Authorization: `Bearer ${auth.accessToken}` };
@@ -235,7 +235,7 @@ export async function GET() {
     };
 
     const fullResponse = { ...result, recentTracks: recentTracksForClient };
-    setCache(cacheKey, fullResponse, CACHE_TTL);
+    await setSharedCache(cacheKey, fullResponse, CACHE_TTL);
     return NextResponse.json(fullResponse);
   } catch (err) {
     console.error("[report] Error:", err);

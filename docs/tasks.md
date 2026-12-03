@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 65 완료
+🔄 Phase 66 진행 중 (캐시 테이블 SQL 실행·배포 대기)
 
 ## Phases
 
@@ -878,6 +878,14 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] 검증: `typecheck`, `lint`(0 errors / 21 warnings), `build`
 - [x] 배포 후 프로덕션 재측정: `x-vercel-id` `icn1::icn1`, 페이지 전환 약 220ms → 50~120ms, DB API 580~950ms → 30~85ms, preferences 호출 3회 → 1회
 - [ ] 후속(미조치): 배포 직후·새 인스턴스에서는 서버 메모리 캐시가 비어 Spotify 호출이 많은 API가 느림 (`for-you/core` 첫 호출 2.8초, 동시 호출 시 14.7초 관측)
+
+### Phase 66: 추천 API 캐시를 DB에도 저장 🔄
+- [x] `supabase/migrations/0002_api_cache.sql` — `moodify.api_cache` 테이블 (RLS 활성화)
+- [x] `src/lib/db/apiCache.ts` + `src/lib/cache.ts`의 `getSharedCache`/`setSharedCache` (메모리 → DB 순 조회, DB 실패 시 5분간 메모리 캐시만 사용)
+- [x] 적용: `for-you/core`·`artists`·`sections`, `report`, `forYouBase`(base, top tracks), `playlistFallback`
+- [x] 검증: PGlite에서 DB 캐시 모듈 검사(테이블 없음 → 예외, 저장/덮어쓰기/조회, 만료/정리), `typecheck`, `lint`(0 errors / 21 warnings), `build`
+- [ ] (사용자) Supabase SQL Editor에서 `0002_api_cache.sql` 실행 — 실행 전에는 기존처럼 메모리 캐시로만 동작
+- [ ] 배포 후 새 인스턴스에서 추천 API 첫 응답 시간 확인
 
 ## Notes
 
