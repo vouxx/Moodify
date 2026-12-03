@@ -1629,7 +1629,9 @@
 - 수정: `moodify_pl_dirty` 쿠키 값을 `시각:id,id`로 바꿔 최근 곡 수가 바뀐 플레이리스트(최대 5개)를 기억하고, 목록을 새로 만들 때 그 플레이리스트만 개별 조회 값으로 덮어씀
 - 수정: `src/lib/playlistDirty.ts`, `src/app/api/playlists/route.ts`, `src/app/api/playlists/[id]/tracks/route.ts`, `src/app/api/playlists/[id]/edit/route.ts`, `src/app/api/playlists/[id]/unfollow/route.ts`, `src/app/api/playlists/create/route.ts`
 - 검증: `tsc --noEmit`, `npm run build`
-- 남은 확인: 배포 후 추가 → 새로고침 → 곡 수 유지
+- 배포 후 재확인(PR #12, 8b41182): Love wins all 추가 → 사이드바 3곡 → 4곡, `/api/playlists` 6회 모두 4, 다른 페이지로 새로 이동 2회 후에도 4곡
+- 테스트 플레이리스트 `Moodify 테스트`에 4곡(Blueming, Bye, Summer, LILAC, Love wins all) 남아 있음
+- 미확인: 플레이리스트를 새로 만든 직후 새로고침(재현 테스트 안 함), 추천 목록·앨범 페이지의 추가 버튼 직접 클릭
 
 ## 5-Question Reboot Check
 
@@ -1639,8 +1641,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 67 진행 중 (프로덕션 확인에서 나온 문제 수정 — 배포 후 재확인 대기) / Phase 66은 SQL 실행 대기 |
-| 2. 다음에 할 일은? | 곡 수 수정분 배포 후 재확인(추가 → 새로고침 → 곡 수 유지), `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
+| 1. 현재 어느 단계인가? | Phase 67 프로덕션 확인·수정 완료 (미적용 화면만 남음) / Phase 66은 SQL 실행 대기 |
+| 2. 다음에 할 일은? | 통계·플레이리스트 상세·재생 중 패널에 추가 버튼, `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
 | 5. 완료한 작업은? | Phase 1~65 완료, Phase 66·67 코드 조치 완료 (위 내용 참고) |
