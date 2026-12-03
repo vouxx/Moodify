@@ -32,7 +32,7 @@ Outside-In 방식으로 UI → API → 도메인 순서로 확장해왔으며, 6
 - `src/lib/cache.ts` — 서버 in-memory 캐시 (Map + TTL + LRU)
 - `src/lib/clientCache.ts` — 클라이언트 sessionStorage 캐시 (버전 관리)
 - `src/lib/cooldown.ts` — 클라이언트 쿨다운 공유 모듈
-- `src/lib/mongodb.ts` — MongoClient 싱글턴
+- `src/lib/db/client.ts` — Supabase Postgres 연결(`postgres` 드라이버), `src/lib/db/*.ts` — 테이블별 쿼리 모듈
 
 ### Key Pages
 
@@ -86,13 +86,13 @@ Outside-In 방식으로 UI → API → 도메인 순서로 확장해왔으며, 6
 ### Data Model
 
 ```text
-MongoDB Collections:
+Postgres 테이블 (`moodify` 스키마, `supabase/migrations/0001_moodify_schema.sql`):
 ├── user_preferences  — 테마, 볼륨, 셔플, 반복, DJ모드, 핀, 닉네임, 온보딩
 ├── mood_history      — 추천 이벤트 (mood, feeling, mode, timestamp)
 ├── listening_history — 재생 히스토리 축적 (최대 500개)
 ├── rooms             — 같이 듣기 방 (24h TTL)
 ├── blends            — 취향 블렌드 (24h TTL)
-└── blacklist         — 아티스트 블랙리스트
+└── (blacklist는 user_preferences.data 안에 저장)
 
 Client Storage:
 ├── localStorage     — 게스트 플래그, 플레이리스트, 핀, 온보딩, 테마, 마지막 재생
@@ -161,7 +161,7 @@ Client Storage:
 
 - MoodyMessage 통일, Moody 노트 탭 합침
 - 게스트 모드 (AppGate + localStorage)
-- 데이터 영속성 (localStorage + MongoDB 이중)
+- 데이터 영속성 (localStorage + 서버 DB 이중)
 - 로딩 최적화 (Dynamic import, Preconnect)
 
 ### Phase 31~40: 버그 수정 + 성능 + 기능 추가 ✅

@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import clientPromise from "@/lib/mongodb";
+import { completeBlend, getBlend } from "@/lib/db/blends";
 import { spotifyFetch } from "@/lib/spotify";
 import { buildMoodFromGenres } from "@/lib/estimateMood";
 import { computeBlendResult } from "@/lib/blendCompare";
 import type { BlendUserData } from "@/types/blend";
 
-const DB_NAME = "moodify";
-const COLLECTION = "blends";
 const BLEND_CODE_RE = /^[A-Z0-9]{6}$/;
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -73,9 +71,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const blend = await db.collection(COLLECTION).findOne({ code });
+    const blend = await getBlend(code);
 
     if (!blend) {
       return NextResponse.json({ error: "Blend not found" }, { status: 404 });
@@ -106,10 +102,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ code
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const collection = db.collection(COLLECTION);
-    const blend = await collection.findOne({ code });
+    const blend = await getBlend(code);
 
     if (!blend) {
       return NextResponse.json({ error: "Blend not found" }, { status: 404 });
@@ -137,12 +130,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ code
 
     // 위의 result 확인과 이 쓰기 사이에 다른 유저가 먼저 참여했을 수 있으므로
     // "아직 결과 없음" 조건을 필터에 넣어 먼저 쓴 쪽만 반영되게 한다
-    const updated = await collection.updateOne(
-      { code, result: null, "userA.spotifyId": { $ne: auth.spotifyId } },
-      { $set: { userB: userBData, result } }
-    );
+    const updated = await completeBlend(code, userBData, result);
 
-    if (updated.matchedCount === 0) {
+    if (!updated) {
       return NextResponse.json({ error: "Already completed" }, { status: 400 });
     }
 

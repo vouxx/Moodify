@@ -3,7 +3,7 @@ import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, extractTrack } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
 import { getForYouBase } from "@/lib/forYouBase";
-import clientPromise from "@/lib/mongodb";
+import { getPreferences } from "@/lib/db/preferences";
 import type { SpotifyTrack } from "@/lib/spotify";
 import type { ForYouArtists, RelatedArtist, NewRelease } from "@/types/forYou";
 
@@ -29,11 +29,7 @@ export async function GET() {
     // 블랙리스트 아티스트 조회
     let blacklistedArtistIds = new Set<string>();
     try {
-      const client = await clientPromise;
-      const prefs = await client.db("moodify").collection("user_preferences").findOne(
-        { spotifyId },
-        { projection: { "blacklist.artists": 1 } }
-      );
+      const prefs = spotifyId ? await getPreferences(spotifyId) : null;
       const blockedArtists: { id: string }[] = prefs?.blacklist?.artists ?? [];
       blacklistedArtistIds = new Set(blockedArtists.map((a) => a.id));
     } catch {}

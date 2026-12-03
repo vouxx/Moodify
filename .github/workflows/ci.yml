@@ -20,7 +20,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       # 빌드에 시크릿은 필요 없다: 환경변수는 모두 요청 시점에만 읽힌다
-      # (MONGODB_URI가 비어 있으면 src/lib/mongodb.ts가 연결을 시도하지 않는다).
+      # (DATABASE_URL이 없어도 src/lib/db/client.ts는 첫 쿼리 전까지 연결을 시도하지 않는다).
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

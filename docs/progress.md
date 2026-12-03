@@ -1507,7 +1507,7 @@
   - 큐 마지막 곡 종료 후 정지(재재생 없음), 마지막 곡에서 '다음' 무동작
   - 미확인: 실제로 숨겨진 탭의 타이머 스로틀, 1시간 경과 후 토큰 갱신
 
-## Phase 63: MongoDB 연결 불가 대응 🔄
+## Phase 63: MongoDB 연결 불가 대응 ✅
 
 ### 2026-12-03 - 온보딩 반복 / 500 에러 원인 확인 및 방어 처리
 
@@ -1523,6 +1523,27 @@
 - 검증: `npm run typecheck` 통과, `npm run lint` 0 errors / 21 warnings
 - 남은 일: Atlas 클러스터 복구 또는 새 클러스터 연결 문자열로 Vercel 환경 변수 교체 (사용자 작업), 복구 후 재확인
 
+## Phase 64: MongoDB → Supabase PostgreSQL 전환 🔄
+
+### 2026-12-03 - DB 계층 교체
+
+- 배경: Atlas 클러스터 호스트가 사라져 DB 전체가 불통 (Phase 63) → 복구 대신 Supabase Postgres로 전환
+- 설계:
+  - 전용 스키마 `moodify` (같은 Supabase 프로젝트의 다른 테이블과 분리, API 비노출)
+  - `postgres` 드라이버로 서버에서 직접 SQL, `DATABASE_URL`은 Transaction pooler(6543) + `prepare: false`
+  - `user_preferences`는 문서 형태를 유지(jsonb)해 API 응답 형태 변화 없음. 쓰기는 트랜잭션 + 행 잠금(read-modify-write)
+  - `mood_history`/`listening_history`/`rooms`/`blends`는 컬럼 테이블. 방 참가·블렌드 완료·무드 중복 방지는 조건을 where에 넣은 단일 문장
+  - Mongo TTL 인덱스 대체: 조회 시 `expires_at > now()` 필터 + 생성 시 만료 행 삭제
+  - 모든 테이블 RLS 활성화(정책 없음) + anon/authenticated 권한 회수
+- 추가: `supabase/migrations/0001_moodify_schema.sql`, `src/lib/db/{client,preferences,moodHistory,listeningHistory,rooms,blends}.ts`
+- 수정: API 라우트 12개, `src/app/about/page.tsx`, `.env.example`, `.github/workflows/ci.yml`, `package.json`/`package-lock.json`, README·CLAUDE.md·docs
+- 삭제: `src/lib/mongodb.ts`, `src/lib/mongoIndexes.ts`
+- 검증:
+  - PGlite(내장 Postgres)에 스키마 SQL을 2회 적용(idempotent) 후 DB 모듈 22개 검사 통과 — 설정 병합/온보딩 저장, 무드 중복 방지, 재생 기록 중복·정렬, 방 생성·참가(정원 8)·호스트 전용 수정/삭제·만료, 블렌드 선착 반영·만료, RLS 5개 테이블
+  - `npm run typecheck`, `npm run lint`(0 errors / 21 warnings), `npm run build`, `npm audit` 0건
+  - 미확인: 실제 Supabase(pooler 경유) 연결, 로그인 상태의 API 호출 — 스키마 적용과 환경 변수 설정 후 확인 필요
+- 남은 일(사용자): SQL Editor에서 스키마 실행, Vercel `DATABASE_URL` 설정 후 재배포
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1531,8 +1552,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 63 진행 중 (MongoDB 연결 불가 — 코드 방어 처리 완료, DB 복구 대기) |
-| 2. 다음에 할 일은? | Atlas 클러스터 확인 + Vercel `MONGODB_URI` 교체 후 재확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
+| 1. 현재 어느 단계인가? | Phase 64 진행 중 (Supabase Postgres 전환 — 코드 완료, 스키마 적용·환경 변수 대기) |
+| 2. 다음에 할 일은? | Supabase에 스키마 SQL 실행 + Vercel `DATABASE_URL` 설정 후 프로덕션 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~62 완료, Phase 63 코드 조치 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~63 완료, Phase 64 코드 전환 완료 (위 내용 참고) |

@@ -4,67 +4,39 @@ import { getCache, setCache } from "@/lib/cache";
 import { getForYouBase, getTopTracksLong } from "@/lib/forYouBase";
 import { analyzeListeningPatterns } from "@/lib/listeningPatterns";
 import { shuffle } from "@/lib/utils";
-import clientPromise from "@/lib/mongodb";
-import { ensureIndexes } from "@/lib/mongoIndexes";
+import { getListeningEntries, saveListeningEntries } from "@/lib/db/listeningHistory";
 import type { ForYouCore } from "@/types/forYou";
 
 const CACHE_TTL = 30 * 60 * 1000;
-const DB_NAME = "moodify";
-const LISTENING_COLLECTION = "listening_history";
 
 function formatLabel(genre: string): string {
   return genre.split(/[\s-]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
-/** recently-played를 MongoDB에 누적 저장 (fire-and-forget) */
+/** recently-played를 DB에 누적 저장 (fire-and-forget, 실패해도 응답에 영향 없음) */
 async function saveListeningHistory(
   spotifyId: string,
   tracks: { played_at?: string; artists?: { id: string; name: string }[] }[]
 ) {
   try {
-    const client = await clientPromise;
-    const col = client.db(DB_NAME).collection(LISTENING_COLLECTION);
-
-    // played_at이 있는 트랙만 저장, 이미 존재하면 skip
-    const docs = tracks
-      .filter((t) => t.played_at)
-      .map((t) => ({
-        spotifyId,
-        played_at: t.played_at!,
-        artists: t.artists ?? [],
-      }));
-
-    if (docs.length === 0) return;
-
-    // unique 인덱스는 insert 전에 보장 (없는 상태로 insert하면 중복이 쌓여 인덱스 생성이 실패함)
-    await ensureIndexes();
-
-    // played_at 기준 중복 방지 (ordered: false로 에러 무시)
-    await col.insertMany(docs, { ordered: false }).catch((err) => {
-      // duplicate key errors are expected, ignore them
-      if (err?.code !== 11000) console.error("[listening_history] insert error:", err);
-    });
-  } catch {
-    // MongoDB 연결 실패 시 무시
+    await saveListeningEntries(
+      spotifyId,
+      tracks
+        .filter((t) => t.played_at)
+        .map((t) => ({
+          played_at: t.played_at!,
+          artists: (t.artists ?? []).map((a) => ({ id: a.id, name: a.name })),
+        }))
+    );
+  } catch (err) {
+    console.error("[listening_history] insert error:", (err as Error)?.message);
   }
 }
 
-/** MongoDB에서 누적된 리스닝 히스토리 가져오기 */
-async function getAccumulatedHistory(spotifyId: string): Promise<
-  { played_at: string; artists: { id: string; name: string }[] }[]
-> {
+/** DB에 누적된 리스닝 히스토리 가져오기 (최근 500개까지) */
+async function getAccumulatedHistory(spotifyId: string) {
   try {
-    const client = await clientPromise;
-    const col = client.db(DB_NAME).collection(LISTENING_COLLECTION);
-    const docs = await col
-      .find({ spotifyId })
-      .sort({ played_at: -1 })
-      .limit(500) // 최근 500개까지
-      .toArray();
-    return docs.map((d) => ({
-      played_at: d.played_at,
-      artists: d.artists ?? [],
-    }));
+    return await getListeningEntries(spotifyId, 500);
   } catch {
     return [];
   }
@@ -87,7 +59,7 @@ export async function GET() {
       getTopTracksLong(accessToken, spotifyId),
     ]);
 
-    // recently-played를 MongoDB에 누적 저장 (비동기, 응답 대기 안 함)
+    // recently-played를 DB에 누적 저장 (비동기, 응답 대기 안 함)
     if (spotifyId) {
       saveListeningHistory(
         spotifyId,
@@ -101,7 +73,7 @@ export async function GET() {
 
     let patternSource = base.recentTracks.map((t) => ({ played_at: t.played_at, artists: t.artists }));
 
-    // MongoDB에서 누적 데이터 가져오기
+    // DB에서 누적 데이터 가져오기
     if (spotifyId) {
       const accumulated = await getAccumulatedHistory(spotifyId);
       if (accumulated.length > patternSource.length) {

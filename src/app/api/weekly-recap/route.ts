@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, extractTrack } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
-import clientPromise from "@/lib/mongodb";
+import { getMoodsSince } from "@/lib/db/moodHistory";
 import { getWeeklyRecapComment } from "@/lib/moodyVoice";
 import { MOOD_LABELS } from "@/lib/autoMood";
 
@@ -79,23 +79,14 @@ export async function GET() {
     }
     const newArtistCount = [...weekArtistIds].filter((id) => !olderArtistIds.has(id)).length;
 
-    // 2) MongoDB mood_history에서 이번 주 무드 데이터
+    // 2) mood_history에서 이번 주 무드 데이터
     let topMood: { mood: string; label: string; count: number } | null = null;
     try {
-      const client = await clientPromise;
-      const db = client.db("moodify");
-      const moodEntries = await db
-        .collection("mood_history")
-        .find({
-          spotifyId: auth.spotifyId,
-          timestamp: { $gte: monday },
-        })
-        .toArray();
+      const moods = await getMoodsSince(auth.spotifyId, monday);
 
-      if (moodEntries.length > 0) {
+      if (moods.length > 0) {
         const moodCounts = new Map<string, number>();
-        for (const entry of moodEntries) {
-          const m = entry.mood as string;
+        for (const m of moods) {
           moodCounts.set(m, (moodCounts.get(m) ?? 0) + 1);
         }
         const sorted = [...moodCounts.entries()].sort((a, b) => b[1] - a[1]);
@@ -109,7 +100,7 @@ export async function GET() {
         }
       }
     } catch {
-      // MongoDB 연결 실패해도 Spotify 데이터만으로 진행
+      // DB 연결 실패해도 Spotify 데이터만으로 진행
     }
 
     const comment = getWeeklyRecapComment({

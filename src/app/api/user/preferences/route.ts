@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import clientPromise from "@/lib/mongodb";
-import { ensureIndexes } from "@/lib/mongoIndexes";
+import { getPreferences, mutatePreferences } from "@/lib/db/preferences";
 import { isPlainObject, isString, isStringArray } from "@/lib/validate";
 
 const MAX_LIST_ITEMS = 50;
@@ -25,7 +24,7 @@ function parseBlacklistItems(value: unknown): BlacklistItem[] | null {
 
 /**
  * moodyProfile은 알려진 필드만, 기대한 타입일 때만 저장한다.
- * (임의 키/객체를 그대로 $set하면 문서가 무제한으로 커지고 다른 경로를 덮어쓸 수 있음)
+ * (임의 키/객체를 그대로 저장하면 문서가 무제한으로 커지고 다른 필드를 덮어쓸 수 있음)
  * 반환값이 null이면 형식 오류.
  */
 function parseMoodyProfile(value: Record<string, unknown>): Record<string, unknown> | null {
@@ -54,9 +53,6 @@ function parseMoodyProfile(value: Record<string, unknown>): Record<string, unkno
   return out;
 }
 
-const DB_NAME = "moodify";
-const COLLECTION = "user_preferences";
-
 export async function GET() {
   const auth = await getAuthToken();
   if (!auth?.spotifyId) {
@@ -64,11 +60,7 @@ export async function GET() {
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const prefs = await db
-      .collection(COLLECTION)
-      .findOne({ spotifyId: auth.spotifyId });
+    const prefs = await getPreferences(auth.spotifyId);
 
     return NextResponse.json({
       preferences: prefs ?? {
@@ -98,7 +90,8 @@ export async function PUT(req: NextRequest) {
     }
     const { theme, crossfadeDuration, volume, shuffle, repeat, moodyProfile, blacklist, pinnedPlaylists, djMode } = body;
 
-    const update: Record<string, unknown> = { updatedAt: new Date() };
+    const update: Record<string, unknown> = {};
+    let profilePatch: Record<string, unknown> | null = null;
     if (theme === "dark" || theme === "light") update.theme = theme;
     if (typeof crossfadeDuration === "number" && crossfadeDuration >= 0 && crossfadeDuration <= 60) {
       update.crossfadeDuration = crossfadeDuration;
@@ -111,9 +104,7 @@ export async function PUT(req: NextRequest) {
       if (!parsed) {
         return NextResponse.json({ error: "Invalid moodyProfile" }, { status: 400 });
       }
-      for (const [key, value] of Object.entries(parsed)) {
-        update[`moodyProfile.${key}`] = value;
-      }
+      profilePatch = parsed;
     }
     if (blacklist !== undefined && blacklist !== null) {
       const artists = isPlainObject(blacklist) ? parseBlacklistItems(blacklist.artists) : null;
@@ -131,16 +122,12 @@ export async function PUT(req: NextRequest) {
     }
     if (typeof djMode === "boolean") update.djMode = djMode;
 
-    // unique 인덱스가 있어야 동시 upsert에서 같은 유저 문서가 두 개 생기지 않는다
-    await ensureIndexes();
-
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    await db.collection(COLLECTION).updateOne(
-      { spotifyId: auth.spotifyId },
-      { $set: update, $setOnInsert: { spotifyId: auth.spotifyId } },
-      { upsert: true }
-    );
+    // 보낸 필드만 덮어쓰고, moodyProfile은 보낸 키만 병합한다
+    await mutatePreferences(auth.spotifyId, (data) => ({
+      ...data,
+      ...update,
+      ...(profilePatch ? { moodyProfile: { ...(data.moodyProfile ?? {}), ...profilePatch } } : {}),
+    }));
 
     return NextResponse.json({ ok: true });
   } catch (err) {

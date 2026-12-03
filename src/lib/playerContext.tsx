@@ -147,7 +147,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     accessTokenRef.current = accessToken;
   }, [accessToken]);
 
-  // 로그인 시 MongoDB에서 유저 설정 불러오기 (공유 캐시 사용)
+  // 로그인 시 서버에서 유저 설정 불러오기 (공유 캐시 사용)
   useEffect(() => {
     if (!session || prefsLoadedRef.current) return;
     prefsLoadedRef.current = true;
@@ -174,7 +174,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       });
   }, [session]);
 
-  // 셔플/반복/볼륨/크로스페이드 변경 시 MongoDB에 저장 (디바운스)
+  // 셔플/반복/볼륨/크로스페이드 변경 시 서버에 저장 (디바운스)
   useEffect(() => {
     if (!prefsAppliedRef.current || !session) return;
     if (savePrefTimerRef.current) clearTimeout(savePrefTimerRef.current);

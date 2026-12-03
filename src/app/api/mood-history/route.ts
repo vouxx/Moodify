@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import clientPromise from "@/lib/mongodb";
-import { ensureIndexes } from "@/lib/mongoIndexes";
+import { findMoodEntryBetween, getRecentMoodEntries, insertMoodEntry } from "@/lib/db/moodHistory";
 import { isOneOf, isPlainObject, isStringArray } from "@/lib/validate";
-import type { MoodHistoryEntry, MoodHistorySummary } from "@/types/moodHistory";
+import type { MoodHistorySummary } from "@/types/moodHistory";
 
-const DB_NAME = "moodify";
-const COLLECTION = "mood_history";
 const VALID_MODES = ["auto", "manual", "quiz", "chat"] as const;
 // mood/feeling/situation/weather는 "energetic", "r-n-b" 같은 짧은 키 값만 허용
-// (객체가 들어오면 Mongo 쿼리 연산자로 해석될 수 있으므로 문자열만 통과)
+// (객체나 임의 문자열이 그대로 저장되지 않도록 문자열 키만 통과)
 const KEY_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const isKey = (v: unknown): v is string => typeof v === "string" && KEY_RE.test(v);
 
@@ -20,17 +17,8 @@ export async function GET() {
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const col = db.collection(COLLECTION);
-    void ensureIndexes();
-
     // 최근 30개 기록
-    const recentEntries = (await col
-      .find({ spotifyId: auth.spotifyId })
-      .sort({ timestamp: -1 })
-      .limit(30)
-      .toArray()) as unknown as MoodHistoryEntry[];
+    const recentEntries = await getRecentMoodEntries(auth.spotifyId, 30);
 
     // 무드 분포 계산
     const moodCounts = new Map<string, number>();
@@ -46,10 +34,7 @@ export async function GET() {
     const weekAgoStart = new Date(weekAgo.getTime() - 12 * 60 * 60 * 1000);
     const weekAgoEnd = new Date(weekAgo.getTime() + 12 * 60 * 60 * 1000);
 
-    const weekAgoEntry = (await col.findOne({
-      spotifyId: auth.spotifyId,
-      timestamp: { $gte: weekAgoStart, $lte: weekAgoEnd },
-    })) as unknown as MoodHistoryEntry | null;
+    const weekAgoEntry = await findMoodEntryBetween(auth.spotifyId, weekAgoStart, weekAgoEnd);
 
     const result: MoodHistorySummary = {
       recentEntries,
@@ -94,39 +79,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid fields" }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const col = db.collection(COLLECTION);
-
-    await ensureIndexes();
-
     // 중복 방지: 같은 mood+feeling+mode 조합이 1분 이내에 저장된 적 있으면 스킵
-    const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
-    const recent = await col.findOne({
-      spotifyId: auth.spotifyId,
-      mood,
-      feeling,
-      mode,
-      timestamp: { $gte: oneMinuteAgo },
-    });
-
-    if (recent) {
+    const inserted = await insertMoodEntry(
+      {
+        spotifyId: auth.spotifyId,
+        mood,
+        feeling,
+        situation: (situation as string) || undefined,
+        genres: (genres as string[] | undefined) || undefined,
+        mode,
+        trackCount: typeof trackCount === "number" ? Math.floor(trackCount) : 0,
+        weather: (weather as string) || undefined,
+      },
+      60 * 1000,
+    );
+    if (!inserted) {
       return NextResponse.json({ ok: true, skipped: true });
     }
 
-    const entry: Omit<MoodHistoryEntry, "_id"> = {
-      spotifyId: auth.spotifyId,
-      mood,
-      feeling,
-      situation: (situation as string) || undefined,
-      genres: (genres as string[] | undefined) || undefined,
-      mode,
-      trackCount: typeof trackCount === "number" ? Math.floor(trackCount) : 0,
-      weather: (weather as string) || undefined,
-      timestamp: new Date(),
-    };
-
-    await col.insertOne(entry);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[mood-history] POST error:", err);

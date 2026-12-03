@@ -7,7 +7,7 @@ Next.js 16 + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
 - **Framework**: Next.js 16 (App Router)
 - **Styling**: Tailwind CSS
 - **Auth**: NextAuth v4
-- **DB**: MongoDB
+- **DB**: Supabase (PostgreSQL) — `moodify` 스키마, `postgres` 드라이버, `DATABASE_URL`
 - **Language**: TypeScript
 
 ## 문서화 우선 (docs/ 폴더)

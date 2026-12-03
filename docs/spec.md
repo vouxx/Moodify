@@ -20,7 +20,7 @@ PRD(Product Requirements Document) 수준으로 작성하며, 기술적인 세�
 - **음악 데이터**: Spotify Web API (트랙, 아티스트, 앨범, 검색, 탑 트랙/아티스트)
 - **날씨 데이터**: OpenWeatherMap API (현재 위치 기반 날씨)
 - **인증**: Spotify OAuth (NextAuth v4)
-- **DB**: MongoDB (유저 설정, 리스닝 룸)
+- **DB**: Supabase PostgreSQL (유저 설정, 리스닝 룸)
 - **AI**: Google Gemini 2.5 Flash (퀴즈 무드 분석, 채팅 무드 추출, 가사 분석)
 
 ### 장르-조건 매핑
@@ -151,7 +151,7 @@ Scenario 2: **플레이리스트 삭제**
 
 ### 데이터/성능
 
-- FR-22: MUST 데이터 영속성 — localStorage + MongoDB 이중 저장 (핀, 온보딩, Preferences)
+- FR-22: MUST 데이터 영속성 — localStorage + 서버 DB 이중 저장 (핀, 온보딩, Preferences)
 - FR-23: MUST 재생 통계 — 탑 트랙/아티스트 기간별 랭킹 + 장르 분포 (`/report`에 통합, `/stats` → `/report` 리다이렉트)
 - FR-24: MUST 로딩 최적화 — Dynamic import 9개 (`layout.tsx`) + Preconnect + Console 제거 + 패키지 최적화
 - FR-25: MUST About 페이지 — 프로젝트 소개 + 기능 목록 + 기술 스택 (PUBLIC_PATHS)
@@ -164,7 +164,7 @@ Scenario 2: **플레이리스트 삭제**
 - CON-2: MUST React 19
 - CON-3: MUST Tailwind CSS v4 (`@theme` CSS 변수)
 - CON-4: MUST TypeScript 5
-- CON-5: MUST MongoDB (유저 설정, 리스닝 룸, 무드 히스토리, 블렌드)
+- CON-5: MUST Supabase PostgreSQL — `moodify` 스키마 (유저 설정, 리스닝 룸, 무드 히스토리, 블렌드)
 - CON-6: MUST Spotify Web API + OpenWeatherMap API
 - CON-7: MUST NextAuth v4 (Spotify Provider) + Bearer 토큰 폴백 (모바일 앱 지원)
 - CON-8: MUST Playwright (E2E 테스트)
