@@ -421,6 +421,7 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - Bearer fallback(모바일용)은 Spotify에 토큰 발급 앱 확인 수단이 없어 타 앱 토큰을 구분할 수 없음 — 근본 해결은 자체 세션 토큰 (2026-12-03)
 - SW 오프라인 폴백은 레이아웃을 거치지 않는 정적 HTML로 — 레이아웃 경유 HTML에는 세션(accessToken)이 직렬화되어 캐시에 남음 (2026-12-03)
 - 인메모리 rate limit/캐시는 서버리스에서 인스턴스별 — 엄격한 한도가 필요하면 외부 저장소 필요 (2026-12-03)
+- 깨끗한 체크아웃에서 `tsc --noEmit`은 `next typegen`을 먼저 돌려야 통과 — `next-env.d.ts`(svg 등 정적 import 타입)가 gitignore 대상 (2026-12-03)
 - 훅은 early return보다 위에서 호출 — for-you 페이지에서 조건부 훅 호출이 lint 깨진 동안 방치돼 있었음 (2026-12-03)
 
 ### 캐시 전략

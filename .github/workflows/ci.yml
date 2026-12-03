@@ -40,8 +40,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # next-env.d.ts와 라우트 타입은 gitignore 대상이라 먼저 생성해야 한다
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Build
         run: npm run build

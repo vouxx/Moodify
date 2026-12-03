@@ -1414,6 +1414,7 @@
 | 2026-02-26 | rAF state 무한루프 | 1 | useRef + 250ms sync |
 | 2026-03-19 | CSP frame-ancestors localhost 미포함 | 1 | localhost:3000 추가 |
 | 2026-03-20 | React #418 hydration mismatch (AppGate) | 1 | useState 초기값 통일 + useEffect |
+| 2026-12-03 | CI typecheck 실패 (`@/static/img/logo.svg` 모듈 없음) | 1 | gitignore된 `next-env.d.ts`가 없어서 발생 → `next typegen` 후 tsc 실행 |
 
 ## Phase 60: handlebars 보안 취약점 패치 ✅
 

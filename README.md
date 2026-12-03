@@ -111,7 +111,7 @@ npm run test:e2e:headed     # 브라우저 표시
 
 ### CI
 
-`.github/workflows/ci.yml`이 PR과 `main` push에서 `npm ci` → lint → `tsc --noEmit` → build → `npm audit --audit-level=high`를 실행합니다. E2E는 CI에서 돌지 않습니다.
+`.github/workflows/ci.yml`이 PR과 `main` push에서 `npm ci` → lint → `npm run typecheck`(`next typegen` + `tsc --noEmit`) → build → `npm audit --audit-level=high`를 실행합니다. E2E는 CI에서 돌지 않습니다.
 
 ## 프로젝트 구조
 
