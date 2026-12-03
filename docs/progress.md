@@ -1523,7 +1523,7 @@
 - 검증: `npm run typecheck` 통과, `npm run lint` 0 errors / 21 warnings
 - 남은 일: Atlas 클러스터 복구 또는 새 클러스터 연결 문자열로 Vercel 환경 변수 교체 (사용자 작업), 복구 후 재확인
 
-## Phase 64: MongoDB → Supabase PostgreSQL 전환 🔄
+## Phase 64: MongoDB → Supabase PostgreSQL 전환 ✅
 
 ### 2026-12-03 - DB 계층 교체
 
@@ -1542,7 +1542,11 @@
   - PGlite(내장 Postgres)에 스키마 SQL을 2회 적용(idempotent) 후 DB 모듈 22개 검사 통과 — 설정 병합/온보딩 저장, 무드 중복 방지, 재생 기록 중복·정렬, 방 생성·참가(정원 8)·호스트 전용 수정/삭제·만료, 블렌드 선착 반영·만료, RLS 5개 테이블
   - `npm run typecheck`, `npm run lint`(0 errors / 21 warnings), `npm run build`, `npm audit` 0건
   - 미확인: 실제 Supabase(pooler 경유) 연결, 로그인 상태의 API 호출 — 스키마 적용과 환경 변수 설정 후 확인 필요
-- 남은 일(사용자): SQL Editor에서 스키마 실행, Vercel `DATABASE_URL` 설정 후 재배포
+- 프로덕션 확인 (PR #5 머지 후 배포, 로그인 세션으로 호출):
+  - `/api/user/preferences`, `/api/mood-history`, `/api/user/blacklist`, `/api/rooms`, `/api/weekly-recap` 모두 200 (0.6~2.1초)
+  - `PUT /api/user/preferences` 200, 이후 조회에서 저장된 행 확인
+  - 새 배포의 런타임 error 로그 0건
+  - 미확인: 온보딩 완료 → 로그아웃 → 재로그인 흐름을 화면에서 직접 확인하지는 않음
 
 ## 5-Question Reboot Check
 
@@ -1552,8 +1556,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 64 진행 중 (Supabase Postgres 전환 — 코드 완료, 스키마 적용·환경 변수 대기) |
-| 2. 다음에 할 일은? | Supabase에 스키마 SQL 실행 + Vercel `DATABASE_URL` 설정 후 프로덕션 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
+| 1. 현재 어느 단계인가? | Phase 64 완료 (Supabase Postgres 전환, 프로덕션 연결 확인) |
+| 2. 다음에 할 일은? | 온보딩 재로그인 흐름 화면 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~63 완료, Phase 64 코드 전환 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~64 완료 (위 내용 참고) |

@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-🔄 Phase 64 진행 중 (Supabase 스키마 적용·환경 변수 설정 대기)
+✅ Phase 64 완료
 
 ## Phases
 
@@ -857,15 +857,16 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] DB 연결 실패가 `unhandledRejection`으로 번지지 않게 처리 (`mongodb.ts`)
 - [x] DB 복구 대신 Supabase Postgres로 전환하기로 결정 → Phase 64
 
-### Phase 64: MongoDB → Supabase PostgreSQL 전환 🔄
+### Phase 64: MongoDB → Supabase PostgreSQL 전환 ✅
 - [x] 스키마 SQL 작성: `supabase/migrations/0001_moodify_schema.sql` (`moodify` 스키마, 테이블 5개, RLS 활성화)
 - [x] DB 모듈: `src/lib/db/client.ts`(연결) + `preferences`/`moodHistory`/`listeningHistory`/`rooms`/`blends`
 - [x] API 라우트 12개 전환 (user/preferences, user/blacklist, mood-history, moody-remember, weekly-recap, for-you/core, for-you/artists, rooms 3개, blend 2개)
 - [x] `mongodb` 패키지 제거, `postgres` 추가, `src/lib/mongodb.ts`·`mongoIndexes.ts` 삭제
 - [x] 검증: 로컬 Postgres(PGlite)에서 DB 모듈 22개 검사 통과, `typecheck`, `lint`(0 errors / 21 warnings), `build`, `npm audit` 0건
-- [ ] (사용자) Supabase SQL Editor에서 스키마 SQL 실행
-- [ ] (사용자) Vercel 환경 변수 `DATABASE_URL` 추가(Transaction pooler), `MONGODB_URI` 삭제 → 재배포
-- [ ] 배포 후 실제 Supabase에서 온보딩 저장/재로그인 유지, 500 에러 해소, 로딩 속도 확인
+- [x] (사용자) Supabase SQL Editor에서 스키마 SQL 실행
+- [x] (사용자) Vercel 환경 변수 `DATABASE_URL` 추가(Transaction pooler) → 재배포
+- [x] 배포 후 프로덕션 확인: DB를 쓰는 GET 5종 모두 200, preferences PUT 200 후 행 생성 확인, 새 배포에서 error 로그 0건
+- [ ] 미확인: 온보딩 완료 → 로그아웃 → 재로그인 시 질문이 다시 안 나오는지 (화면 조작 필요)
 - 기존 MongoDB 데이터는 클러스터에 접근할 수 없어 이전하지 않음
 
 ## Notes
