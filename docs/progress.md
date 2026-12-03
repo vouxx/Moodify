@@ -1507,6 +1507,22 @@
   - 큐 마지막 곡 종료 후 정지(재재생 없음), 마지막 곡에서 '다음' 무동작
   - 미확인: 실제로 숨겨진 탭의 타이머 스로틀, 1시간 경과 후 토큰 갱신
 
+## Phase 63: MongoDB 연결 불가 대응 🔄
+
+### 2026-12-03 - 온보딩 반복 / 500 에러 원인 확인 및 방어 처리
+
+- 증상: 로그아웃 후 재로그인하면 Moody 온보딩 질문이 매번 다시 나옴, `/api/user/preferences`·`/api/mood-history` 500, 페이지 로딩 지연
+- 원인: 프로덕션 `MONGODB_URI`가 가리키는 Atlas 클러스터 호스트가 DNS에서 조회되지 않음 (`querySrv ENOTFOUND`, `dig` 결과 NXDOMAIN) → DB를 쓰는 모든 API 실패
+  - 저장(PUT)도 조회(GET)도 실패 → 서버에 온보딩 완료 기록이 없음
+  - Phase 62 이전에는 `moodify_onboarding_done` localStorage 값이 로그아웃 후에도 남아 문제를 가리고 있었음 (Phase 62에서 로그아웃 시 저장소 정리 추가)
+  - 서버 캐시(Mongo)도 전부 실패해 매 요청이 Spotify를 새로 호출 → 로딩 지연
+- 코드 조치:
+  - `src/app/page.tsx` — preferences 조회 실패(null)면 온보딩을 띄우지 않음
+  - `src/lib/prefetch.ts` — 실패 후 15초 재요청 차단
+  - `src/lib/mongodb.ts` — 연결 실패 promise에 catch 부착 (`unhandledRejection` 로그 제거)
+- 검증: `npm run typecheck` 통과, `npm run lint` 0 errors / 21 warnings
+- 남은 일: Atlas 클러스터 복구 또는 새 클러스터 연결 문자열로 Vercel 환경 변수 교체 (사용자 작업), 복구 후 재확인
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1515,8 +1531,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 62 완료 (전수조사 후속 조치, 프로덕션 재생 확인 완료) |
-| 2. 다음에 할 일은? | Spotify secret 재발급, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
+| 1. 현재 어느 단계인가? | Phase 63 진행 중 (MongoDB 연결 불가 — 코드 방어 처리 완료, DB 복구 대기) |
+| 2. 다음에 할 일은? | Atlas 클러스터 확인 + Vercel `MONGODB_URI` 교체 후 재확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~62 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~62 완료, Phase 63 코드 조치 완료 (위 내용 참고) |

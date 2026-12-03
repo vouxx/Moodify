@@ -95,6 +95,11 @@ export default function Home() {
     // 서버에서 확인
     fetchPreferences()
       .then((data: any) => {
+        // data가 null이면 조회 실패(서버/DB 장애) — 저장 여부를 알 수 없으므로 온보딩을 띄우지 않는다
+        if (!data) {
+          setOnboardingChecked(true);
+          return;
+        }
         if (!data?.preferences?.moodyProfile?.onboardingDone) {
           setShowOnboarding(true);
         } else {

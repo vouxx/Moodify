@@ -423,6 +423,8 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - 인메모리 rate limit/캐시는 서버리스에서 인스턴스별 — 엄격한 한도가 필요하면 외부 저장소 필요 (2026-12-03)
 - 깨끗한 체크아웃에서 `tsc --noEmit`은 `next typegen`을 먼저 돌려야 통과 — `next-env.d.ts`(svg 등 정적 import 타입)가 gitignore 대상 (2026-12-03)
 - 훅은 early return보다 위에서 호출 — for-you 페이지에서 조건부 훅 호출이 lint 깨진 동안 방치돼 있었음 (2026-12-03)
+- 조회 실패와 "값 없음"을 구분한다 — preferences GET 500을 온보딩 미완료로 처리해 DB 장애 때 온보딩이 매번 다시 떴음. localStorage 플래그가 서버 저장 실패를 오래 가리고 있었음 (2026-12-03)
+- `querySrv ENOTFOUND`는 코드 문제가 아니라 Atlas 클러스터 호스트 자체가 DNS에 없다는 뜻 (삭제됐거나 연결 문자열이 틀림) — Vercel 환경 변수 쪽에서 해결 (2026-12-03)
 
 ### 캐시 전략
 

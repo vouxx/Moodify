@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 62 완료
+🔄 Phase 63 진행 중 (DB 연결 복구 대기)
 
 ## Phases
 
@@ -849,6 +849,14 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [ ] 미확인: 실제로 숨겨진 탭(브라우저 타이머 스로틀), 1시간 경과 후 토큰 갱신 시 재생 유지
 - [ ] e2e 브라우저 테스트 재실행 (`npx playwright install chromium` 필요 — Playwright 1.65.2용 브라우저 미설치)
 - [ ] 보류(결정 필요): Git 히스토리의 Spotify secret 재발급, Bearer fallback 설계 변경(타 앱 토큰 구분 불가), CSP `script-src`, `mood_history`/`listening_history` 보관 기한, 같이 듣기 참여자 재생, `/blend`·`/listen-together` 진입 링크, maskable 아이콘 에셋
+
+### Phase 63: MongoDB 연결 불가 대응 (온보딩 반복·500 에러) 🔄
+- [x] 원인 확인: 프로덕션 런타임 로그 — DB를 쓰는 모든 API가 `querySrv ENOTFOUND` (MONGODB_URI의 Atlas 클러스터 호스트가 DNS에 없음, NXDOMAIN)
+- [x] 조회 실패 시 온보딩을 띄우지 않음 (`page.tsx`) — 실패를 "온보딩 미완료"로 오인하던 문제
+- [x] preferences 조회 실패 후 15초간 재요청 차단 (`prefetch.ts`) — 호출부 3곳의 재시도 폭주 방지
+- [x] DB 연결 실패가 `unhandledRejection`으로 번지지 않게 처리 (`mongodb.ts`)
+- [ ] (사용자) Atlas 클러스터 상태 확인 후 Vercel `MONGODB_URI` 교체 + 재배포
+- [ ] DB 복구 후 온보딩 저장/재로그인 유지, 페이지 로딩 속도 재확인
 
 ## Notes
 

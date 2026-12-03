@@ -27,4 +27,7 @@ if (uri) {
   });
 }
 
+// 연결 실패가 unhandledRejection으로 번지지 않게 한다 (각 라우트의 try/catch가 실제 오류를 처리)
+clientPromise.catch(() => {});
+
 export default clientPromise;
