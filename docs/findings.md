@@ -407,6 +407,8 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - 사용자 직접 액션(생성/삭제)은 spotifyFetch 큐를 우회해야 함
 - Spotify 개발 모드 API 제한 (2026-12-03 프로덕션 확인): 검색·아티스트 앨범 목록의 `limit` 최대 10(초과 시 400 `Invalid limit`), `/artists/{id}/top-tracks` 403, 아티스트 객체에서 `genres`/`followers`/`popularity` 제거. `/me/playlists?limit=50`, `/albums/{id}/tracks?limit=50`은 정상
 - Spotify 호출이 실패해도 빈 목록으로 조용히 넘어가면 "데이터가 없다"로 보인다 — 400/403은 원인이 코드(파라미터·엔드포인트)인지 먼저 확인 (2026-12-03)
+- Spotify가 제공하지 않는 아티스트 정보는 키 없는 공개 API로 보충: 장르 = MusicBrainz 태그, 비슷한 아티스트 = Deezer `/artist/{id}/related`. 이름 검색 기반이라 정확히 일치할 때만 사용. Deezer 인기 곡(`/top`)은 호출 지역 카탈로그에 좌우돼 부적합 (2026-12-03)
+- 인기 곡 순위가 꼭 필요해지면 Last.fm(`artist.getTopTracks`, API 키 필요)이 후보 (2026-12-03)
 
 ### Next.js / React 패턴
 

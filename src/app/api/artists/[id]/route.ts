@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import { spotifyFetch } from "@/lib/spotify";
-import { getCache, setCache } from "@/lib/cache";
+import { spotifyFetch, getMusicBrainzTags } from "@/lib/spotify";
+import { getSharedCache, setSharedCache } from "@/lib/cache";
+import { getRelatedArtists } from "@/lib/artistExtras";
 import { isSpotifyId } from "@/lib/validate";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
-const CACHE_TTL = 5 * 60 * 1000; // 5분
+// 아티스트 정보는 자주 바뀌지 않고 Spotify 호출이 많이 들어가므로 길게 캐시한다
+const CACHE_TTL = 6 * 60 * 60 * 1000; // 6시간
+const MIN_TRACKS = 10;
 // Spotify가 검색·아티스트 앨범 목록의 limit을 10으로 제한한다 (2026년 개발 모드 API 변경)
 const SPOTIFY_MAX_LIMIT = 10;
 // 앨범 페이지를 무한정 따라가지 않도록 상한 (10개씩 최대 10번 호출)
@@ -27,8 +30,9 @@ export async function GET(
     return NextResponse.json({ error: "Invalid artist id" }, { status: 400 });
   }
 
-  const cacheKey = `artist:${id}`;
-  const cached = getCache<any>(cacheKey);
+  // v2: 앨범 페이지네이션·외부 보충 정보가 들어간 형태
+  const cacheKey = `artist:v2:${id}`;
+  const cached = await getSharedCache<any>(cacheKey, CACHE_TTL);
   if (cached) return NextResponse.json(cached);
 
   const headers = { Authorization: `Bearer ${auth.accessToken}` };
@@ -134,10 +138,35 @@ export async function GET(
       albums.sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""));
     }
 
-    const result = { artist, topTracks, albums };
+    // 곡이 적으면 최신 발매작의 수록곡으로 채운다 (검색으로는 몇 곡밖에 나오지 않음)
+    if (topTracks.length < MIN_TRACKS && albums.length > 0) {
+      const have = new Set(topTracks.map((t) => t.id));
+      for (const album of albums.slice(0, 2)) {
+        if (topTracks.length >= MIN_TRACKS) break;
+        const albumRes = await spotifyFetch(`${SPOTIFY_API}/albums/${album.id}?market=KR`, { headers });
+        if (!albumRes.ok) continue;
+        const albumData = await albumRes.json();
+        for (const t of albumData.tracks?.items ?? []) {
+          if (topTracks.length >= MIN_TRACKS) break;
+          if (!t?.id || have.has(t.id)) continue;
+          have.add(t.id);
+          // 앨범 수록곡 응답에는 album 정보가 없어 채워 넣는다
+          topTracks.push(mapTrack({ ...t, album: { id: albumData.id, name: albumData.name, images: albumData.images } }));
+        }
+      }
+    }
+
+    // Spotify가 뺀 정보(장르, 비슷한 아티스트)는 공개 API로 보충 — 실패하면 빈 값
+    const [extraGenres, relatedArtists] = await Promise.all([
+      artist.genres.length > 0 ? Promise.resolve<string[]>([]) : getMusicBrainzTags(artist.name),
+      getRelatedArtists(artist.name),
+    ]);
+    if (artist.genres.length === 0) artist.genres = extraGenres;
+
+    const result = { artist, topTracks, albums, relatedArtists };
     // 데이터가 제대로 있을 때만 캐시
     if (albumsComplete && (topTracks.length > 0 || albums.length > 0)) {
-      setCache(cacheKey, result, CACHE_TTL);
+      await setSharedCache(cacheKey, result, CACHE_TTL);
     }
     return NextResponse.json(result);
   } catch (err) {

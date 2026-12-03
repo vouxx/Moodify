@@ -1597,6 +1597,13 @@
 - 추가: `src/components/playlist/AddToPlaylistButton.tsx`
 - 수정: `src/app/api/artists/[id]/route.ts`, `src/app/api/playlists/[id]/tracks/route.ts`, `src/app/artist/[id]/page.tsx`, `src/app/album/[id]/page.tsx`, `src/components/search/SearchResults.tsx`, `src/components/recommend/TrackList.tsx`
 - 검증: `npm run typecheck`, `npm run lint`(0 errors / 21 warnings), `npm run build`
+- 외부 정보 보충 (Spotify 대체 API 조사 후 결정):
+  - 조사 결과: 전체 재생까지 대체 가능한 곳은 Apple Music(MusicKit, 유료 개발자 계정)뿐. Deezer는 신규 앱 등록 중단, TIDAL은 전체 재생 미확인 → 재생·플레이리스트는 Spotify 유지, 빠진 정보만 보충
+  - 장르: 기존 `getMusicBrainzTags` 재사용 (export)
+  - 비슷한 아티스트: Deezer 공개 엔드포인트(`/search/artist`, `/artist/{id}/related`, 키 불필요). Spotify ID가 없어 클릭 시 `/search?q=이름`으로 이동
+  - Deezer `/artist/{id}/top`은 호출 지역에 따라 결과가 달라(로컬에서 1곡) 인기 곡 용도로는 쓰지 않음 → 최신 발매작 수록곡으로 보충
+  - 추가: `src/lib/artistExtras.ts` / 수정: `src/lib/spotify.ts`, `src/types/artist.ts`, `next.config.mjs`(Deezer 이미지 호스트)
+  - 확인: `getRelatedArtists` 실호출 — IU 8명, NewJeans 8명, 없는 이름·빈 문자열 0명
 - 미확인: 실제 로그인 상태에서 앨범 목록·곡 추가 동작 (배포 후 확인)
 
 ## 5-Question Reboot Check

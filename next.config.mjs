@@ -27,6 +27,11 @@ const nextConfig = {
         protocol: "https",
         hostname: "t.scdn.co",
       },
+      // 비슷한 아티스트 이미지 (Deezer 공개 API)
+      {
+        protocol: "https",
+        hostname: "cdn-images.dzcdn.net",
+      },
     ],
   },
   experimental: {
