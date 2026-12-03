@@ -1583,6 +1583,22 @@
 - 미확인: 실제 Supabase에서의 동작과 응답 시간 (SQL 실행·배포 후 확인)
 - Spotify rate limit 자체는 그대로 존재 — 코드의 보호 장치(동시 2개, 429 시 30초 쿨다운)는 유지. 429는 로그에 남지 않아 현재 제한 여부를 로그로는 확인할 수 없음
 
+## Phase 67: 아티스트 페이지 앨범 누락 수정 + 플레이리스트에 추가 🔄
+
+### 2026-12-03 - Spotify limit 제한 대응, 곡 추가 버튼
+
+- 증상: 아티스트 페이지에 앨범이 하나도 안 보임, 곡을 플레이리스트에 추가할 방법이 없음(추천 곡 영역 제외)
+- 원인(프로덕션에서 Spotify 직접 호출로 확인):
+  - `/artists/{id}/albums?limit=50` → 400 `Invalid limit` (10은 200, 11·20은 400)
+  - `/search?limit=20` → 400 (10은 200)
+  - `/artists/{id}/top-tracks` → 403
+  - `/artists/{id}` 응답 필드: `external_urls, href, id, images, name, type, uri` (genres/followers/popularity 없음)
+  - 플레이리스트 추가 API(`POST /api/playlists/[id]/tracks`)는 이미 있었으나 UI가 `PlaylistRecommendations`에만 있었음
+- 추가: `src/components/playlist/AddToPlaylistButton.tsx`
+- 수정: `src/app/api/artists/[id]/route.ts`, `src/app/api/playlists/[id]/tracks/route.ts`, `src/app/artist/[id]/page.tsx`, `src/app/album/[id]/page.tsx`, `src/components/search/SearchResults.tsx`, `src/components/recommend/TrackList.tsx`
+- 검증: `npm run typecheck`, `npm run lint`(0 errors / 21 warnings), `npm run build`
+- 미확인: 실제 로그인 상태에서 앨범 목록·곡 추가 동작 (배포 후 확인)
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1591,8 +1607,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 66 진행 중 (추천 API DB 캐시 — 코드 완료, SQL 실행·배포 대기) |
-| 2. 다음에 할 일은? | `0002_api_cache.sql` 실행 후 배포·재측정, 온보딩 재로그인 흐름 화면 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
+| 1. 현재 어느 단계인가? | Phase 67 진행 중 (아티스트 앨범 수정 + 플레이리스트에 추가 — 코드 완료, 배포 후 확인 대기) / Phase 66은 SQL 실행 대기 |
+| 2. 다음에 할 일은? | 배포 후 아티스트 앨범·곡 추가 확인, `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~65 완료, Phase 66 코드 조치 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~65 완료, Phase 66·67 코드 조치 완료 (위 내용 참고) |

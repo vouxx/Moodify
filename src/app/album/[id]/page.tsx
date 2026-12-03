@@ -15,6 +15,7 @@ import { IoMdShuffle } from "react-icons/io";
 import { AlbumSkeleton } from "@/components/common/Skeleton";
 import LoginRequired from "@/components/common/LoginRequired";
 import { activateOnKey } from "@/lib/a11y";
+import AddToPlaylistButton from "@/components/playlist/AddToPlaylistButton";
 
 export default function AlbumPage() {
   const { id } = useParams<{ id: string }>();
@@ -107,7 +108,7 @@ export default function AlbumPage() {
               role="button"
               tabIndex={0}
               onKeyDown={activateOnKey(() => playTrack(track, tracks))}
-              className={`grid grid-cols-[32px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
+              className={`grid grid-cols-[32px_1fr_60px_28px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
             >
               <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>
                 {isCurrent && isPlaying ? (
@@ -134,6 +135,7 @@ export default function AlbumPage() {
                 </p>
               </div>
               <span className="text-xs text-lightgray text-right tabular-nums">{formatDuration(track.duration_ms)}</span>
+              <AddToPlaylistButton uri={track.uri} />
             </div>
           );
         })}

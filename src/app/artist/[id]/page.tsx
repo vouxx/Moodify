@@ -16,6 +16,7 @@ import Link from "next/link";
 import { ArtistSkeleton } from "@/components/common/Skeleton";
 import LoginRequired from "@/components/common/LoginRequired";
 import { activateOnKey } from "@/lib/a11y";
+import AddToPlaylistButton from "@/components/playlist/AddToPlaylistButton";
 
 export default function ArtistPage() {
   const { id } = useParams<{ id: string }>();
@@ -84,7 +85,7 @@ export default function ArtistPage() {
         <div className="mb-8">
           <h2 className="text-lg font-bold mb-4">인기</h2>
           <div className="space-y-0.5">
-            {topTracks.slice(0, 5).map((track, idx) => {
+            {topTracks.slice(0, 10).map((track, idx) => {
               const isCurrent = currentTrack?.id === track.id;
               const albumImg = track.album.images[track.album.images.length - 1]?.url;
               return (
@@ -94,7 +95,7 @@ export default function ArtistPage() {
                   role="button"
                   tabIndex={0}
                   onKeyDown={activateOnKey(() => playTrack(track, topTracks))}
-                  className={`grid grid-cols-[32px_40px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
+                  className={`grid grid-cols-[32px_40px_1fr_60px_28px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
                 >
                   <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>
                     {isCurrent && isPlaying ? (
@@ -123,6 +124,7 @@ export default function ArtistPage() {
                     </p>
                   </div>
                   <span className="text-xs text-lightgray text-right tabular-nums">{formatDuration(track.duration_ms)}</span>
+                  <AddToPlaylistButton uri={track.uri} />
                 </div>
               );
             })}

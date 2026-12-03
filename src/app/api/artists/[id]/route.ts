@@ -6,6 +6,12 @@ import { isSpotifyId } from "@/lib/validate";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 5 * 60 * 1000; // 5분
+// Spotify가 검색·아티스트 앨범 목록의 limit을 10으로 제한한다 (2026년 개발 모드 API 변경)
+const SPOTIFY_MAX_LIMIT = 10;
+// 앨범 페이지를 무한정 따라가지 않도록 상한 (10개씩 최대 10번 호출)
+const MAX_ALBUMS = 100;
+// top-tracks가 403이면 프로세스가 살아 있는 동안 다시 부르지 않는다
+let _topTracksForbidden = false;
 
 export async function GET(
   _request: Request,
@@ -31,7 +37,9 @@ export async function GET(
     // artist 정보 + top-tracks 병렬 호출 (독립 데이터)
     const [artistRes, topTracksRes] = await Promise.all([
       spotifyFetch(`${SPOTIFY_API}/artists/${id}`, { headers }),
-      spotifyFetch(`${SPOTIFY_API}/artists/${id}/top-tracks?market=KR`, { headers }),
+      _topTracksForbidden
+        ? Promise.resolve(null)
+        : spotifyFetch(`${SPOTIFY_API}/artists/${id}/top-tracks?market=KR`, { headers }),
     ]);
 
     if (!artistRes.ok) {
@@ -64,61 +72,71 @@ export async function GET(
     });
 
     let topTracks: any[] = [];
-    if (topTracksRes.ok) {
+    if (topTracksRes?.ok) {
       const topData = await topTracksRes.json();
       topTracks = (topData.tracks ?? []).map(mapTrack);
     } else {
-      // 403 폴백: 아티스트 이름으로 search
-      const q = encodeURIComponent(`artist:${artist.name}`);
-      const searchRes = await spotifyFetch(`${SPOTIFY_API}/search?q=${q}&type=track&limit=10`, { headers });
+      // top-tracks는 Spotify 개발 모드 앱에서 403 — 이후 요청에서는 건너뛴다
+      if (topTracksRes?.status === 403) _topTracksForbidden = true;
+      // 폴백: 아티스트 이름으로 곡 검색 (검색 limit 최대값은 10)
+      const q = encodeURIComponent(`artist:"${artist.name}"`);
+      const searchRes = await spotifyFetch(
+        `${SPOTIFY_API}/search?q=${q}&type=track&limit=${SPOTIFY_MAX_LIMIT}&market=KR`,
+        { headers },
+      );
       if (searchRes.ok) {
         const searchData = await searchRes.json();
-        topTracks = (searchData.tracks?.items ?? []).map(mapTrack);
+        topTracks = (searchData.tracks?.items ?? [])
+          // 이름이 비슷한 다른 아티스트의 곡 제외
+          .filter((t: any) => (t?.artists ?? []).some((a: any) => a.id === id))
+          .map(mapTrack);
       }
     }
 
-    let albums: any[] = [];
-    const albumsRes = await spotifyFetch(
-      `${SPOTIFY_API}/artists/${id}/albums?include_groups=album,single,compilation&limit=50&market=KR`,
-      { headers },
-    );
-    if (albumsRes.ok) {
-      const albumsData = await albumsRes.json();
-      albums = (albumsData.items ?? []).map((a: any) => ({
-        id: a.id,
-        name: a.name,
-        images: a.images ?? [],
-        release_date: a.release_date ?? "",
-        total_tracks: a.total_tracks ?? 0,
-        album_type: a.album_type ?? "album",
-        album_group: a.album_group ?? a.album_type ?? "album",
-      }));
+    // 앨범 목록: Spotify가 limit을 10까지만 허용한다 (그 이상은 400 Invalid limit).
+    // 첫 페이지로 전체 개수를 알아낸 뒤 나머지 페이지를 이어서 가져온다.
+    const mapAlbum = (a: any) => ({
+      id: a.id,
+      name: a.name,
+      images: a.images ?? [],
+      release_date: a.release_date ?? "",
+      total_tracks: a.total_tracks ?? 0,
+      album_type: a.album_type ?? "album",
+      album_group: a.album_group ?? a.album_type ?? "album",
+    });
+    const albumsUrl = (offset: number) =>
+      `${SPOTIFY_API}/artists/${id}/albums?include_groups=album,single,compilation&limit=${SPOTIFY_MAX_LIMIT}&offset=${offset}&market=KR`;
 
-      // 50개 이상이면 다음 페이지도 가져오기
-      if (albumsData.next) {
-        const nextRes = await spotifyFetch(albumsData.next, { headers });
-        if (nextRes.ok) {
-          const nextData = await nextRes.json();
-          const more = (nextData.items ?? []).map((a: any) => ({
-            id: a.id,
-            name: a.name,
-            images: a.images ?? [],
-            release_date: a.release_date ?? "",
-            total_tracks: a.total_tracks ?? 0,
-            album_type: a.album_type ?? "album",
-            album_group: a.album_group ?? a.album_type ?? "album",
-          }));
-          albums = [...albums, ...more];
+    let albums: any[] = [];
+    let albumsComplete = false;
+    const firstRes = await spotifyFetch(albumsUrl(0), { headers });
+    if (firstRes.ok) {
+      const firstData = await firstRes.json();
+      albums = (firstData.items ?? []).map(mapAlbum);
+      const total = Math.min(typeof firstData.total === "number" ? firstData.total : albums.length, MAX_ALBUMS);
+
+      const offsets: number[] = [];
+      for (let offset = SPOTIFY_MAX_LIMIT; offset < total; offset += SPOTIFY_MAX_LIMIT) offsets.push(offset);
+      const pages = await Promise.all(offsets.map((offset) => spotifyFetch(albumsUrl(offset), { headers })));
+      albumsComplete = true;
+      for (const pageRes of pages) {
+        if (!pageRes.ok) {
+          albumsComplete = false; // 일부 페이지 실패 (rate limit 등) — 불완전한 목록은 캐시하지 않는다
+          continue;
         }
+        const pageData = await pageRes.json();
+        albums.push(...(pageData.items ?? []).map(mapAlbum));
       }
 
-      // 최신순 정렬
+      // 중복 제거 후 최신순 정렬
+      const seen = new Set<string>();
+      albums = albums.filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)));
       albums.sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""));
     }
 
     const result = { artist, topTracks, albums };
     // 데이터가 제대로 있을 때만 캐시
-    if (topTracks.length > 0 || albums.length > 0) {
+    if (albumsComplete && (topTracks.length > 0 || albums.length > 0)) {
       setCache(cacheKey, result, CACHE_TTL);
     }
     return NextResponse.json(result);

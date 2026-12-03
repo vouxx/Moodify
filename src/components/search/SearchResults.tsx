@@ -9,6 +9,7 @@ import type { SpotifyTrack } from "@/lib/spotify";
 import type { SearchResults as SearchResultsType, SearchTrack } from "@/lib/useSearch";
 import { getAlbumImage } from "@/lib/utils";
 import { activateOnKey } from "@/lib/a11y";
+import AddToPlaylistButton from "@/components/playlist/AddToPlaylistButton";
 
 type Tab = "all" | "tracks" | "artists" | "albums" | "playlists";
 
@@ -148,6 +149,7 @@ export default function SearchResults({
                 <span className="text-xs text-lightgray flex-shrink-0 hidden sm:block">
                   {formatDuration(track.duration_ms)}
                 </span>
+                <AddToPlaylistButton uri={track.uri} />
               </div>
             ))}
           </div>

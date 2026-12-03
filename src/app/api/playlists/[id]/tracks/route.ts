@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
+import { invalidateCache } from "@/lib/cache";
 import { isSpotifyId, isSpotifyTrackUri } from "@/lib/validate";
 
 const MAX_URIS = 100; // Spotify 요청당 최대 개수
@@ -46,6 +47,10 @@ export async function POST(
       return NextResponse.json({ error: "Failed" }, { status: res.status });
     }
 
+    // 곡 목록·곡 수가 바뀌었으므로 이 인스턴스의 캐시를 비운다
+    invalidateCache(`playlist:${auth.spotifyId}:${id}`);
+    invalidateCache(`playlists:${auth.spotifyId}`);
+
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[playlists/tracks] Error:", err);
@@ -89,6 +94,10 @@ export async function DELETE(
       console.error("[playlists/tracks] DELETE error:", res.status);
       return NextResponse.json({ error: "Failed" }, { status: res.status });
     }
+
+    // 곡 목록·곡 수가 바뀌었으므로 이 인스턴스의 캐시를 비운다
+    invalidateCache(`playlist:${auth.spotifyId}:${id}`);
+    invalidateCache(`playlists:${auth.spotifyId}`);
 
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -405,6 +405,8 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - `next` URL 페이지네이션 사용 필수 (수동 offset → 403)
 - `tracks` → `items` 필드명 변경 (2026.02) — 양쪽 대응 필요
 - 사용자 직접 액션(생성/삭제)은 spotifyFetch 큐를 우회해야 함
+- Spotify 개발 모드 API 제한 (2026-12-03 프로덕션 확인): 검색·아티스트 앨범 목록의 `limit` 최대 10(초과 시 400 `Invalid limit`), `/artists/{id}/top-tracks` 403, 아티스트 객체에서 `genres`/`followers`/`popularity` 제거. `/me/playlists?limit=50`, `/albums/{id}/tracks?limit=50`은 정상
+- Spotify 호출이 실패해도 빈 목록으로 조용히 넘어가면 "데이터가 없다"로 보인다 — 400/403은 원인이 코드(파라미터·엔드포인트)인지 먼저 확인 (2026-12-03)
 
 ### Next.js / React 패턴
 
