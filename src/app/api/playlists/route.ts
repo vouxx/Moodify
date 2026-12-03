@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { setCache } from "@/lib/cache";
-import { getPlaylistCache, setPlaylistCache } from "@/lib/playlistDirty";
+import { getDirtyPlaylistIds, getPlaylistCache, setPlaylistCache } from "@/lib/playlistDirty";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 10 * 60 * 1000; // 10분
@@ -83,9 +83,31 @@ export async function GET() {
       }
     }
 
+    // 방금 곡을 넣거나 뺀 플레이리스트: 목록 API의 곡 수는 한동안 옛 값이라 개별 조회 값으로 덮어쓴다
+    const exactCount = new Map<string, number>();
+    if (!rateLimited) {
+      const dirtyIds = (await getDirtyPlaylistIds()).filter(
+        (id) => !countMap.has(id) && playlists.some((p: any) => p.id === id),
+      );
+      const results = await Promise.allSettled(
+        dirtyIds.map((id) =>
+          fetchOnce(`${SPOTIFY_API}/playlists/${id}?fields=items.total`, fetchOpts).then(async (r) => {
+            if (!r.ok) return null;
+            const d = await r.json();
+            return { id, total: d?.items?.total };
+          }),
+        ),
+      );
+      for (const r of results) {
+        if (r.status === "fulfilled" && r.value && typeof r.value.total === "number") {
+          exactCount.set(r.value.id, r.value.total);
+        }
+      }
+    }
+
     const enriched = playlists.map((p: any) => ({
       ...p,
-      tracksTotal: Math.max(countMap.get(p.id) ?? 0, p.tracksTotal),
+      tracksTotal: exactCount.get(p.id) ?? Math.max(countMap.get(p.id) ?? 0, p.tracksTotal),
     }));
 
     const savedTotal = enriched.reduce((sum: number, p: any) => sum + p.tracksTotal, 0);

@@ -43,7 +43,7 @@ export async function DELETE(
     }
 
     invalidateCache(`playlists:${auth.spotifyId}`);
-    return markPlaylistsDirty(NextResponse.json({ ok: true }));
+    return await markPlaylistsDirty(NextResponse.json({ ok: true }));
   } catch (err) {
     console.error("[playlists/unfollow] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
