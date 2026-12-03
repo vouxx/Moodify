@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import { getCache, setCache } from "@/lib/cache";
+import { getPlaylistCache, setPlaylistCache } from "@/lib/playlistDirty";
 import { isSpotifyId } from "@/lib/validate";
 import type { SpotifyTrack } from "@/lib/spotify";
 
@@ -87,7 +87,7 @@ export async function GET(
   // 전체 캐시가 있으면 바로 반환
   // 비공개 플레이리스트가 다른 유저에게 캐시로 노출되지 않도록 유저별 키 사용
   const cacheKey = `playlist:${auth.spotifyId}:${id}`;
-  const cached = getCache<any>(cacheKey);
+  const cached = await getPlaylistCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   const headers = { Authorization: `Bearer ${auth.accessToken}` };
@@ -136,7 +136,7 @@ export async function GET(
 
     // 전체 데이터면 캐시, 부분이면 캐시 안 함
     if (!nextUrl) {
-      setCache(cacheKey, result, CACHE_TTL);
+      setPlaylistCache(cacheKey, result, CACHE_TTL);
     }
 
     return NextResponse.json(result);

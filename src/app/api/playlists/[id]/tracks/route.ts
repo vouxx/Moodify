@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
 import { invalidateCache } from "@/lib/cache";
+import { markPlaylistsDirty } from "@/lib/playlistDirty";
 import { isSpotifyId, isSpotifyTrackUri } from "@/lib/validate";
 
 const MAX_URIS = 100; // Spotify 요청당 최대 개수
@@ -51,7 +52,7 @@ export async function POST(
     invalidateCache(`playlist:${auth.spotifyId}:${id}`);
     invalidateCache(`playlists:${auth.spotifyId}`);
 
-    return NextResponse.json({ ok: true });
+    return markPlaylistsDirty(NextResponse.json({ ok: true }));
   } catch (err) {
     console.error("[playlists/tracks] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
@@ -99,7 +100,7 @@ export async function DELETE(
     invalidateCache(`playlist:${auth.spotifyId}:${id}`);
     invalidateCache(`playlists:${auth.spotifyId}`);
 
-    return NextResponse.json({ ok: true });
+    return markPlaylistsDirty(NextResponse.json({ ok: true }));
   } catch (err) {
     console.error("[playlists/tracks] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

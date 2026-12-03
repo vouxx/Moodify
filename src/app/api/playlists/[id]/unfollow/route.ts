@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { markPlaylistsDirty } from "@/lib/playlistDirty";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { invalidateCache } from "@/lib/cache";
 import { isSpotifyId } from "@/lib/validate";
@@ -42,7 +43,7 @@ export async function DELETE(
     }
 
     invalidateCache(`playlists:${auth.spotifyId}`);
-    return NextResponse.json({ ok: true });
+    return markPlaylistsDirty(NextResponse.json({ ok: true }));
   } catch (err) {
     console.error("[playlists/unfollow] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

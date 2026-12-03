@@ -112,6 +112,19 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
     return () => window.removeEventListener("playlist-deleted", handler);
   }, []);
 
+  // 곡 추가 이벤트 수신 — 곡 수를 바로 반영
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const { id: playlistId, delta } = (e as CustomEvent<{ id: string; delta: number }>).detail ?? {};
+      if (!playlistId || !delta) return;
+      setPlaylists((prev) =>
+        prev.map((p) => (p.id === playlistId ? { ...p, tracksTotal: Math.max(0, p.tracksTotal + delta) } : p))
+      );
+    };
+    window.addEventListener("playlist-tracks-changed", handler);
+    return () => window.removeEventListener("playlist-tracks-changed", handler);
+  }, []);
+
   // 3) API에서 최신 데이터 가져옴 (백그라운드 갱신)
   useEffect(() => {
     if (status !== "authenticated") return;

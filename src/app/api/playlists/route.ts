@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import { getCache, setCache } from "@/lib/cache";
+import { setCache } from "@/lib/cache";
+import { getPlaylistCache, setPlaylistCache } from "@/lib/playlistDirty";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 10 * 60 * 1000; // 10분
@@ -21,7 +22,7 @@ export async function GET() {
   }
 
   const cacheKey = `playlists:${auth.spotifyId}`;
-  const cached = getCache<any>(cacheKey);
+  const cached = await getPlaylistCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
@@ -89,7 +90,7 @@ export async function GET() {
 
     const savedTotal = enriched.reduce((sum: number, p: any) => sum + p.tracksTotal, 0);
     const result = { playlists: enriched, savedTotal };
-    setCache(cacheKey, result, CACHE_TTL);
+    setPlaylistCache(cacheKey, result, CACHE_TTL);
 
     return NextResponse.json(result);
   } catch (err) {

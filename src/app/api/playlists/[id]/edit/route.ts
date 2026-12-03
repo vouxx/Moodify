@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { markPlaylistsDirty } from "@/lib/playlistDirty";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
 import { isSpotifyId, isString } from "@/lib/validate";
@@ -50,7 +51,7 @@ export async function PUT(
       return NextResponse.json({ error: "Failed" }, { status: res.status });
     }
 
-    return NextResponse.json({ ok: true });
+    return markPlaylistsDirty(NextResponse.json({ ok: true }));
   } catch (err) {
     console.error("[playlists/edit] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

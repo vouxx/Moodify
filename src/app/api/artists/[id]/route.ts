@@ -9,6 +9,10 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 // 아티스트 정보는 자주 바뀌지 않고 Spotify 호출이 많이 들어가므로 길게 캐시한다
 const CACHE_TTL = 6 * 60 * 60 * 1000; // 6시간
 const MIN_TRACKS = 10;
+// 곡을 채우려고 수록곡을 조회할 발매작 수 상한 (싱글은 1~2곡뿐이라 2개로는 모자란다)
+const MAX_FILL_ALBUMS = 5;
+// 외부 보충 정보(장르·비슷한 아티스트)를 못 받았을 때는 짧게만 캐시해 곧 다시 시도한다
+const PARTIAL_CACHE_TTL = 10 * 60 * 1000; // 10분
 // Spotify가 검색·아티스트 앨범 목록의 limit을 10으로 제한한다 (2026년 개발 모드 API 변경)
 const SPOTIFY_MAX_LIMIT = 10;
 // 앨범 페이지를 무한정 따라가지 않도록 상한 (10개씩 최대 10번 호출)
@@ -30,8 +34,8 @@ export async function GET(
     return NextResponse.json({ error: "Invalid artist id" }, { status: 400 });
   }
 
-  // v2: 앨범 페이지네이션·외부 보충 정보가 들어간 형태
-  const cacheKey = `artist:v2:${id}`;
+  // v3: 곡 채우기 범위 확대 (v2는 6곡만 담긴 결과가 캐시돼 있을 수 있음)
+  const cacheKey = `artist:v3:${id}`;
   const cached = await getSharedCache<any>(cacheKey, CACHE_TTL);
   if (cached) return NextResponse.json(cached);
 
@@ -141,7 +145,11 @@ export async function GET(
     // 곡이 적으면 최신 발매작의 수록곡으로 채운다 (검색으로는 몇 곡밖에 나오지 않음)
     if (topTracks.length < MIN_TRACKS && albums.length > 0) {
       const have = new Set(topTracks.map((t) => t.id));
-      for (const album of albums.slice(0, 2)) {
+      // 최신 발매작 2개 + 수록곡이 많은 정규 앨범 순으로 조회
+      const newest = albums.slice(0, 2);
+      const fullAlbums = albums.filter((a) => a.album_type === "album" && !newest.includes(a));
+      const rest = albums.filter((a) => !newest.includes(a) && !fullAlbums.includes(a));
+      for (const album of [...newest, ...fullAlbums, ...rest].slice(0, MAX_FILL_ALBUMS)) {
         if (topTracks.length >= MIN_TRACKS) break;
         const albumRes = await spotifyFetch(`${SPOTIFY_API}/albums/${album.id}?market=KR`, { headers });
         if (!albumRes.ok) continue;
@@ -166,7 +174,8 @@ export async function GET(
     const result = { artist, topTracks, albums, relatedArtists };
     // 데이터가 제대로 있을 때만 캐시
     if (albumsComplete && (topTracks.length > 0 || albums.length > 0)) {
-      await setSharedCache(cacheKey, result, CACHE_TTL);
+      const extrasMissing = artist.genres.length === 0 || relatedArtists.length === 0;
+      await setSharedCache(cacheKey, result, extrasMissing ? PARTIAL_CACHE_TTL : CACHE_TTL);
     }
     return NextResponse.json(result);
   } catch (err) {

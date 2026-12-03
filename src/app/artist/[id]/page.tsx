@@ -32,7 +32,7 @@ export default function ArtistPage() {
     if (status !== "authenticated" || !id) return;
 
     // 캐시 즉시 표시 (SWR)
-    const cacheKey = `artist:v2:${id}`;
+    const cacheKey = `artist:v3:${id}`;
     const cached = readCache<{ artist: ArtistDetail; topTracks: SpotifyTrack[]; albums: ArtistAlbum[]; relatedArtists?: RelatedArtistInfo[] }>(cacheKey);
     if (cached) {
       setArtist(cached.artist);
@@ -98,7 +98,7 @@ export default function ArtistPage() {
                   role="button"
                   tabIndex={0}
                   onKeyDown={activateOnKey(() => playTrack(track, topTracks))}
-                  className={`grid grid-cols-[32px_40px_1fr_60px_28px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
+                  className={`grid grid-cols-[24px_40px_1fr_28px] sm:grid-cols-[32px_40px_1fr_60px_28px] items-center gap-2 sm:gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
                 >
                   <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>
                     {isCurrent && isPlaying ? (
@@ -126,7 +126,7 @@ export default function ArtistPage() {
                       </Link>
                     </p>
                   </div>
-                  <span className="text-xs text-lightgray text-right tabular-nums">{formatDuration(track.duration_ms)}</span>
+                  <span className="hidden sm:block text-xs text-lightgray text-right tabular-nums">{formatDuration(track.duration_ms)}</span>
                   <AddToPlaylistButton uri={track.uri} />
                 </div>
               );

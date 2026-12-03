@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { invalidateCache } from "@/lib/cache";
+import { markPlaylistsDirty } from "@/lib/playlistDirty";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -52,11 +53,11 @@ export async function POST(req: NextRequest) {
 
     const playlist = await res.json();
     invalidateCache(`playlists:${auth.spotifyId}`);
-    return NextResponse.json({
+    return markPlaylistsDirty(NextResponse.json({
       id: playlist.id,
       name: playlist.name,
       description: playlist.description,
-    });
+    }));
   } catch (err) {
     console.error("[playlists/create] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
