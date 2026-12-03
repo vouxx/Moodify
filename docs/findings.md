@@ -412,6 +412,9 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - React Strict Mode OFF가 개발 시 API 호출 2배 방지에 효과적
 - `requestAnimationFrame` + state update → 무한루프 위험 — ref로 분리 필수
 - Turbopack 환경에서 Node.js 코어 모듈(`fs`) import 금지
+- Next 16에서 `next lint` 제거 + ESLint 10은 `.eslintrc.json` 미지원 → `eslint.config.mjs`(flat config) + `eslint .` 사용 (2026-12-03)
+- eslint-plugin-react-hooks v7의 React Compiler 규칙(set-state-in-effect 등)은 기존 코드 44건에 걸려 warn으로 운용, 점진 정리 (2026-12-03)
+- 훅은 early return보다 위에서 호출 — for-you 페이지에서 조건부 훅 호출이 lint 깨진 동안 방치돼 있었음 (2026-12-03)
 
 ### 캐시 전략
 
