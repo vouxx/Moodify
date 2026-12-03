@@ -64,7 +64,7 @@ export default function RelatedArtists({ artists }: Props) {
                 <MdClose size={14} />
               </button>
 
-              <Link href={`/artist/${artist.id}`} className="text-center block">
+              <Link href={`/artist/${artist.id}`} prefetch={false} className="text-center block">
                 <div className="w-[120px] h-[120px] rounded-full overflow-hidden bg-lineblack mb-2 relative">
                   {img ? (
                     <Image

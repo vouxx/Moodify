@@ -68,7 +68,7 @@ export default function ArtistAlbumGrid({ albums }: { albums: ArtistAlbum[] }) {
           return (
             <Link
               key={album.id}
-              href={`/album/${album.id}`}
+              href={`/album/${album.id}`} prefetch={false}
               className="group p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
             >
               <div className="aspect-square rounded-md overflow-hidden bg-lineblack mb-3">

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { LuUser, LuExternalLink, LuPencil, LuCheck, LuX, LuInfo } from "react-icons/lu";
 import { clearUserStorage } from "@/lib/clientStorage";
+import { fetchPreferences, invalidatePreferences } from "@/lib/prefetch";
 
 export default function UserMenu({ session }: { session: any }) {
   const router = useRouter();
@@ -17,9 +18,9 @@ export default function UserMenu({ session }: { session: any }) {
 
   // 닉네임 로드
   useEffect(() => {
-    fetch("/api/user/preferences")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
+    // 공유 캐시 사용 — 같은 화면의 다른 컴포넌트와 요청을 합친다
+    fetchPreferences()
+      .then((data: any) => {
         setNickname(data?.preferences?.moodyProfile?.nickname || undefined);
       })
       .catch(() => {});
@@ -76,6 +77,7 @@ export default function UserMenu({ session }: { session: any }) {
       });
       // 저장 실패 시 편집 상태를 유지 (성공한 것처럼 보이지 않도록)
       if (!res.ok) return;
+      invalidatePreferences();
       setNickname(newNickname);
       setEditing(false);
       // 다른 컴포넌트에도 반영

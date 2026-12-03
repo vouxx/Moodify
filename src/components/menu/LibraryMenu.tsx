@@ -6,7 +6,7 @@ import { LuLibrary, LuPanelLeftClose, LuPanelLeftOpen, LuPlus } from "react-icon
 import { usePlayer } from "@/lib/playerContext";
 import LibraryItems from "./LibraryItems";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
-import { fetchPreferences } from "@/lib/prefetch";
+import { fetchPreferences, invalidatePreferences } from "@/lib/prefetch";
 import { writeCache } from "@/lib/clientCache";
 import { setClientCooldown } from "@/lib/cooldown";
 
@@ -167,7 +167,9 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pinnedPlaylists: arr }),
-      }).catch(() => {});
+      })
+        .then((res) => { if (res.ok) invalidatePreferences(); })
+        .catch(() => {});
 
       return next;
     });

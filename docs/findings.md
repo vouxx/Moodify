@@ -428,6 +428,9 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - DB를 Supabase Postgres로 전환 (2026-12-03): 서버리스에서는 Transaction pooler(6543)로 접속하고 `prepare: false` 필요. pooler에서는 세션 설정(`search_path`)이 유지되지 않으므로 테이블은 `moodify.` 스키마를 명시해 호출
 - Supabase는 public 스키마를 anon 키로 API에 노출하므로, 서버 전용 테이블은 별도 스키마 + RLS 활성화(정책 없음)로 둔다 (2026-12-03)
 - Mongo의 `$addToSet`/`$pull`/조건부 `updateOne`은 Postgres에서 "조건을 where에 넣은 단일 UPDATE" 또는 "트랜잭션 + `select ... for update`"로 옮긴다. TTL 인덱스는 없으므로 조회 필터 + 주기적 삭제로 대체 (2026-12-03)
+- Vercel 함수 기본 리전은 `iad1`(미국 동부) — 사용자와 DB가 서울이면 요청마다 태평양을 왕복한다. `x-vercel-id` 헤더(`엣지::함수`)로 확인하고 `vercel.json`의 `regions`로 DB와 같은 리전에 둔다 (2026-12-03)
+- 런타임 로그의 `region=icn1`은 요청을 받은 엣지 리전이지 함수 실행 리전이 아니다 (2026-12-03)
+- 루트 레이아웃이 세션을 읽어 모든 라우트가 동적이므로, `<Link>` 기본 프리페치는 링크마다 함수 호출을 만든다. 목록형 상세 링크는 `prefetch={false}` (2026-12-03)
 
 ### 캐시 전략
 

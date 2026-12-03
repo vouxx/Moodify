@@ -1548,6 +1548,23 @@
   - 새 배포의 런타임 error 로그 0건
   - 미확인: 온보딩 완료 → 로그아웃 → 재로그인 흐름을 화면에서 직접 확인하지는 않음
 
+## Phase 65: 페이지 전환 지연 개선 🔄
+
+### 2026-12-03 - 함수 리전·중복 요청·프리페치 정리
+
+- 측정(변경 전, 프로덕션 로그인 세션):
+  - 정적 파일 약 35ms / 페이지 전환(RSC)·DB 없는 API 약 220ms / DB 쿼리 1개 API 약 580ms / 2개 약 950ms
+  - `/for-you` 진입 시 마지막 API 완료까지 약 3.3초, `user/preferences` 3회 동시 호출(1.7~2.9초), 플레이리스트 RSC 프리페치 약 20건
+  - `x-vercel-id: icn1::iad1` → 함수 실행 리전이 미국 동부
+- 조치:
+  - `vercel.json` — `regions: ["icn1"]`
+  - `src/components/menu/UserMenu.tsx`, `src/hooks/useMoodyNickname.ts` — `fetchPreferences()` 공유 캐시 사용
+  - `UserMenu`/`LibraryMenu`/`playerContext` — preferences 저장 성공 시 `invalidatePreferences()`
+  - `/playlist|artist|album/[id]` 링크 22곳 `prefetch={false}` (15개 파일)
+  - `src/app/loading.tsx` 추가
+- 검증: `npm run typecheck`, `npm run lint`(0 errors / 21 warnings), `npm run build`
+- 남은 일: 배포 후 같은 방법으로 재측정
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1556,8 +1573,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 64 완료 (Supabase Postgres 전환, 프로덕션 연결 확인) |
-| 2. 다음에 할 일은? | 온보딩 재로그인 흐름 화면 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
+| 1. 현재 어느 단계인가? | Phase 65 진행 중 (페이지 전환 지연 개선 — 코드 완료, 배포 후 재측정 대기) |
+| 2. 다음에 할 일은? | 배포 후 응답 시간 재측정, 온보딩 재로그인 흐름 화면 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~64 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~64 완료, Phase 65 코드 조치 완료 (위 내용 참고) |

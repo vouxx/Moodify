@@ -66,7 +66,7 @@ export default function MobileLibrary({ open, onClose }: Props) {
             playlists.map((pl) => (
               <Link
                 key={pl.id}
-                href={`/playlist/${pl.id}`}
+                href={`/playlist/${pl.id}`} prefetch={false}
                 onClick={onClose}
                 className="flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-white/5 transition-colors"
               >

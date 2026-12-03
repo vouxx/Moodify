@@ -138,7 +138,7 @@ export default function TrackList({ tracks, loading, onPlay }: Props) {
                     {track.artists.map((a, idx) => (
                       <span key={a.id}>
                         {idx > 0 && ", "}
-                        <Link href={`/artist/${a.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                        <Link href={`/artist/${a.id}`} prefetch={false} onClick={(e) => e.stopPropagation()} className="hover:underline">
                           {a.name}
                         </Link>
                       </span>

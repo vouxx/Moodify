@@ -58,7 +58,7 @@ export default function TopTracksList({ tracks }: { tracks: SpotifyTrack[] }) {
                 {track.artists.map((a, j) => (
                   <span key={a.id}>
                     {j > 0 && ", "}
-                    <Link href={`/artist/${a.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                    <Link href={`/artist/${a.id}`} prefetch={false} onClick={(e) => e.stopPropagation()} className="hover:underline">
                       {a.name}
                     </Link>
                   </span>

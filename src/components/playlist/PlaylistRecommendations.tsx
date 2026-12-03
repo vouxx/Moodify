@@ -226,7 +226,7 @@ export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
                     {track.artists.map((a, j) => (
                       <span key={a.id}>
                         {j > 0 && ", "}
-                        <Link href={`/artist/${a.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                        <Link href={`/artist/${a.id}`} prefetch={false} onClick={(e) => e.stopPropagation()} className="hover:underline">
                           {a.name}
                         </Link>
                       </span>
@@ -254,7 +254,7 @@ export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
 
               {/* 앨범 */}
               <span className="hidden md:flex items-center text-sm text-lightgray truncate">
-                <Link href={`/album/${track.album.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline truncate">
+                <Link href={`/album/${track.album.id}`} prefetch={false} onClick={(e) => e.stopPropagation()} className="hover:underline truncate">
                   {track.album.name}
                 </Link>
               </span>
