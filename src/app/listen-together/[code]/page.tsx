@@ -8,6 +8,7 @@ import { useListeningRoom } from "@/lib/useListeningRoom";
 import { useToast } from "@/components/common/Toast";
 import RoomStatus from "@/components/social/RoomStatus";
 import Image from "next/image";
+import Link from "next/link";
 import { MdContentCopy, MdClose } from "react-icons/md";
 
 export default function RoomPage() {
@@ -70,9 +71,9 @@ export default function RoomPage() {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
         <p className="text-lg font-semibold mb-2">{error || "방을 찾을 수 없습니다"}</p>
-        <a href="/listen-together" className="text-sm text-pink hover:underline mt-2">
+        <Link href="/listen-together" className="text-sm text-pink hover:underline mt-2">
           돌아가기
-        </a>
+        </Link>
       </div>
     );
   }

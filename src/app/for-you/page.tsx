@@ -47,6 +47,10 @@ export default function ForYouPage() {
   const [sections, setSections] = useState<ForYouSections | null>(null);
   const [artists, setArtists] = useState<ForYouArtists | null>(null);
   const [coreLoading, setCoreLoading] = useState(true);
+  const [greeting, setGreeting] = useState({ message: "", sub: "" });
+  useEffect(() => {
+    setGreeting(getForYouGreeting(nickname));
+  }, [nickname]);
 
   // sessionStorage 캐시에서 즉시 복원
   useEffect(() => {
@@ -147,11 +151,6 @@ export default function ForYouPage() {
       </div>
     );
   }
-
-  const [greeting, setGreeting] = useState({ message: "", sub: "" });
-  useEffect(() => {
-    setGreeting(getForYouGreeting(nickname));
-  }, [nickname]);
 
   return (
     <div className="pb-4">

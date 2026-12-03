@@ -1427,6 +1427,40 @@
 - standard-version → conventional-changelog-writer → handlebars 의존 체인의 보안 취약점 패치
 - npm overrides로 간접 의존성 강제 업그레이드
 
+## Phase 61: 전체 의존성 최신화 + 취약점 25건 패치 ✅
+
+### 2026-12-03 - package.json 전체 업데이트 + npm audit 0건
+
+**수정 파일:**
+- `package.json` — 직접 의존성 16개 버전 범위 상향
+- `package-lock.json` — 직접/전이 의존성 갱신
+
+**주요 변경:**
+- dependencies: next 16.2.1 → 16.5.0, next-auth 4.24.13 → 4.24.15, react/react-dom 19.2.4 → 19.3.1, mongodb 7.1.0 → 7.9.1, @tailwindcss/postcss 4.2.2 → 4.3.5, react-icons 5.6.0 → 5.7.0
+- devDependencies: eslint 10.1.0 → 10.16.0, eslint-config-next 16.2.1 → 16.5.0, @playwright/test 1.58.2 → 1.65.2, postcss 8.5.8 → 8.5.34, autoprefixer 10.4.27 → 10.7.1, tailwindcss 4.2.2 → 4.3.5, @types/node 25.5.0 → 25.9.12, @types/react 19.2.14 → 19.3.3, @types/react-dom 19.2.3 → 19.3.0
+- `npm audit fix`로 전이 의존성(lodash, nanoid, minimatch, sharp, source-map-js, uuid, zod, handlebars) 패치
+- 보류: typescript 7.x (typescript-eslint peer가 `<6.1.0`), @types/node 26.x
+
+**Test Results:**
+- `npm audit` → found 0 vulnerabilities (이전 25건: critical 4, high 8, moderate 12, low 1)
+- `npx tsc --noEmit` → 통과
+- `npm run build` → 성공
+- `npm run lint` → 0 errors, 49 warnings (flat config 전환 후)
+- e2e는 미실행
+
+### 2026-12-03 - lint 스크립트 복구 (ESLint flat config 전환)
+
+**수정 파일:**
+- `eslint.config.mjs` — 신규 (eslint-config-next/core-web-vitals flat config)
+- `.eslintrc.json` — 삭제 (ESLint 10 미지원)
+- `package.json` — lint 스크립트 `next lint` → `eslint .`
+- `src/app/for-you/page.tsx` — greeting `useState`/`useEffect`를 early return 위로 이동 (rules-of-hooks 위반 수정)
+- `src/app/listen-together/[code]/page.tsx` — "돌아가기" `<a>` → `<Link>`
+
+**주요 변경:**
+- Next 16에서 `next lint`가 제거되어 ESLint CLI 직접 호출로 변경
+- eslint-plugin-react-hooks v7의 React Compiler 계열 규칙 4종은 기존 코드에 44건 걸려 warn으로 낮춤 (점진 정리 대상)
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1435,8 +1469,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 60 완료 (handlebars 보안 패치) |
-| 2. 다음에 할 일은? | ship, 새 기능 요청 대기 |
+| 1. 현재 어느 단계인가? | Phase 61 완료 (전체 의존성 최신화 + 취약점 0건) |
+| 2. 다음에 할 일은? | ship, React Compiler lint 경고 44건 점진 정리, 새 기능 요청 대기 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~60 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~61 완료 (위 내용 참고) |

@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 60 완료
+✅ Phase 61 완료
 
 ## Phases
 
@@ -821,6 +821,16 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] GHSA-3mfm-83xf-c92r (CVE-2026-33938) — handlebars @partial-block JS 주입 취약점
 - [x] package.json overrides로 handlebars >=4.7.9 강제 적용
 - [x] npm ls handlebars → 4.7.9 확인
+
+### Phase 61: 전체 의존성 최신화 + 취약점 25건 패치 ✅
+- [x] 직접 의존성 16개 최신 버전으로 업데이트 (next 16.5.0, next-auth 4.24.15, react 19.3.1, mongodb 7.9.1 등)
+- [x] `npm audit fix`로 전이 의존성 패치 (lodash, nanoid, minimatch, sharp, source-map-js, uuid, zod 등)
+- [x] npm audit 25건(critical 4 / high 8 / moderate 12 / low 1) → 0 vulnerabilities 확인
+- [x] `tsc --noEmit` + `next build` 성공 확인
+- [ ] 보류: typescript 7.x (typescript-eslint peer `<6.1.0`), @types/node 26.x (런타임 Node 25와 맞춤)
+- [x] `npm run lint` 복구 — `.eslintrc.json` → `eslint.config.mjs` (flat config), 스크립트 `next lint` → `eslint .`
+- [x] lint 실제 오류 3건 수정 (for-you 조건부 훅 호출 2건, listen-together `<a>` → `<Link>`)
+- [ ] 후속: React Compiler 계열 규칙 경고 44건 정리 (set-state-in-effect 33, immutability 5, preserve-manual-memoization 5, refs 1) — 현재 warn
 
 ## Notes
 
