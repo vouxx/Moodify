@@ -1,5 +1,5 @@
 import { spotifyFetch, extractTrack, enrichArtistGenres } from "@/lib/spotify";
-import { getCache, setCache } from "@/lib/cache";
+import { getSharedCache, setSharedCache } from "@/lib/cache";
 import type { SpotifyTrack } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
@@ -19,7 +19,7 @@ export async function getPlaylistFallback(
   userId: string,
 ): Promise<PlaylistFallbackData | null> {
   const cacheKey = `playlist-fallback:${userId}`;
-  const cached = getCache<PlaylistFallbackData>(cacheKey);
+  const cached = await getSharedCache<PlaylistFallbackData>(cacheKey, CACHE_TTL);
   if (cached) return cached;
 
   const headers = { Authorization: `Bearer ${accessToken}` };
@@ -113,6 +113,6 @@ export async function getPlaylistFallback(
     .map(([g]) => g);
 
   const result: PlaylistFallbackData = { artists, genreCount, sortedGenres, tracks };
-  setCache(cacheKey, result, CACHE_TTL);
+  await setSharedCache(cacheKey, result, CACHE_TTL);
   return result;
 }

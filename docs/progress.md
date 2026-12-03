@@ -1571,6 +1571,18 @@
   - Spotify를 거치는 API는 캐시 없을 때 250~550ms, 캐시 있을 때 20~50ms
   - 남은 문제: 배포 직후 캐시가 빈 인스턴스에서 `for-you/core` 첫 호출 2.8초, 페이지 자체 요청과 겹친 호출은 14.7초 (Spotify 동시 2개 제한 + 호출 다수 + 인스턴스별 메모리 캐시). 이번 범위에서는 조치하지 않음
 
+## Phase 66: 추천 API 캐시를 DB에도 저장 🔄
+
+### 2026-12-03 - 인스턴스 간 공유 캐시
+
+- 배경: 서버 메모리 캐시는 인스턴스별이고 배포 시 비워짐 → 캐시가 빈 인스턴스에서 `for-you/core` 첫 호출 2.8초(겹치면 14.7초). Spotify 호출 수 자체를 줄여 rate limit 여유도 확보
+- 설계: `getSharedCache`는 메모리 → DB 순으로 조회하고 DB 적중분은 메모리에 최대 5분 올림. `setSharedCache`는 둘 다에 저장. DB 오류(테이블 없음 포함)는 삼키고 5분간 DB 캐시를 건너뜀. 만료 행은 저장 시 2% 확률로 정리
+- 추가: `supabase/migrations/0002_api_cache.sql`, `src/lib/db/apiCache.ts`
+- 수정: `src/lib/cache.ts`, `src/lib/forYouBase.ts`, `src/lib/playlistFallback.ts`, `src/app/api/for-you/{core,artists,sections}/route.ts`, `src/app/api/report/route.ts`
+- 검증: PGlite에서 DB 캐시 모듈 검사 통과, `npm run typecheck`, `npm run lint`(0 errors / 21 warnings), `npm run build`
+- 미확인: 실제 Supabase에서의 동작과 응답 시간 (SQL 실행·배포 후 확인)
+- Spotify rate limit 자체는 그대로 존재 — 코드의 보호 장치(동시 2개, 429 시 30초 쿨다운)는 유지. 429는 로그에 남지 않아 현재 제한 여부를 로그로는 확인할 수 없음
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1579,8 +1591,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 65 완료 (함수 리전 서울 지정, 프로덕션 재측정 완료) |
-| 2. 다음에 할 일은? | 콜드 캐시 시 for-you API 지연 개선 검토, 온보딩 재로그인 흐름 화면 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
+| 1. 현재 어느 단계인가? | Phase 66 진행 중 (추천 API DB 캐시 — 코드 완료, SQL 실행·배포 대기) |
+| 2. 다음에 할 일은? | `0002_api_cache.sql` 실행 후 배포·재측정, 온보딩 재로그인 흐름 화면 확인, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~65 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~65 완료, Phase 66 코드 조치 완료 (위 내용 참고) |

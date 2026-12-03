@@ -1,5 +1,5 @@
 import { spotifyFetch, extractTrack, enrichArtistGenres } from "@/lib/spotify";
-import { getCache, setCache } from "@/lib/cache";
+import { getSharedCache, setSharedCache } from "@/lib/cache";
 import { getPlaylistFallback } from "@/lib/playlistFallback";
 import type { SpotifyTrack } from "@/lib/spotify";
 
@@ -26,7 +26,7 @@ const inflightMap = new Map<string, Promise<ForYouBaseData>>();
 
 export async function getForYouBase(accessToken: string, userId: string): Promise<ForYouBaseData> {
   const cacheKey = `for-you-base:${userId}`;
-  const cached = getCache<ForYouBaseData>(cacheKey);
+  const cached = await getSharedCache<ForYouBaseData>(cacheKey, BASE_CACHE_TTL);
   if (cached) return cached;
 
   // 같은 유저의 동시 요청 방지
@@ -38,7 +38,7 @@ export async function getForYouBase(accessToken: string, userId: string): Promis
 
   try {
     const result = await promise;
-    setCache(cacheKey, result, BASE_CACHE_TTL);
+    await setSharedCache(cacheKey, result, BASE_CACHE_TTL);
     return result;
   } finally {
     inflightMap.delete(cacheKey);
@@ -158,7 +158,7 @@ async function fetchBase(accessToken: string, userId: string): Promise<ForYouBas
 // topTracksLong은 별도 캐시
 export async function getTopTracksLong(accessToken: string, userId: string): Promise<SpotifyTrack[]> {
   const cacheKey = `for-you-toptracks:${userId}`;
-  const cached = getCache<SpotifyTrack[]>(cacheKey);
+  const cached = await getSharedCache<SpotifyTrack[]>(cacheKey, BASE_CACHE_TTL);
   if (cached) return cached;
 
   const headers = { Authorization: `Bearer ${accessToken}` };
@@ -185,7 +185,7 @@ export async function getTopTracksLong(accessToken: string, userId: string): Pro
   }
 
   if (tracks.length > 0) {
-    setCache(cacheKey, tracks, 30 * 60 * 1000);
+    await setSharedCache(cacheKey, tracks, 30 * 60 * 1000);
   }
   return tracks;
 }

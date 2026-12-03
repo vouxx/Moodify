@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch, extractTrack } from "@/lib/spotify";
-import { getCache, setCache } from "@/lib/cache";
+import { getSharedCache, setSharedCache } from "@/lib/cache";
 import { getForYouBase } from "@/lib/forYouBase";
 import { getPreferences } from "@/lib/db/preferences";
 import type { SpotifyTrack } from "@/lib/spotify";
@@ -18,7 +18,7 @@ export async function GET() {
 
   const { accessToken, spotifyId } = auth;
   const cacheKey = `for-you-artists:${spotifyId}`;
-  const cached = getCache<ForYouArtists>(cacheKey);
+  const cached = await getSharedCache<ForYouArtists>(cacheKey, CACHE_TTL);
   if (cached) return NextResponse.json(cached);
 
   try {
@@ -148,7 +148,7 @@ export async function GET() {
       newReleases: newReleasesResult,
     };
 
-    setCache(cacheKey, result, CACHE_TTL);
+    await setSharedCache(cacheKey, result, CACHE_TTL);
     return NextResponse.json(result);
   } catch (err) {
     console.error("[for-you/artists]", err);
