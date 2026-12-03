@@ -10,6 +10,7 @@ import { getAlbumImage } from "@/lib/utils";
 import { useToast } from "@/components/common/Toast";
 import { MdBlock, MdMoreVert } from "react-icons/md";
 import { activateOnKey } from "@/lib/a11y";
+import AddToPlaylistButton from "@/components/playlist/AddToPlaylistButton";
 
 interface Props {
   tracks: SpotifyTrack[];
@@ -149,6 +150,8 @@ export default function TrackList({ tracks, loading, onPlay }: Props) {
                 <span className="text-xs text-lightgray flex-shrink-0 hidden sm:block group-hover:hidden">
                   {formatDuration(track.duration_ms)}
                 </span>
+
+                <AddToPlaylistButton uri={track.uri} />
 
                 {/* 더보기 버튼 */}
                 <button

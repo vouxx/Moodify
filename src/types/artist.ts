@@ -16,3 +16,9 @@ export interface ArtistAlbum {
   album_type: string;
   album_group?: string;
 }
+
+/** 비슷한 아티스트 (외부 공개 API 기반 — Spotify ID가 없어 이름으로 검색해 이동) */
+export interface RelatedArtistInfo {
+  name: string;
+  image: string | null;
+}

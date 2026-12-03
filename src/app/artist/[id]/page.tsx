@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { usePlayer } from "@/lib/playerContext";
 import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
-import type { ArtistDetail, ArtistAlbum } from "@/types/artist";
+import type { ArtistDetail, ArtistAlbum, RelatedArtistInfo } from "@/types/artist";
 import { readCache, writeCache } from "@/lib/clientCache";
 import ArtistHeader from "@/components/artist/ArtistHeader";
 import ArtistAlbumGrid from "@/components/artist/ArtistAlbumGrid";
@@ -16,6 +16,7 @@ import Link from "next/link";
 import { ArtistSkeleton } from "@/components/common/Skeleton";
 import LoginRequired from "@/components/common/LoginRequired";
 import { activateOnKey } from "@/lib/a11y";
+import AddToPlaylistButton from "@/components/playlist/AddToPlaylistButton";
 
 export default function ArtistPage() {
   const { id } = useParams<{ id: string }>();
@@ -24,18 +25,20 @@ export default function ArtistPage() {
   const [artist, setArtist] = useState<ArtistDetail | null>(null);
   const [topTracks, setTopTracks] = useState<SpotifyTrack[]>([]);
   const [albums, setAlbums] = useState<ArtistAlbum[]>([]);
+  const [related, setRelated] = useState<RelatedArtistInfo[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
 
     // 캐시 즉시 표시 (SWR)
-    const cacheKey = `artist:${id}`;
-    const cached = readCache<{ artist: ArtistDetail; topTracks: SpotifyTrack[]; albums: ArtistAlbum[] }>(cacheKey);
+    const cacheKey = `artist:v2:${id}`;
+    const cached = readCache<{ artist: ArtistDetail; topTracks: SpotifyTrack[]; albums: ArtistAlbum[]; relatedArtists?: RelatedArtistInfo[] }>(cacheKey);
     if (cached) {
       setArtist(cached.artist);
       setTopTracks(cached.topTracks ?? []);
       setAlbums(cached.albums ?? []);
+      setRelated(cached.relatedArtists ?? []);
       setLoading(false);
     }
 
@@ -53,6 +56,7 @@ export default function ArtistPage() {
           setArtist(data.artist);
           setTopTracks(data.topTracks ?? []);
           setAlbums(data.albums ?? []);
+          setRelated(data.relatedArtists ?? []);
           if ((data.topTracks?.length ?? 0) > 0 || (data.albums?.length ?? 0) > 0) {
             writeCache(cacheKey, data);
           }
@@ -82,9 +86,9 @@ export default function ArtistPage() {
       {/* 인기 트랙 */}
       {topTracks.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-lg font-bold mb-4">인기</h2>
+          <h2 className="text-lg font-bold mb-4">곡</h2>
           <div className="space-y-0.5">
-            {topTracks.slice(0, 5).map((track, idx) => {
+            {topTracks.slice(0, 10).map((track, idx) => {
               const isCurrent = currentTrack?.id === track.id;
               const albumImg = track.album.images[track.album.images.length - 1]?.url;
               return (
@@ -94,7 +98,7 @@ export default function ArtistPage() {
                   role="button"
                   tabIndex={0}
                   onKeyDown={activateOnKey(() => playTrack(track, topTracks))}
-                  className={`grid grid-cols-[32px_40px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
+                  className={`grid grid-cols-[32px_40px_1fr_60px_28px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
                 >
                   <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>
                     {isCurrent && isPlaying ? (
@@ -123,6 +127,7 @@ export default function ArtistPage() {
                     </p>
                   </div>
                   <span className="text-xs text-lightgray text-right tabular-nums">{formatDuration(track.duration_ms)}</span>
+                  <AddToPlaylistButton uri={track.uri} />
                 </div>
               );
             })}
@@ -131,6 +136,31 @@ export default function ArtistPage() {
       )}
 
       <ArtistAlbumGrid albums={albums} />
+
+      {related.length > 0 && (
+        <div className="mt-8">
+          <h2 className="text-lg font-bold mb-4">비슷한 아티스트</h2>
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-4">
+            {related.map((a) => (
+              <Link
+                key={a.name}
+                href={`/search?q=${encodeURIComponent(a.name)}`}
+                prefetch={false}
+                className="text-center block group"
+              >
+                <div className="aspect-square rounded-full overflow-hidden bg-lineblack mb-2">
+                  {a.image ? (
+                    <Image src={a.image} alt="" width={160} height={160} className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-lightgray text-2xl"><MdMusicNote /></div>
+                  )}
+                </div>
+                <p className="text-xs text-white truncate group-hover:underline">{a.name}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

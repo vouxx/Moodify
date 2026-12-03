@@ -117,7 +117,7 @@ function isGenreTag(tag: string): boolean {
 /**
  * MusicBrainz에서 아티스트 태그(장르) 조회 (무료, API 키 불필요)
  */
-async function getMusicBrainzTags(artistName: string): Promise<string[]> {
+export async function getMusicBrainzTags(artistName: string): Promise<string[]> {
   try {
     const q = encodeURIComponent(artistName);
     const controller = new AbortController();
