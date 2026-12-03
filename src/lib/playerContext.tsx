@@ -12,7 +12,7 @@ import {
 import { useSession } from "next-auth/react";
 import type { SpotifyTrack } from "./spotify";
 import { extractDjContext } from "./djMode";
-import { fetchPreferences } from "./prefetch";
+import { fetchPreferences, invalidatePreferences } from "./prefetch";
 import { readCache, writeCache } from "./clientCache";
 import { saveLastPlayed, loadLastPlayed } from "./lastPlayed";
 
@@ -183,7 +183,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ shuffle, repeat, volume, crossfadeDuration, djMode }),
-      }).catch(() => {});
+      })
+        .then((res) => { if (res.ok) invalidatePreferences(); })
+        .catch(() => {});
     }, 2000);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shuffle, repeat, volume, crossfadeDuration, djMode]);

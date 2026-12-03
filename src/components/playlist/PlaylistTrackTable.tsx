@@ -140,7 +140,7 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
                     {track.artists.map((a, i) => (
                       <span key={a.id}>
                         {i > 0 && ", "}
-                        <Link href={`/artist/${a.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                        <Link href={`/artist/${a.id}`} prefetch={false} onClick={(e) => e.stopPropagation()} className="hover:underline">
                           {a.name}
                         </Link>
                       </span>
@@ -151,7 +151,7 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
 
               {/* 앨범 */}
               <span className="hidden md:flex items-center text-sm text-lightgray truncate">
-                <Link href={`/album/${track.album.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline truncate">
+                <Link href={`/album/${track.album.id}`} prefetch={false} onClick={(e) => e.stopPropagation()} className="hover:underline truncate">
                   {track.album.name}
                 </Link>
               </span>

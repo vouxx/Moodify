@@ -185,7 +185,7 @@ export default function SearchBar({ autoFocus, onClose }: SearchBarProps) {
                   {results.artists.slice(0, 3).map((artist) => (
                     <Link
                       key={artist.id}
-                      href={`/artist/${artist.id}`}
+                      href={`/artist/${artist.id}`} prefetch={false}
                       onClick={() => { setFocused(false); onClose?.(); }}
                       className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-white/5 transition-colors"
                     >
@@ -211,7 +211,7 @@ export default function SearchBar({ autoFocus, onClose }: SearchBarProps) {
                   {results.albums.slice(0, 3).map((album) => (
                     <Link
                       key={album.id}
-                      href={`/album/${album.id}`}
+                      href={`/album/${album.id}`} prefetch={false}
                       onClick={() => { setFocused(false); onClose?.(); }}
                       className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-white/5 transition-colors"
                     >

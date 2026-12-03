@@ -25,7 +25,7 @@ export default function AlbumHeader({ album }: { album: AlbumDetail }) {
           {album.artists.map((a, i) => (
             <span key={a.id}>
               {i > 0 && ", "}
-              <Link href={`/artist/${a.id}`} className="text-white hover:underline">
+              <Link href={`/artist/${a.id}`} prefetch={false} className="text-white hover:underline">
                 {a.name}
               </Link>
             </span>

@@ -21,7 +21,7 @@ export default function TopArtistsList({ artists }: { artists: Artist[] }) {
         {artists.slice(0, 10).map((artist, i) => (
           <Link
             key={artist.id}
-            href={`/artist/${artist.id}`}
+            href={`/artist/${artist.id}`} prefetch={false}
             className="group p-3 rounded-lg hover:bg-lineblack transition-colors text-center"
           >
             <div className="relative w-full aspect-square rounded-full overflow-hidden bg-lineblack mb-3 mx-auto max-w-[140px]">

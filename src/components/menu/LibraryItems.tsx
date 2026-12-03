@@ -55,7 +55,7 @@ export default memo(function LibraryItems({id, coverimg, plname, tracksTotal, co
   );
 
   if (id) {
-    return <Link href={`/playlist/${id}`}>{content}</Link>;
+    return <Link href={`/playlist/${id}`} prefetch={false}>{content}</Link>;
   }
 
   return content;

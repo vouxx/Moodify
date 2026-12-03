@@ -117,7 +117,7 @@ export default function ArtistPage() {
                   <div className="min-w-0">
                     <p className={`text-sm truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>{track.name}</p>
                     <p className="text-xs text-lightgray truncate">
-                      <Link href={`/album/${track.album.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                      <Link href={`/album/${track.album.id}`} prefetch={false} onClick={(e) => e.stopPropagation()} className="hover:underline">
                         {track.album.name}
                       </Link>
                     </p>

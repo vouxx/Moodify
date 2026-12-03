@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 64 완료
+🔄 Phase 65 진행 중 (배포 후 재측정 대기)
 
 ## Phases
 
@@ -868,6 +868,15 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] 배포 후 프로덕션 확인: DB를 쓰는 GET 5종 모두 200, preferences PUT 200 후 행 생성 확인, 새 배포에서 error 로그 0건
 - [ ] 미확인: 온보딩 완료 → 로그아웃 → 재로그인 시 질문이 다시 안 나오는지 (화면 조작 필요)
 - 기존 MongoDB 데이터는 클러스터에 접근할 수 없어 이전하지 않음
+
+### Phase 65: 페이지 전환 지연 개선 🔄
+- [x] 원인 확인: 응답 헤더 `icn1::iad1` — 함수가 미국 동부(Vercel 기본)에서 실행, 사용자·DB는 서울. 함수 경유 약 220ms, DB 쿼리당 약 360ms 추가
+- [x] `vercel.json`에 `regions: ["icn1"]` 지정
+- [x] preferences 중복 호출 제거: `UserMenu`, `useMoodyNickname`이 공유 캐시(`fetchPreferences`) 사용, 저장 성공 시 캐시 무효화
+- [x] 상세 페이지 링크(`/playlist|artist|album/[id]`) 22곳 `prefetch={false}` — 화면당 프리페치 요청 약 20건 제거
+- [x] `src/app/loading.tsx` 추가 (전환 중 공통 스켈레톤)
+- [x] 검증: `typecheck`, `lint`(0 errors / 21 warnings), `build`
+- [ ] 배포 후 프로덕션 재측정
 
 ## Notes
 

@@ -135,7 +135,7 @@ export default function SearchResults({
                       <span key={a.id}>
                         {j > 0 && ", "}
                         <Link
-                          href={`/artist/${a.id}`}
+                          href={`/artist/${a.id}`} prefetch={false}
                           onClick={(e) => e.stopPropagation()}
                           className="hover:underline"
                         >
@@ -162,7 +162,7 @@ export default function SearchResults({
             {results.artists.map((artist) => (
               <Link
                 key={artist.id}
-                href={`/artist/${artist.id}`}
+                href={`/artist/${artist.id}`} prefetch={false}
                 className="group p-3 rounded-lg hover:bg-lineblack transition-colors"
               >
                 <div className="w-full aspect-square rounded-full overflow-hidden bg-lineblack mb-3">
@@ -196,7 +196,7 @@ export default function SearchResults({
             {results.albums.map((album) => (
               <Link
                 key={album.id}
-                href={`/album/${album.id}`}
+                href={`/album/${album.id}`} prefetch={false}
                 className="group p-3 rounded-lg hover:bg-lineblack transition-colors"
               >
                 <div className="w-full aspect-square rounded-md overflow-hidden bg-lineblack mb-3">
@@ -232,7 +232,7 @@ export default function SearchResults({
             {results.playlists.map((pl) => (
               <Link
                 key={pl.id}
-                href={`/playlist/${pl.id}`}
+                href={`/playlist/${pl.id}`} prefetch={false}
                 className="group p-3 rounded-lg hover:bg-lineblack transition-colors"
               >
                 <div className="w-full aspect-square rounded-md overflow-hidden bg-lineblack mb-3">
