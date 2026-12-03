@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import clientPromise from "@/lib/mongodb";
-import { ensureIndexes } from "@/lib/mongoIndexes";
+import { getPreferences, mutatePreferences } from "@/lib/db/preferences";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { clampString, clampStringArray, isPlainObject } from "@/lib/validate";
 
@@ -26,9 +25,6 @@ function pickAllowedGenres(value: unknown): string[] {
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-
-const DB_NAME = "moodify";
-const COLLECTION = "user_preferences";
 
 const SYSTEM_PROMPT = `너는 "Moody"라는 음악 추천 서비스의 AI 친구야.
 사용자가 무슨 말을 하든 친근한 반말로 자연스럽게 대화해.
@@ -131,51 +127,41 @@ export async function POST(req: NextRequest) {
       suggestRecommend: obj?.suggestRecommend === true,
     };
 
-    // 변경할 게 있을 때만 MongoDB 업데이트
+    // 변경할 게 있을 때만 DB 업데이트
     const hasChanges =
       result.addDisliked.length > 0 ||
       result.addLiked.length > 0 ||
       result.removeDisliked.length > 0;
 
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const filter = { spotifyId: auth.spotifyId };
-
+    let prefs;
     if (hasChanges) {
-      await ensureIndexes();
+      const hasAdditions = result.addDisliked.length > 0 || result.addLiked.length > 0;
+      const strings = (v: unknown): string[] =>
+        Array.isArray(v) ? v.filter((g): g is string => typeof g === "string") : [];
 
-      // 1) 제거
-      if (result.removeDisliked.length) {
-        await db.collection(COLLECTION).updateOne(filter, {
-          $pull: { "moodyProfile.dislikedGenres": { $in: result.removeDisliked } } as any,
-        });
-      }
-
-      // 2) 추가
-      const addOps: Record<string, unknown> = {};
-      if (result.addDisliked.length) {
-        addOps["moodyProfile.dislikedGenres"] = { $each: result.addDisliked };
-      }
-      if (result.addLiked.length) {
-        addOps["moodyProfile.favoriteGenres"] = { $each: result.addLiked };
-      }
-
-      if (Object.keys(addOps).length) {
-        await db.collection(COLLECTION).updateOne(
-          filter,
-          {
-            $addToSet: addOps,
-            $set: { updatedAt: new Date() },
-            $setOnInsert: { spotifyId: auth.spotifyId },
-          },
-          { upsert: true }
-        );
-      }
+      prefs = await mutatePreferences(
+        auth.spotifyId,
+        (data) => {
+          const profile = isPlainObject(data.moodyProfile) ? data.moodyProfile : {};
+          // 1) 제거 → 2) 추가 (중복 없이)
+          const disliked = strings(profile.dislikedGenres).filter((g) => !result.removeDisliked.includes(g));
+          const next: Record<string, unknown> = {
+            ...profile,
+            dislikedGenres: [...new Set([...disliked, ...result.addDisliked])],
+          };
+          if (result.addLiked.length) {
+            next.favoriteGenres = [...new Set([...strings(profile.favoriteGenres), ...result.addLiked])];
+          }
+          return { ...data, moodyProfile: next };
+        },
+        // 제거만 있을 때는 문서를 새로 만들지 않는다
+        { upsert: hasAdditions },
+      );
+    } else {
+      prefs = await getPreferences(auth.spotifyId);
     }
 
     // 현재 프로필 반환
-    const prefs = await db.collection(COLLECTION).findOne(filter);
-
     return NextResponse.json({
       response: result.response || "알겠어! 기억해둘게.",
       suggestRecommend: result.suggestRecommend,

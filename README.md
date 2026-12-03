@@ -10,7 +10,7 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 | UI | React 19 + Tailwind CSS v4 (Liquid Glass) |
 | Language | TypeScript 5 |
 | Auth | NextAuth v4 (Spotify OAuth) |
-| DB | MongoDB |
+| DB | Supabase (PostgreSQL) |
 | AI | Google Gemini 2.5 Flash |
 | API | Spotify Web API, OpenWeatherMap API |
 | Test | Playwright |
@@ -24,7 +24,7 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 - **채팅 모드**: 자연어 입력 → AI 무드 분석
 
 ### 나를 위한 추천 (Moody Pick)
-- 리스닝 패턴 (시간대별 분석) + 무드 히스토리 (MongoDB)
+- 리스닝 패턴 (시간대별 분석) + 무드 히스토리 (Supabase Postgres)
 - 최근 재생 + 숨겨진 보석 (popularity < 40) + 장르 추천
 - 다시 들어볼까? (재발견) + 유사 트랙 추천
 - 신곡 알림 (30일 내) + 계절 추천 + 관련 아티스트
@@ -68,7 +68,7 @@ cp .env.example .env
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Spotify OAuth 앱 |
 | `NEXTAUTH_URL` | 앱 주소 (로컬: `http://127.0.0.1:3000`) |
 | `NEXTAUTH_SECRET` | 세션 JWT 암호화 키 (`openssl rand -base64 32`) |
-| `MONGODB_URI` | MongoDB 연결 문자열 |
+| `DATABASE_URL` | Supabase Postgres 연결 문자열 (Transaction pooler, 포트 6543). 스키마는 `supabase/migrations/0001_moodify_schema.sql` |
 | `OPENWEATHERMAP_API_KEY` | 날씨 조회 |
 | `GEMINI_API_KEY` | Gemini AI 분석 |
 

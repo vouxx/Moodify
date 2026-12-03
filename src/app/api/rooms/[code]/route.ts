@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import clientPromise from "@/lib/mongodb";
+import { deleteRoom, getRoom, setRoomCurrentTrack } from "@/lib/db/rooms";
 import { isPlainObject, isString } from "@/lib/validate";
 
-const DB_NAME = "moodify";
-const COLLECTION = "rooms";
 const ROOM_CODE_RE = /^[A-Z0-9]{6}$/;
 
 function normalizeRoomCode(raw: string): string | null {
@@ -59,9 +57,7 @@ export async function GET(
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const room = await db.collection(COLLECTION).findOne({ code });
+    const room = await getRoom(code);
 
     if (!room) {
       return NextResponse.json({ error: "Room not found" }, { status: 404 });
@@ -97,15 +93,13 @@ export async function PUT(
       return NextResponse.json({ error: "Invalid currentTrack" }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-
-    const result = await db.collection(COLLECTION).updateOne(
-      { code, hostSpotifyId: auth.spotifyId },
-      { $set: { currentTrack: currentTrack ? { ...currentTrack, updatedAt: Date.now() } : null } }
+    const updated = await setRoomCurrentTrack(
+      code,
+      auth.spotifyId,
+      currentTrack ? { ...currentTrack, updatedAt: Date.now() } : null,
     );
 
-    if (result.matchedCount === 0) {
+    if (!updated) {
       return NextResponse.json({ error: "Not host" }, { status: 403 });
     }
 
@@ -131,13 +125,11 @@ export async function DELETE(
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const result = await db.collection(COLLECTION).deleteOne({ code, hostSpotifyId: auth.spotifyId });
+    const deleted = await deleteRoom(code, auth.spotifyId);
 
-    if (result.deletedCount === 0) {
+    if (!deleted) {
       // 방이 없는지(404), 호스트가 아닌지(403) 구분
-      const exists = await db.collection(COLLECTION).findOne({ code }, { projection: { _id: 1 } });
+      const exists = await getRoom(code);
       return exists
         ? NextResponse.json({ error: "Not host" }, { status: 403 })
         : NextResponse.json({ error: "Room not found" }, { status: 404 });

@@ -425,10 +425,13 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - 훅은 early return보다 위에서 호출 — for-you 페이지에서 조건부 훅 호출이 lint 깨진 동안 방치돼 있었음 (2026-12-03)
 - 조회 실패와 "값 없음"을 구분한다 — preferences GET 500을 온보딩 미완료로 처리해 DB 장애 때 온보딩이 매번 다시 떴음. localStorage 플래그가 서버 저장 실패를 오래 가리고 있었음 (2026-12-03)
 - `querySrv ENOTFOUND`는 코드 문제가 아니라 Atlas 클러스터 호스트 자체가 DNS에 없다는 뜻 (삭제됐거나 연결 문자열이 틀림) — Vercel 환경 변수 쪽에서 해결 (2026-12-03)
+- DB를 Supabase Postgres로 전환 (2026-12-03): 서버리스에서는 Transaction pooler(6543)로 접속하고 `prepare: false` 필요. pooler에서는 세션 설정(`search_path`)이 유지되지 않으므로 테이블은 `moodify.` 스키마를 명시해 호출
+- Supabase는 public 스키마를 anon 키로 API에 노출하므로, 서버 전용 테이블은 별도 스키마 + RLS 활성화(정책 없음)로 둔다 (2026-12-03)
+- Mongo의 `$addToSet`/`$pull`/조건부 `updateOne`은 Postgres에서 "조건을 where에 넣은 단일 UPDATE" 또는 "트랜잭션 + `select ... for update`"로 옮긴다. TTL 인덱스는 없으므로 조회 필터 + 주기적 삭제로 대체 (2026-12-03)
 
 ### 캐시 전략
 
-- localStorage + MongoDB 이중 저장으로 서버 실패에도 즉시 복원
+- localStorage + 서버 DB 이중 저장으로 서버 실패에도 즉시 복원
 - sessionStorage CACHE_VERSION으로 배포 시 자동 캐시 무효화
 - Preferences API는 모듈 레벨 Promise 공유로 다중 호출 통합
 

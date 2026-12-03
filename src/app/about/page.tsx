@@ -32,7 +32,7 @@ const TECH_STACK = [
   { label: "Styling", value: "Tailwind CSS v4" },
   { label: "Language", value: "TypeScript 5" },
   { label: "Auth", value: "NextAuth v4 (Spotify OAuth)" },
-  { label: "DB", value: "MongoDB" },
+  { label: "DB", value: "Supabase (PostgreSQL)" },
   { label: "Music API", value: "Spotify Web API" },
   { label: "Weather", value: "OpenWeatherMap API" },
   { label: "AI", value: "Google Gemini 2.5 Flash" },
@@ -99,7 +99,7 @@ export default function AboutPage() {
           <p><span className="text-white font-medium">Spotify Web API</span> — 트랙, 아티스트, 앨범, 검색, 재생, 플레이리스트</p>
           <p><span className="text-white font-medium">OpenWeatherMap</span> — 현재 위치 기반 날씨 감지</p>
           <p><span className="text-white font-medium">Google Gemini</span> — 퀴즈 무드 분석, 채팅 무드 추출, 가사 분석</p>
-          <p><span className="text-white font-medium">MongoDB</span> — 유저 설정, 무드 히스토리, 일기, 리스닝 룸, 블렌드</p>
+          <p><span className="text-white font-medium">Supabase (PostgreSQL)</span> — 유저 설정, 무드 히스토리, 일기, 리스닝 룸, 블렌드</p>
         </div>
       </section>
 

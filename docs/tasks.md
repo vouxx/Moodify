@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-🔄 Phase 63 진행 중 (DB 연결 복구 대기)
+🔄 Phase 64 진행 중 (Supabase 스키마 적용·환경 변수 설정 대기)
 
 ## Phases
 
@@ -850,13 +850,23 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [ ] e2e 브라우저 테스트 재실행 (`npx playwright install chromium` 필요 — Playwright 1.65.2용 브라우저 미설치)
 - [ ] 보류(결정 필요): Git 히스토리의 Spotify secret 재발급, Bearer fallback 설계 변경(타 앱 토큰 구분 불가), CSP `script-src`, `mood_history`/`listening_history` 보관 기한, 같이 듣기 참여자 재생, `/blend`·`/listen-together` 진입 링크, maskable 아이콘 에셋
 
-### Phase 63: MongoDB 연결 불가 대응 (온보딩 반복·500 에러) 🔄
+### Phase 63: MongoDB 연결 불가 대응 (온보딩 반복·500 에러) ✅
 - [x] 원인 확인: 프로덕션 런타임 로그 — DB를 쓰는 모든 API가 `querySrv ENOTFOUND` (MONGODB_URI의 Atlas 클러스터 호스트가 DNS에 없음, NXDOMAIN)
 - [x] 조회 실패 시 온보딩을 띄우지 않음 (`page.tsx`) — 실패를 "온보딩 미완료"로 오인하던 문제
 - [x] preferences 조회 실패 후 15초간 재요청 차단 (`prefetch.ts`) — 호출부 3곳의 재시도 폭주 방지
 - [x] DB 연결 실패가 `unhandledRejection`으로 번지지 않게 처리 (`mongodb.ts`)
-- [ ] (사용자) Atlas 클러스터 상태 확인 후 Vercel `MONGODB_URI` 교체 + 재배포
-- [ ] DB 복구 후 온보딩 저장/재로그인 유지, 페이지 로딩 속도 재확인
+- [x] DB 복구 대신 Supabase Postgres로 전환하기로 결정 → Phase 64
+
+### Phase 64: MongoDB → Supabase PostgreSQL 전환 🔄
+- [x] 스키마 SQL 작성: `supabase/migrations/0001_moodify_schema.sql` (`moodify` 스키마, 테이블 5개, RLS 활성화)
+- [x] DB 모듈: `src/lib/db/client.ts`(연결) + `preferences`/`moodHistory`/`listeningHistory`/`rooms`/`blends`
+- [x] API 라우트 12개 전환 (user/preferences, user/blacklist, mood-history, moody-remember, weekly-recap, for-you/core, for-you/artists, rooms 3개, blend 2개)
+- [x] `mongodb` 패키지 제거, `postgres` 추가, `src/lib/mongodb.ts`·`mongoIndexes.ts` 삭제
+- [x] 검증: 로컬 Postgres(PGlite)에서 DB 모듈 22개 검사 통과, `typecheck`, `lint`(0 errors / 21 warnings), `build`, `npm audit` 0건
+- [ ] (사용자) Supabase SQL Editor에서 스키마 SQL 실행
+- [ ] (사용자) Vercel 환경 변수 `DATABASE_URL` 추가(Transaction pooler), `MONGODB_URI` 삭제 → 재배포
+- [ ] 배포 후 실제 Supabase에서 온보딩 저장/재로그인 유지, 500 에러 해소, 로딩 속도 확인
+- 기존 MongoDB 데이터는 클러스터에 접근할 수 없어 이전하지 않음
 
 ## Notes
 

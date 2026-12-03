@@ -1,16 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
-import clientPromise from "@/lib/mongodb";
-import { ensureIndexes } from "@/lib/mongoIndexes";
+import { getPreferences, mutatePreferences } from "@/lib/db/preferences";
 import { isNonEmptyString, isOneOf, isPlainObject } from "@/lib/validate";
 
 const VALID_TYPES = ["artist", "track"] as const;
 const MAX_ITEMS = 500; // 종류별 최대 개수
 const MAX_ID_LENGTH = 64;
 const MAX_NAME_LENGTH = 300;
-
-const DB_NAME = "moodify";
-const COLLECTION = "user_preferences";
 
 // GET: 블랙리스트 조회
 export async function GET() {
@@ -20,9 +16,7 @@ export async function GET() {
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    const prefs = await db.collection(COLLECTION).findOne({ spotifyId: auth.spotifyId });
+    const prefs = await getPreferences(auth.spotifyId);
 
     return NextResponse.json({
       blacklist: prefs?.blacklist ?? { artists: [], tracks: [] },
@@ -46,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (!type || !id || !name) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
-    // 문자열만 허용 (객체가 그대로 저장되거나 쿼리 연산자로 쓰이지 않도록)
+    // 문자열만 허용 (객체가 그대로 저장되지 않도록)
     if (
       !isOneOf(type, VALID_TYPES) ||
       !isNonEmptyString(id, MAX_ID_LENGTH) ||
@@ -56,29 +50,22 @@ export async function POST(req: NextRequest) {
     }
 
     const listKey = type === "artist" ? "artists" : "tracks";
-    const field = `blacklist.${listKey}`;
 
-    await ensureIndexes();
-
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-
-    // 무제한 증가 방지 (동시 요청에서는 약간 넘을 수 있는 soft cap)
-    const existing = await db
-      .collection(COLLECTION)
-      .findOne({ spotifyId: auth.spotifyId }, { projection: { [field]: 1 } });
-    const current = existing?.blacklist?.[listKey];
-    if (Array.isArray(current) && current.length >= MAX_ITEMS) {
+    // 행 잠금 안에서 개수 확인 + 추가 (무제한 증가 방지, 같은 id 중복 추가 방지)
+    let full = false;
+    await mutatePreferences(auth.spotifyId, (data) => {
+      const blacklist = isPlainObject(data.blacklist) ? data.blacklist : {};
+      const current: { id: string; name: string }[] = Array.isArray(blacklist[listKey]) ? blacklist[listKey] : [];
+      if (current.some((item) => item?.id === id)) return null;
+      if (current.length >= MAX_ITEMS) {
+        full = true;
+        return null;
+      }
+      return { ...data, blacklist: { ...blacklist, [listKey]: [...current, { id, name }] } };
+    });
+    if (full) {
       return NextResponse.json({ error: "Blacklist is full" }, { status: 400 });
     }
-    await db.collection(COLLECTION).updateOne(
-      { spotifyId: auth.spotifyId },
-      {
-        $addToSet: { [field]: { id, name } },
-        $setOnInsert: { spotifyId: auth.spotifyId },
-      },
-      { upsert: true }
-    );
 
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -100,18 +87,22 @@ export async function DELETE(req: NextRequest) {
     if (!type || !id) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
-    // id가 객체면 $pull 조건에서 쿼리 연산자({"$ne": ...})로 해석되므로 문자열만 허용
     if (!isOneOf(type, VALID_TYPES) || !isNonEmptyString(id, MAX_ID_LENGTH)) {
       return NextResponse.json({ error: "Invalid fields" }, { status: 400 });
     }
 
-    const field = type === "artist" ? "blacklist.artists" : "blacklist.tracks";
+    const listKey = type === "artist" ? "artists" : "tracks";
 
-    const client = await clientPromise;
-    const db = client.db(DB_NAME);
-    await db.collection(COLLECTION).updateOne(
-      { spotifyId: auth.spotifyId },
-      { $pull: { [field]: { id } } as any }
+    await mutatePreferences(
+      auth.spotifyId,
+      (data) => {
+        const current = data.blacklist?.[listKey];
+        if (!Array.isArray(current)) return null;
+        const next = current.filter((item: { id?: string }) => item?.id !== id);
+        if (next.length === current.length) return null;
+        return { ...data, blacklist: { ...data.blacklist, [listKey]: next } };
+      },
+      { upsert: false },
     );
 
     return NextResponse.json({ ok: true });
