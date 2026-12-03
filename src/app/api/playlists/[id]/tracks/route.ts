@@ -52,7 +52,7 @@ export async function POST(
     invalidateCache(`playlist:${auth.spotifyId}:${id}`);
     invalidateCache(`playlists:${auth.spotifyId}`);
 
-    return markPlaylistsDirty(NextResponse.json({ ok: true }));
+    return await markPlaylistsDirty(NextResponse.json({ ok: true }), id);
   } catch (err) {
     console.error("[playlists/tracks] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
@@ -100,7 +100,7 @@ export async function DELETE(
     invalidateCache(`playlist:${auth.spotifyId}:${id}`);
     invalidateCache(`playlists:${auth.spotifyId}`);
 
-    return markPlaylistsDirty(NextResponse.json({ ok: true }));
+    return await markPlaylistsDirty(NextResponse.json({ ok: true }), id);
   } catch (err) {
     console.error("[playlists/tracks] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

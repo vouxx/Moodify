@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
 
     const playlist = await res.json();
     invalidateCache(`playlists:${auth.spotifyId}`);
-    return markPlaylistsDirty(NextResponse.json({
+    return await markPlaylistsDirty(NextResponse.json({
       id: playlist.id,
       name: playlist.name,
       description: playlist.description,

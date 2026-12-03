@@ -441,6 +441,7 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - 서버 메모리 캐시는 인스턴스별·배포 시 초기화 — Spotify 호출이 많은 결과는 `moodify.api_cache`에도 저장(`getSharedCache`/`setSharedCache`). DB 캐시는 실패해도 요청을 막지 않게 한다 (2026-12-03)
 
 - 사용자가 바꾸는 데이터(플레이리스트 목록·상세)는 `invalidateCache`만으로 부족 — 다른 인스턴스의 메모리 캐시는 남는다. 변경 시각을 쿠키로 남기고 그 이전에 만든 캐시는 쓰지 않는다 (`playlistDirty.ts`, 2026-12-03)
+- Spotify `/me/playlists`의 곡 수는 곡 추가 후 1분 넘게 옛 값 — 방금 바꾼 플레이리스트는 `/playlists/{id}?fields=items.total`로 따로 확인 (2026-12-03)
 - 외부 보충 정보가 빠진 결과를 긴 TTL로 캐시하지 않는다 (일시 실패가 6시간 고정됨)
 - localStorage + 서버 DB 이중 저장으로 서버 실패에도 즉시 복원
 - sessionStorage CACHE_VERSION으로 배포 시 자동 캐시 무효화

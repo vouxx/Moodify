@@ -13,9 +13,24 @@ const DIRTY_SECONDS = 15 * 60;
 // Spotify 반영 지연 대비: 변경 직후 몇 초 안에 만들어진 캐시도 옛 것으로 본다
 const SETTLE_MS = 3000;
 
-/** 플레이리스트를 바꾼 응답에 표시를 남긴다 */
-export function markPlaylistsDirty<T extends NextResponse>(res: T): T {
-  res.cookies.set(DIRTY_COOKIE, String(Date.now()), {
+// 곡 수를 따로 확인할 플레이리스트 id를 몇 개까지 기억할지
+const MAX_DIRTY_IDS = 5;
+
+function parseDirty(raw: string | undefined): { at: number; ids: string[] } {
+  const [atPart, idsPart] = (raw ?? "").split(":");
+  const at = Number(atPart);
+  const ids = (idsPart ?? "").split(",").filter((id) => /^[A-Za-z0-9]{1,64}$/.test(id));
+  return { at: Number.isFinite(at) ? at : 0, ids };
+}
+
+/**
+ * 플레이리스트를 바꾼 응답에 표시를 남긴다.
+ * playlistId를 주면 곡 수가 바뀐 플레이리스트로 기억한다 (Spotify 목록 API의 곡 수는 한동안 옛 값이라 따로 조회해야 함).
+ */
+export async function markPlaylistsDirty<T extends NextResponse>(res: T, playlistId?: string): Promise<T> {
+  const prev = parseDirty((await cookies()).get(DIRTY_COOKIE)?.value);
+  const ids = playlistId ? [playlistId, ...prev.ids.filter((id) => id !== playlistId)] : prev.ids;
+  res.cookies.set(DIRTY_COOKIE, `${Date.now()}:${ids.slice(0, MAX_DIRTY_IDS).join(",")}`, {
     maxAge: DIRTY_SECONDS,
     path: "/",
     sameSite: "lax",
@@ -26,8 +41,12 @@ export function markPlaylistsDirty<T extends NextResponse>(res: T): T {
 }
 
 async function getDirtyAt(): Promise<number> {
-  const value = Number((await cookies()).get(DIRTY_COOKIE)?.value);
-  return Number.isFinite(value) ? value : 0;
+  return parseDirty((await cookies()).get(DIRTY_COOKIE)?.value).at;
+}
+
+/** 최근에 곡 수가 바뀐 플레이리스트 id */
+export async function getDirtyPlaylistIds(): Promise<string[]> {
+  return parseDirty((await cookies()).get(DIRTY_COOKIE)?.value).ids;
 }
 
 /** 이 사용자의 마지막 변경 이후에 만들어진 캐시만 돌려준다 */

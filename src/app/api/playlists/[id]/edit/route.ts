@@ -51,7 +51,7 @@ export async function PUT(
       return NextResponse.json({ error: "Failed" }, { status: res.status });
     }
 
-    return markPlaylistsDirty(NextResponse.json({ ok: true }));
+    return await markPlaylistsDirty(NextResponse.json({ ok: true }));
   } catch (err) {
     console.error("[playlists/edit] Error:", err);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

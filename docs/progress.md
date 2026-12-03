@@ -1620,7 +1620,16 @@
 - 추가: `src/lib/playlistDirty.ts`
 - 수정: `src/app/api/artists/[id]/route.ts`, `src/app/api/playlists/route.ts`, `src/app/api/playlists/[id]/route.ts`, `src/app/api/playlists/[id]/tracks/route.ts`, `src/app/api/playlists/[id]/edit/route.ts`, `src/app/api/playlists/[id]/unfollow/route.ts`, `src/app/api/playlists/create/route.ts`, `src/app/artist/[id]/page.tsx`, `src/app/album/[id]/page.tsx`, `src/components/menu/LibraryMenu.tsx`, `src/components/playlist/AddToPlaylistButton.tsx`
 - 검증: `tsc --noEmit` 통과, 변경 파일 eslint 0 errors (기존 경고 1), 로컬에서 사이드바 곡 수 0곡 → 1곡, 모바일 행 폭 확인
-- 남은 확인: 수정분 배포 후 프로덕션 재확인
+- 배포 후 재확인(PR #11, c28c75f): IU 곡 10개(LILAC·Flu·Coin·Hi spring Bye 추가됨), 첫 방문에 장르 표시, 추가 메뉴 즉시 표시, LILAC 추가 직후 사이드바 3곡, 상세 API 3곡
+
+### 2026-12-03 - 새로고침 후 곡 수가 옛 값으로 돌아가는 문제
+
+- 증상: 곡 추가 직후 사이드바는 3곡인데 새로고침하면 2곡
+- 원인: 캐시가 아니라 Spotify — `/api/playlists`가 Spotify를 새로 불러도(294ms) `/me/playlists`의 곡 수가 추가 1분 뒤에도 2. 플레이리스트 개별 조회(`?fields=items.total`)는 바로 반영됨
+- 수정: `moodify_pl_dirty` 쿠키 값을 `시각:id,id`로 바꿔 최근 곡 수가 바뀐 플레이리스트(최대 5개)를 기억하고, 목록을 새로 만들 때 그 플레이리스트만 개별 조회 값으로 덮어씀
+- 수정: `src/lib/playlistDirty.ts`, `src/app/api/playlists/route.ts`, `src/app/api/playlists/[id]/tracks/route.ts`, `src/app/api/playlists/[id]/edit/route.ts`, `src/app/api/playlists/[id]/unfollow/route.ts`, `src/app/api/playlists/create/route.ts`
+- 검증: `tsc --noEmit`, `npm run build`
+- 남은 확인: 배포 후 추가 → 새로고침 → 곡 수 유지
 
 ## 5-Question Reboot Check
 
@@ -1631,7 +1640,7 @@
 | Question | Answer |
 | -------- | ------ |
 | 1. 현재 어느 단계인가? | Phase 67 진행 중 (프로덕션 확인에서 나온 문제 수정 — 배포 후 재확인 대기) / Phase 66은 SQL 실행 대기 |
-| 2. 다음에 할 일은? | 수정분 배포 후 재확인(곡 10개·생성 직후 새로고침·사이드바 곡 수), `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
+| 2. 다음에 할 일은? | 곡 수 수정분 배포 후 재확인(추가 → 새로고침 → 곡 수 유지), `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
 | 5. 완료한 작업은? | Phase 1~65 완료, Phase 66·67 코드 조치 완료 (위 내용 참고) |
