@@ -54,7 +54,7 @@ export default function CreatePlaylistModal({ open, onClose, onCreated }: Props)
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold">새 플레이리스트</h2>
-          <button onClick={onClose} className="text-lightgray hover:text-white">
+          <button onClick={onClose} aria-label="닫기" className="text-lightgray hover:text-white">
             <IoClose size={20} />
           </button>
         </div>

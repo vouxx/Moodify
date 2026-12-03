@@ -63,6 +63,7 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
 
         if (res.ok) {
           const result = await res.json();
+          setAnalyzing(false);
           onComplete(result);
           return;
         }
@@ -71,8 +72,8 @@ export default function MoodyQuiz({ onComplete, loading }: MoodyQuizProps) {
       }
 
       // 폴백: 규칙 기반 매핑
-      onComplete(quizToMoodFeeling(updated as QuizAnswer));
       setAnalyzing(false);
+      onComplete(quizToMoodFeeling(updated as QuizAnswer));
     } else {
       setStep((s) => s + 1);
     }

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
+import { isSpotifyId, isString } from "@/lib/validate";
+
+const MAX_NAME_LENGTH = 200;
+const MAX_DESCRIPTION_LENGTH = 1000;
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -14,9 +18,19 @@ export async function PUT(
   }
 
   const { id } = await params;
+  if (!isSpotifyId(id)) {
+    return NextResponse.json({ error: "Invalid playlist id" }, { status: 400 });
+  }
 
   try {
     const { name, description } = await req.json();
+
+    if (
+      (name !== undefined && !isString(name, MAX_NAME_LENGTH)) ||
+      (description !== undefined && !isString(description, MAX_DESCRIPTION_LENGTH))
+    ) {
+      return NextResponse.json({ error: "Invalid fields" }, { status: 400 });
+    }
 
     const body: Record<string, string> = {};
     if (name !== undefined) body.name = name;

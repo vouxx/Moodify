@@ -12,11 +12,6 @@ export default function NowPlayingControl() {
       <PlayButton />
       <FowardButton />
       <RepeatButton />
-      {/* <ShuffleButton className="bg-transparent border-none cursor-pointer mx-1.5 transition-all duration-300 ease-in-out fill-current text-white hover:text-white" />
-      <BackwardButton className="bg-transparent border-none cursor-pointer mx-1.5 transition-all duration-300 ease-in-out fill-current text-white hover:text-white" />
-      <PlayButton className="bg-transparent border-none cursor-pointer mx-1.5 transition-all duration-300 ease-in-out fill-current text-white hover:text-white" />
-      <FowardButton className="bg-transparent border-none cursor-pointer mx-1.5 transition-all duration-300 ease-in-out fill-current text-white hover:text-white" />
-      <RepeatButton className="bg-transparent border-none cursor-pointer mx-1.5 transition-all duration-300 ease-in-out fill-current text-white hover:text-white" /> */}
     </div>
   )
 }

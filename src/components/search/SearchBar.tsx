@@ -31,10 +31,6 @@ export default function SearchBar({ autoFocus, onClose }: SearchBarProps) {
     }
   }, [autoFocus]);
 
-  useEffect(() => {
-    if (focused) setHistory(getSearchHistory());
-  }, [focused]);
-
   // 드롭다운 외부 클릭 감지
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -101,18 +97,18 @@ export default function SearchBar({ autoFocus, onClose }: SearchBarProps) {
           type="text"
           value={query}
           onChange={(e) => debouncedSearch(e.target.value)}
-          onFocus={() => setFocused(true)}
+          onFocus={() => { setFocused(true); setHistory(getSearchHistory()); }}
           onKeyDown={(e) => e.key === "Enter" && handleSubmit(query)}
           placeholder="곡, 아티스트, 앨범 검색"
           className="bg-transparent text-sm text-white placeholder:text-lightgray outline-none w-full"
         />
         {query && !onClose && (
-          <button onClick={clear} className="text-lightgray hover:text-white">
+          <button onClick={clear} aria-label="검색어 지우기" className="text-lightgray hover:text-white">
             <IoClose size={16} />
           </button>
         )}
         {onClose && (
-          <button onClick={() => { clear(); onClose(); }} className="text-lightgray hover:text-white">
+          <button onClick={() => { clear(); onClose(); }} aria-label="검색 닫기" className="text-lightgray hover:text-white">
             <IoClose size={18} />
           </button>
         )}

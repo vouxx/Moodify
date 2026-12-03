@@ -8,6 +8,7 @@ import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
 import type { SearchResults as SearchResultsType, SearchTrack } from "@/lib/useSearch";
 import { getAlbumImage } from "@/lib/utils";
+import { activateOnKey } from "@/lib/a11y";
 
 type Tab = "all" | "tracks" | "artists" | "albums" | "playlists";
 
@@ -22,9 +23,11 @@ const TABS: { id: Tab; label: string }[] = [
 export default function SearchResults({
   results,
   loading,
+  error = false,
 }: {
   results: SearchResultsType | null;
   loading: boolean;
+  error?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("all");
   const { playTrack, loadQueue } = usePlayer();
@@ -41,6 +44,15 @@ export default function SearchResults({
             </div>
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <p className="text-lg font-semibold mb-2">검색 결과를 불러오지 못했습니다</p>
+        <p className="text-sm text-lightgray">로그인 상태를 확인하거나 잠시 후 다시 시도해주세요</p>
       </div>
     );
   }
@@ -92,9 +104,13 @@ export default function SearchResults({
           <h2 className="text-lg font-bold mb-3">트랙</h2>
           <div className="space-y-1">
             {results.tracks.map((track, i) => (
-              <button
+              // 안쪽에 아티스트 링크가 있어 <button> 대신 role="button" 사용 (button 안의 a는 무효 HTML)
+              <div
                 key={track.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => handleTrackPlay(track, results.tracks)}
+                onKeyDown={activateOnKey(() => handleTrackPlay(track, results.tracks))}
                 className="w-full flex items-center gap-2 sm:gap-3 p-2 rounded-lg transition-colors group text-left hover:bg-lineblack cursor-pointer"
               >
                 <span className="w-5 text-xs text-lightgray text-right group-hover:hidden flex-shrink-0">
@@ -132,7 +148,7 @@ export default function SearchResults({
                 <span className="text-xs text-lightgray flex-shrink-0 hidden sm:block">
                   {formatDuration(track.duration_ms)}
                 </span>
-              </button>
+              </div>
             ))}
           </div>
         </div>

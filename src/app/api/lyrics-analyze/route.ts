@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
+import { createHash } from "crypto";
 import { getCache, setCache } from "@/lib/cache";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { clampString, clampStringArray, isPlainObject } from "@/lib/validate";
+
+const RATE_LIMIT = 20; // 유저당 분당 호출 수
+const RATE_WINDOW_MS = 60 * 1000;
+const MAX_NAME_LENGTH = 200;
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
@@ -34,22 +41,36 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const { lyrics, trackName, artistName } = body;
+    const body = await req.json().catch(() => null);
+    const lyrics = isPlainObject(body) ? body.lyrics : null;
 
     if (!lyrics || typeof lyrics !== "string") {
       return NextResponse.json({ error: "lyrics 필요" }, { status: 400 });
     }
 
-    // 캐시 확인 (trackName + artistName 기반)
-    const cacheKey = `lyrics-analyze:${trackName}:${artistName}`;
+    const trackName = clampString((body as Record<string, unknown>).trackName, MAX_NAME_LENGTH);
+    const artistName = clampString((body as Record<string, unknown>).artistName, MAX_NAME_LENGTH);
+
+    // 가사 길이 제한
+    const trimmedLyrics = lyrics.slice(0, MAX_LYRICS_LENGTH);
+
+    // 캐시 확인 — 곡명만으로 키를 만들면 다른 유저가 임의 가사로 결과를 오염시킬 수 있어
+    // 실제로 분석에 쓰이는 가사의 해시를 키에 포함한다
+    const lyricsHash = createHash("sha256").update(trimmedLyrics).digest("hex").slice(0, 32);
+    const cacheKey = `lyrics-analyze:${trackName}:${artistName}:${lyricsHash}`;
     const cached = getCache<any>(cacheKey);
     if (cached) {
       return NextResponse.json(cached);
     }
 
-    // 가사 길이 제한
-    const trimmedLyrics = lyrics.slice(0, MAX_LYRICS_LENGTH);
+    // 캐시 미스일 때만 한도 차감 (Gemini를 실제로 호출하는 경우)
+    const limit = checkRateLimit(`lyrics-analyze:${auth.spotifyId}`, RATE_LIMIT, RATE_WINDOW_MS);
+    if (!limit.ok) {
+      return NextResponse.json(
+        { error: "요청이 너무 많아. 잠시 후 다시 시도해줘." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
 
     const userMessage = `다음은 "${artistName}"의 "${trackName}" 가사야:\n\n${trimmedLyrics}\n\n이 가사를 분석해서 JSON으로 응답해줘.`;
 
@@ -77,17 +98,24 @@ export async function POST(req: NextRequest) {
 
     // JSON 파싱 (마크다운 코드블록 제거)
     const jsonStr = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-    const result = JSON.parse(jsonStr);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch {
+      parsed = null;
+    }
+    if (!isPlainObject(parsed)) {
+      console.error("[lyrics-analyze] Gemini 응답이 JSON 객체가 아님");
+      return NextResponse.json({ error: "AI 분석 실패" }, { status: 502 });
+    }
 
-    // 유효성 검증
-    if (!Array.isArray(result.moods)) result.moods = [];
-    if (!Array.isArray(result.themes)) result.themes = [];
-    if (!Array.isArray(result.emotions)) result.emotions = [];
-    if (typeof result.comment !== "string") result.comment = "";
-
-    result.moods = result.moods.slice(0, 3);
-    result.themes = result.themes.slice(0, 4);
-    result.emotions = result.emotions.slice(0, 3);
+    // 유효성 검증 — 기대하는 필드만, 문자열만 남긴다
+    const result = {
+      moods: clampStringArray(parsed.moods, 3, 40),
+      themes: clampStringArray(parsed.themes, 4, 40),
+      emotions: clampStringArray(parsed.emotions, 3, 40),
+      comment: clampString(parsed.comment, 500),
+    };
 
     // 캐시 저장
     setCache(cacheKey, result, CACHE_TTL);

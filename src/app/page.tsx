@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import TrackList from "@/components/recommend/TrackList";
@@ -43,7 +43,10 @@ export default function Home() {
   const [decade, setDecade] = useState<Decade | null>(null);
   const [tempo, setTempo] = useState<Tempo | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [weatherLoading, setWeatherLoading] = useState(true);
+  // 초기 화면(home)은 이 값을 렌더하지 않으므로 지연 초기화해도 하이드레이션에 영향 없음
+  const [weatherLoading, setWeatherLoading] = useState(
+    () => typeof navigator !== "undefined" && !!navigator.geolocation
+  );
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
   const [tracksLoading, setTracksLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +55,9 @@ export default function Home() {
   const [flowEndMood, setFlowEndMood] = useState<Mood | null>(null);
   const [autoReason, setAutoReason] = useState("");
   const [quizComment, setQuizComment] = useState("");
+  const [quizGenres, setQuizGenres] = useState<string[]>([]);
+  // 모드를 벗어난 뒤 늦게 도착한 응답이 다른 모드의 결과를 덮어쓰지 않도록 요청 세대를 추적
+  const requestIdRef = useRef(0);
   const [chatInput, setChatInput] = useState("");
   const [moodyComment, setMoodyComment] = useState("");
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -125,10 +131,7 @@ export default function Home() {
 
   // 날씨 자동 감지
   useEffect(() => {
-    if (typeof window === "undefined" || !navigator.geolocation) {
-      setWeatherLoading(false);
-      return;
-    }
+    if (!navigator.geolocation) return;
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
@@ -163,14 +166,6 @@ export default function Home() {
     setAutoReason(result.reason);
   }, [mode, weatherLoading, weather, session]);
 
-  // mood/feeling 설정되면 추천 fetch
-  useEffect(() => {
-    if (mode === "auto" && mood && feeling && session && !tracksLoading && tracks.length === 0) {
-      fetchRecommendations();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mood, feeling, session, mode]);
-
   // 추천 성공 시 무드 히스토리 저장 (fire-and-forget)
   const saveMoodHistory = useCallback((currentMode: string, currentMood: string | null, currentFeeling: string | null, trackCount: number) => {
     if (!currentMood || !currentFeeling) return;
@@ -188,17 +183,26 @@ export default function Home() {
     }).catch(() => {});
   }, [situation, weather]);
 
-  const fetchRecommendations = useCallback(async (refresh = false) => {
+  const fetchRecommendations = useCallback(async (
+    refresh = false,
+    // setMood/setFeeling 직후에는 state가 아직 반영되지 않으므로 호출부에서 값을 직접 넘길 수 있다
+    override?: { mood: Mood; feeling: Feeling; genres?: string[] },
+  ) => {
     if (!session) return;
-    if (!mood && !feeling && !weather && !situation && !genre && !region && !decade && !tempo) return;
+    const reqMood = override?.mood ?? mood;
+    const reqFeeling = override?.feeling ?? feeling;
+    const reqGenres = override?.genres ?? (mode === "quiz" ? quizGenres : []);
+    if (!reqMood && !reqFeeling && !weather && !situation && !genre && !region && !decade && !tempo) return;
 
+    const reqId = ++requestIdRef.current;
     setTracksLoading(true);
     setError(null);
 
     try {
       const params = new URLSearchParams();
-      if (mood) params.set("mood", mood);
-      if (feeling) params.set("feeling", feeling);
+      if (reqMood) params.set("mood", reqMood);
+      if (reqFeeling) params.set("feeling", reqFeeling);
+      if (reqGenres.length > 0) params.set("genres", reqGenres.join(","));
       if (weather) params.set("weather", weather.condition);
       if (situation) params.set("situation", situation);
       if (genre) params.set("genre", genre);
@@ -208,6 +212,7 @@ export default function Home() {
       if (refresh) params.set("refresh", Date.now().toString());
 
       const res = await fetch(`/api/recommendations?${params}`);
+      if (reqId !== requestIdRef.current) return;
 
       if (res.status === 401) {
         setError("세션이 만료되었습니다. 다시 로그인해주세요.");
@@ -220,6 +225,7 @@ export default function Home() {
       }
 
       const data = await res.json();
+      if (reqId !== requestIdRef.current) return;
 
       if (!data.tracks || data.tracks.length === 0) {
         setError("조건에 맞는 트랙을 찾지 못했습니다. 다른 조건을 선택해보세요.");
@@ -227,15 +233,30 @@ export default function Home() {
       }
 
       setTracks(data.tracks);
-      saveMoodHistory(mode, mood, feeling, data.tracks.length);
+      saveMoodHistory(mode, reqMood, reqFeeling, data.tracks.length);
     } catch {
-      setError("네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.");
+      if (reqId === requestIdRef.current) setError("네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.");
     } finally {
-      setTracksLoading(false);
+      if (reqId === requestIdRef.current) setTracksLoading(false);
     }
-  }, [session, mood, feeling, weather, situation, genre, region, decade, tempo, mode, saveMoodHistory]);
+  }, [session, mood, feeling, quizGenres, weather, situation, genre, region, decade, tempo, mode, saveMoodHistory]);
+
+  // mood/feeling 설정되면 추천 fetch
+  useEffect(() => {
+    if (mode === "auto" && mood && feeling && session && !tracksLoading && tracks.length === 0) {
+      fetchRecommendations();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mood, feeling, session, mode]);
+
+  /** 진행 중인 추천 요청을 무효화 (모드 전환 시) */
+  const cancelPendingRequest = () => {
+    requestIdRef.current++;
+    setTracksLoading(false);
+  };
 
   const goHome = () => {
+    cancelPendingRequest();
     setMode("home");
     setMood(null);
     setFeeling(null);
@@ -263,6 +284,7 @@ export default function Home() {
 
   const switchToAuto = () => {
     if (requireAuth()) return;
+    cancelPendingRequest();
     setMode("auto");
     setTracks([]);
     setError(null);
@@ -272,9 +294,11 @@ export default function Home() {
 
   const switchToQuiz = () => {
     if (requireAuth()) return;
+    cancelPendingRequest();
     setMode("quiz");
     setMood(null);
     setFeeling(null);
+    setQuizGenres([]);
     setTracks([]);
     setError(null);
     setAutoReason("");
@@ -286,6 +310,7 @@ export default function Home() {
 
   const switchToManual = () => {
     if (requireAuth()) return;
+    cancelPendingRequest();
     setMode("manual");
     setMood(null);
     setFeeling(null);
@@ -303,6 +328,7 @@ export default function Home() {
 
   /** 무드 플로우 큐 fetch */
   const fetchMoodFlow = async (start: Mood, end: Mood) => {
+    const reqId = ++requestIdRef.current;
     setTracksLoading(true);
     setError(null);
     setTracks([]);
@@ -310,16 +336,19 @@ export default function Home() {
       const res = await fetch(`/api/mood-flow?start=${start}&end=${end}`);
       if (!res.ok) throw new Error("무드 플로우 생성 실패");
       const data = await res.json();
+      if (reqId !== requestIdRef.current) return;
       setTracks(data.tracks ?? []);
     } catch {
-      setError("무드 플로우를 만들지 못했어. 다시 시도해볼까?");
+      if (reqId === requestIdRef.current) setError("무드 플로우를 만들지 못했어. 다시 시도해볼까?");
     } finally {
-      setTracksLoading(false);
+      if (reqId === requestIdRef.current) setTracksLoading(false);
     }
   };
 
   /** Gemini 분석 → 추천 fetch 공통 로직 */
   const analyzeAndRecommend = async (message: string) => {
+    const reqId = ++requestIdRef.current;
+    const isStale = () => reqId !== requestIdRef.current;
     setMode("chat");
     setTracksLoading(true);
     setError(null);
@@ -339,9 +368,11 @@ export default function Home() {
       let analyzedMood: Mood = "calm";
       let analyzedFeeling: Feeling = "relaxed";
       let analyzedGenres: string[] = [];
+      if (isStale()) return;
 
       if (analyzeRes.ok) {
         const result = await analyzeRes.json();
+        if (isStale()) return;
         analyzedMood = result.mood;
         analyzedFeeling = result.feeling;
         analyzedGenres = result.genres ?? [];
@@ -360,12 +391,15 @@ export default function Home() {
 
       const res = await fetch(`/api/recommendations?${params}`);
       const data = await res.json();
+      if (isStale()) return;
 
       if (res.status === 429) {
         setError("잠시 요청이 많았어요. 다시 시도하는 중...");
         await new Promise((r) => setTimeout(r, 5000));
+        if (isStale()) return;
         const retry = await fetch(`/api/recommendations?${params}`);
         const retryData = await retry.json();
+        if (isStale()) return;
         if (retryData.tracks?.length > 0) {
           setTracks(retryData.tracks);
           setError(null);
@@ -389,9 +423,9 @@ export default function Home() {
       setTracks(data.tracks);
       saveMoodHistory("chat", analyzedMood, analyzedFeeling, data.tracks.length);
     } catch {
-      setError("네트워크 오류가 발생했습니다.");
+      if (!isStale()) setError("네트워크 오류가 발생했습니다.");
     } finally {
-      setTracksLoading(false);
+      if (!isStale()) setTracksLoading(false);
     }
   };
 
@@ -454,14 +488,14 @@ export default function Home() {
             직접 선택
           </button>
           <button
-            onClick={() => { if (!requireAuth()) setMode("preferences"); }}
+            onClick={() => { if (!requireAuth()) { cancelPendingRequest(); setMode("preferences"); } }}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
           >
             <MdBookmark size={16} />
             알려주기
           </button>
           <button
-            onClick={() => { if (!requireAuth()) { setMode("flow"); setFlowStartMood(null); setFlowEndMood(null); setTracks([]); setError(null); } }}
+            onClick={() => { if (!requireAuth()) { cancelPendingRequest(); setMode("flow"); setFlowStartMood(null); setFlowEndMood(null); setTracks([]); setError(null); } }}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-lineblack text-lightgray hover:bg-border hover:text-white transition-all"
           >
             <MdRoute size={16} />
@@ -498,6 +532,7 @@ export default function Home() {
             <button
               onClick={handleChatSubmit}
               disabled={!chatInput.trim()}
+              aria-label="Moody에게 보내기"
               className={`p-1.5 rounded-full transition-all ${
                 chatInput.trim()
                   ? "text-accent hover:bg-accent/10"
@@ -642,7 +677,8 @@ export default function Home() {
             setMood(result.mood);
             setFeeling(result.feeling);
             setQuizComment(result.comment);
-            fetchRecommendations();
+            setQuizGenres(result.genres ?? []);
+            fetchRecommendations(false, { mood: result.mood, feeling: result.feeling, genres: result.genres ?? [] });
           }}
         />
       )}
@@ -717,6 +753,14 @@ export default function Home() {
       {error && (
         <div className="mb-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-400">
           {error}
+          {mode === "auto" && !tracksLoading && (
+            <button
+              onClick={() => fetchRecommendations(true)}
+              className="ml-3 underline hover:text-red-300 transition-colors"
+            >
+              다시 시도
+            </button>
+          )}
         </div>
       )}
 
@@ -730,7 +774,7 @@ export default function Home() {
       {/* 추천 트랙 목록 */}
       <TrackList
         tracks={tracks}
-        loading={tracksLoading}
+        loading={tracksLoading || (mode === "auto" && weatherLoading)}
         onPlay={(track) => playTrack(track, tracks)}
       />
     </div>

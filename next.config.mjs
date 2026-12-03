@@ -1,3 +1,9 @@
+// 이력서 사이트(vouxx-resume)에서 iframe으로 임베드한다. localhost는 개발 중에만 허용.
+const FRAME_ANCESTORS = [
+  "https://vouxx-resume.vercel.app",
+  ...(process.env.NODE_ENV === "development" ? ["http://localhost:3000"] : []),
+].join(" ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: false,
@@ -21,10 +27,6 @@ const nextConfig = {
         protocol: "https",
         hostname: "t.scdn.co",
       },
-      {
-        protocol: "https",
-        hostname: "openweathermap.org",
-      },
     ],
   },
   experimental: {
@@ -40,10 +42,9 @@ const nextConfig = {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-XSS-Protection", value: "1; mode=block" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
-          { key: "Content-Security-Policy", value: "frame-ancestors https://vouxx-resume.vercel.app http://localhost:3000" },
+          { key: "Content-Security-Policy", value: `frame-ancestors ${FRAME_ANCESTORS}` },
         ],
       },
     ];

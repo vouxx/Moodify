@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import MoodyAvatar from "@/components/common/MoodyAvatar";
+import LoginRequired from "@/components/common/LoginRequired";
 import BlendComparison from "@/components/blend/BlendComparison";
 import type { BlendResult } from "@/types/blend";
 import { IoCopy, IoCheckmark } from "react-icons/io5";
@@ -52,6 +53,8 @@ export default function BlendCodePage() {
       setTimeout(() => setCopied(false), 2000);
     } catch {}
   };
+
+  if (status === "unauthenticated") return <LoginRequired message="블렌드를 보려면 Spotify 로그인이 필요해" />;
 
   if (loading) {
     return (

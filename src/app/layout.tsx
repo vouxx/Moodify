@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { APP_VERSION } from '@/lib/version';
 import SessionProvider from '@/components/common/SessionProvider'
+import SessionGuard from '@/components/common/SessionGuard'
 import { PlayerProvider } from '@/lib/playerContext'
 import LeftSide from "@/layout/LeftSide";
 import Header from "@/layout/Header";
@@ -18,6 +19,7 @@ const MobileNav = dynamic(() => import("@/components/mobile/MobileNav"));
 const MiniPlayer = dynamic(() => import("@/components/mobile/MiniPlayer"));
 const MobileExpandedPlayer = dynamic(() => import("@/components/mobile/MobileExpandedPlayer"));
 const SmartContinueToast = dynamic(() => import("@/components/player/SmartContinueToast"));
+const PlayerErrorToast = dynamic(() => import("@/components/player/PlayerErrorToast"));
 const CooldownBanner = dynamic(() => import("@/components/common/CooldownBanner"));
 
 import { SPLASH_STARTUP_IMAGES } from "@/lib/splashScreens";
@@ -49,8 +51,6 @@ export const viewport: Viewport = {
   themeColor: '#c97282',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 }
 
 const inter = Inter({ subsets: ["latin"] });
@@ -70,7 +70,9 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://sdk.scdn.co" />
       </head>
       <body className="text-white antialiased" style={{ overflow: 'hidden', height: '100%', margin: 0 }}>
-        <SessionProvider session={session}>
+        {/* 50분마다 세션 재조회 → 서버 jwt 콜백이 1시간짜리 Spotify 토큰을 만료 전에 갱신 */}
+        <SessionProvider session={session} refetchInterval={50 * 60}>
+          <SessionGuard />
           <AppGate>
           <PlayerProvider>
           <ThemeProvider>
@@ -105,6 +107,7 @@ export default async function RootLayout({
             <KeyboardShortcuts />
             <FullscreenPlayer />
             <SmartContinueToast />
+            <PlayerErrorToast />
             <CooldownBanner />
           </ToastProvider>
           </ThemeProvider>

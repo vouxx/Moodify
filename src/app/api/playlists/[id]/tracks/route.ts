@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
+import { isSpotifyId, isSpotifyTrackUri } from "@/lib/validate";
+
+const MAX_URIS = 100; // Spotify 요청당 최대 개수
+
+function isValidUris(uris: unknown): uris is string[] {
+  return Array.isArray(uris) && uris.length > 0 && uris.length <= MAX_URIS && uris.every(isSpotifyTrackUri);
+}
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -14,11 +21,14 @@ export async function POST(
   }
 
   const { id } = await params;
+  if (!isSpotifyId(id)) {
+    return NextResponse.json({ error: "Invalid playlist id" }, { status: 400 });
+  }
 
   try {
     const { uris } = await req.json();
 
-    if (!uris?.length) {
+    if (!isValidUris(uris)) {
       return NextResponse.json({ error: "URIs required" }, { status: 400 });
     }
 
@@ -53,9 +63,16 @@ export async function DELETE(
   }
 
   const { id } = await params;
+  if (!isSpotifyId(id)) {
+    return NextResponse.json({ error: "Invalid playlist id" }, { status: 400 });
+  }
 
   try {
     const { uris } = await req.json();
+
+    if (!isValidUris(uris)) {
+      return NextResponse.json({ error: "URIs required" }, { status: 400 });
+    }
 
     const res = await spotifyFetch(`${SPOTIFY_API}/playlists/${id}/items`, {
       method: "DELETE",

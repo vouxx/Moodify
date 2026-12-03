@@ -24,7 +24,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `report:${auth.email}`;
+  const cacheKey = `report:${auth.spotifyId}`;
   const cached = getCache<TasteReport>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
@@ -65,7 +65,7 @@ export async function GET() {
     // 여전히 장르 부족하면 플레이리스트에서 보충
     const artistsWithGenres = topArtists.filter((a) => a.genres.length > 0);
     if (artistsWithGenres.length < 5) {
-      const fallback = await getPlaylistFallback(auth.accessToken, auth.email);
+      const fallback = await getPlaylistFallback(auth.accessToken, auth.spotifyId);
       if (fallback) {
         // 기존 아티스트의 빈 장르 업데이트
         const fallbackMap = new Map(fallback.artists.map((a) => [a.id, a.genres]));
@@ -104,7 +104,7 @@ export async function GET() {
 
     // 트랙 부족하면 플레이리스트에서 보충
     if (topTracks.length < 10) {
-      const fallback = await getPlaylistFallback(auth.accessToken, auth.email);
+      const fallback = await getPlaylistFallback(auth.accessToken, auth.spotifyId);
       if (fallback) {
         const existingIds = new Set(topTracks.map((t) => t.id));
         for (const t of fallback.tracks) {

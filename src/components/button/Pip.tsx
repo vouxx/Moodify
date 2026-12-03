@@ -6,7 +6,7 @@ import { usePlayer } from "@/lib/playerContext";
 import Button from "./common/Button";
 
 export default function PipButton() {
-  const { currentTrack, isPlaying, isPip, togglePlay, next, prev, togglePip } = usePlayer();
+  const { currentTrack, isPlaying, isPip, togglePlay, next, prev, setPip } = usePlayer();
   const pipWindowRef = useRef<Window | null>(null);
 
   const openPip = useCallback(async () => {
@@ -22,7 +22,6 @@ export default function PipButton() {
         height: 280,
       });
       pipWindowRef.current = pipWindow;
-      togglePip();
 
       // PIP 창 스타일
       const style = pipWindow.document.createElement("style");
@@ -74,14 +73,15 @@ export default function PipButton() {
       // PIP 창 닫힘 감지
       pipWindow.addEventListener("pagehide", () => {
         pipWindowRef.current = null;
-        togglePip();
+        setPip(false);
       });
 
-      updatePipContent();
+      // 내용은 isPip 변경을 감지하는 아래 effect가 최신 상태로 그린다
+      setPip(true);
     } catch (e) {
       console.error("PIP failed:", e);
     }
-  }, [togglePip]);
+  }, [setPip]);
 
   const updatePipContent = useCallback(() => {
     const pipWindow = pipWindowRef.current;
@@ -94,22 +94,40 @@ export default function PipButton() {
     const title = currentTrack?.name ?? "재생 중인 곡이 없습니다";
     const artist = currentTrack?.artists.map((a) => a.name).join(", ") ?? "";
 
-    root.innerHTML = `
-      <div class="art">${imageUrl ? `<img src="${imageUrl}" alt="" />` : ""}</div>
-      <div class="overlay">
-        <div class="title">${title}</div>
-        <div class="artist">${artist}</div>
-        <div class="controls">
-          <button id="pip-prev">&#9198;</button>
-          <button class="play-btn" id="pip-toggle">${isPlaying ? "&#9646;&#9646;" : "&#9654;"}</button>
-          <button id="pip-next">&#9197;</button>
-        </div>
-      </div>
-    `;
+    // 트랙 메타데이터를 HTML로 해석하지 않도록 DOM API + textContent로 구성
+    const doc = pipWindow.document;
+    const el = (tag: string, className?: string, text?: string) => {
+      const node = doc.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const controlButton = (label: string, symbol: string, onClick: () => void, className?: string) => {
+      const button = el("button", className, symbol);
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", onClick);
+      return button;
+    };
 
-    pipWindow.document.getElementById("pip-prev")?.addEventListener("click", prev);
-    pipWindow.document.getElementById("pip-toggle")?.addEventListener("click", togglePlay);
-    pipWindow.document.getElementById("pip-next")?.addEventListener("click", next);
+    const art = el("div", "art");
+    if (imageUrl) {
+      const img = doc.createElement("img");
+      img.src = imageUrl;
+      img.alt = "";
+      art.appendChild(img);
+    }
+
+    const controls = el("div", "controls");
+    controls.append(
+      controlButton("이전 곡", "\u23EE", prev),
+      controlButton(isPlaying ? "일시정지" : "재생", isPlaying ? "\u25AE\u25AE" : "\u25B6", togglePlay, "play-btn"),
+      controlButton("다음 곡", "\u23ED", next),
+    );
+
+    const overlay = el("div", "overlay");
+    overlay.append(el("div", "title", title), el("div", "artist", artist), controls);
+
+    root.replaceChildren(art, overlay);
   }, [currentTrack, isPlaying, prev, togglePlay, next]);
 
   // PIP 내용 업데이트 (트랙/재생 상태 변경 시)
@@ -121,9 +139,10 @@ export default function PipButton() {
 
   const handleClick = () => {
     if (isPip && pipWindowRef.current) {
+      // 닫힘 처리는 pagehide 리스너와 동일하게 명시적으로 false (토글 중복으로 상태가 뒤집히지 않도록)
       pipWindowRef.current.close();
       pipWindowRef.current = null;
-      togglePip();
+      setPip(false);
     } else {
       openPip();
     }

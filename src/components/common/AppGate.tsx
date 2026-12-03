@@ -1,21 +1,36 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import MoodyAvatar from "./MoodyAvatar";
 
 const GUEST_KEY = "moodify_guest";
+const GUEST_EVENT = "moodify-guest-change";
 const PUBLIC_PATHS = ["/about"];
+
+// 게스트 플래그를 외부 스토어로 구독 (effect에서 읽으면 게스트에게 매번 랜딩 화면이 깜빡임)
+function subscribeGuest(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(GUEST_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(GUEST_EVENT, callback);
+  };
+}
+
+function getGuestSnapshot() {
+  try {
+    return localStorage.getItem(GUEST_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 export default function AppGate({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
-  const [guestMode, setGuestMode] = useState(false);
-
-  useEffect(() => {
-    if (localStorage.getItem(GUEST_KEY) === "true") setGuestMode(true);
-  }, []);
+  const guestMode = useSyncExternalStore(subscribeGuest, getGuestSnapshot, () => false);
 
   // 공개 경로 → 게이트 없이 표시
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) return <>{children}</>;
@@ -65,8 +80,8 @@ export default function AppGate({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col items-center gap-3 landing-enter-4">
           <button
             onClick={() => {
-              localStorage.setItem(GUEST_KEY, "true");
-              setGuestMode(true);
+              try { localStorage.setItem(GUEST_KEY, "true"); } catch {}
+              window.dispatchEvent(new Event(GUEST_EVENT));
             }}
             className="px-12 py-3.5 rounded-full font-semibold text-lg text-pink transition-all duration-300 hover:scale-105 cursor-pointer backdrop-blur-xl border border-glass-border bg-surface shadow-[0_2px_20px_0_var(--color-glass-shadow),inset_0_0.5px_0_0_var(--color-glass-highlight)] hover:border-pink/40 hover:shadow-[0_4px_24px_0_rgba(201,114,130,0.15)] focus:outline-transparent"
           >

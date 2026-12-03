@@ -7,6 +7,7 @@ import { formatDuration } from "@/lib/spotify";
 import { usePlayer } from "@/lib/playerContext";
 import type { SpotifyTrack } from "@/lib/spotify";
 import { MdMusicNote } from "react-icons/md";
+import { activateOnKey } from "@/lib/a11y";
 
 interface PlaylistTrackItem extends SpotifyTrack {
   added_at?: string;
@@ -43,10 +44,8 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // tracks가 바뀌면 리셋
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [tracks]);
+  // 표시 개수 리셋은 부모가 플레이리스트 id를 key로 넘겨 처리한다
+  // (tracks 참조가 바뀔 때마다 리셋하면 나머지 트랙 로드 완료 시 스크롤 위치가 튄다)
 
   // IntersectionObserver로 무한 스크롤
   const loadMore = useCallback(() => {
@@ -87,9 +86,13 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
             track.album.images[0]?.url;
 
           return (
-            <button
+            // 안쪽에 아티스트/앨범 링크가 있어 <button> 대신 role="button" 사용
+            <div
               key={`${track.id}-${i}`}
+              role="button"
+              tabIndex={0}
               onClick={() => onPlay(track, i)}
+              onKeyDown={activateOnKey(() => onPlay(track, i))}
               className="grid grid-cols-[32px_1fr_60px] md:grid-cols-[32px_1fr_1fr_60px] lg:grid-cols-[32px_1fr_1fr_120px_60px] gap-3 px-4 py-2 rounded-md hover:bg-white/5 group w-full text-left transition-colors cursor-pointer"
             >
               {/* # / 재생 아이콘 */}
@@ -162,7 +165,7 @@ export default function PlaylistTrackTable({ tracks, onPlay }: Props) {
               <span className="flex items-center justify-end text-sm text-lightgray tabular-nums">
                 {formatDuration(track.duration_ms)}
               </span>
-            </button>
+            </div>
           );
         })}
       </div>

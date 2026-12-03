@@ -414,6 +414,13 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - Turbopack 환경에서 Node.js 코어 모듈(`fs`) import 금지
 - Next 16에서 `next lint` 제거 + ESLint 10은 `.eslintrc.json` 미지원 → `eslint.config.mjs`(flat config) + `eslint .` 사용 (2026-12-03)
 - eslint-plugin-react-hooks v7의 React Compiler 규칙(set-state-in-effect 등)은 기존 코드 44건에 걸려 warn으로 운용, 점진 정리 (2026-12-03)
+- 유저 토큰을 붙여 fetch하는 URL은 호스트·경로를 반드시 검증 — `?after=`로 받은 Spotify `next` URL을 그대로 fetch해 토큰이 외부로 나갈 수 있었음 (2026-12-03)
+- 서버 캐시 키는 email이 아닌 spotifyId 기준 + 유저별 데이터는 키에 유저 포함 (email은 빈 문자열일 수 있음) (2026-12-03)
+- 트랙 종료 감지는 rAF에 두지 않는다 — 백그라운드 탭에서 rAF가 멈춰 다음 곡으로 넘어가지 못함. 타이머 + SDK 상태 이벤트 사용 (2026-12-03)
+- interval을 거는 effect의 deps에 자주 바뀌는 값(progress 등)을 넣으면 타이머가 영원히 만료되지 않음 → ref로 최신 값 참조 (2026-12-03)
+- Bearer fallback(모바일용)은 Spotify에 토큰 발급 앱 확인 수단이 없어 타 앱 토큰을 구분할 수 없음 — 근본 해결은 자체 세션 토큰 (2026-12-03)
+- SW 오프라인 폴백은 레이아웃을 거치지 않는 정적 HTML로 — 레이아웃 경유 HTML에는 세션(accessToken)이 직렬화되어 캐시에 남음 (2026-12-03)
+- 인메모리 rate limit/캐시는 서버리스에서 인스턴스별 — 엄격한 한도가 필요하면 외부 저장소 필요 (2026-12-03)
 - 훅은 early return보다 위에서 호출 — for-you 페이지에서 조건부 훅 호출이 lint 깨진 동안 방치돼 있었음 (2026-12-03)
 
 ### 캐시 전략

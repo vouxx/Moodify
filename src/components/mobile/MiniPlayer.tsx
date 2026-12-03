@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { usePlayer } from "@/lib/playerContext";
 import { LuPlay, LuPause, LuSkipForward } from "react-icons/lu";
+import { activateOnKey } from "@/lib/a11y";
 
 export default function MiniPlayer() {
   const {
@@ -36,6 +37,10 @@ export default function MiniPlayer() {
       <div
         className="flex items-center gap-3 px-3 h-14 cursor-pointer"
         onClick={toggleMobileExpanded}
+        role="button"
+        tabIndex={0}
+        aria-label="플레이어 펼치기"
+        onKeyDown={activateOnKey(toggleMobileExpanded)}
       >
         {/* 앨범 아트 */}
         <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-lineblack">
@@ -72,6 +77,7 @@ export default function MiniPlayer() {
             e.stopPropagation();
             togglePlay();
           }}
+          aria-label={isPlaying ? "일시정지" : "재생"}
           className="w-11 h-11 flex items-center justify-center flex-shrink-0"
         >
           {isPlaying ? (
@@ -91,6 +97,7 @@ export default function MiniPlayer() {
             e.stopPropagation();
             next();
           }}
+          aria-label="다음 곡"
           className="w-9 h-11 flex items-center justify-center flex-shrink-0"
         >
           <LuSkipForward size={22} className="text-lightgray" />

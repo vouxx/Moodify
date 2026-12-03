@@ -6,6 +6,7 @@ import { getPlaylistFallback } from "@/lib/playlistFallback";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 30 * 60 * 1000; // 30분
+const VALID_TIME_RANGES = ["short_term", "medium_term", "long_term"];
 
 export async function GET(req: NextRequest) {
   const auth = await getAuthToken();
@@ -14,9 +15,20 @@ export async function GET(req: NextRequest) {
   }
 
   const timeRange = req.nextUrl.searchParams.get("time_range") || "medium_term";
-  const limit = req.nextUrl.searchParams.get("limit") || "50";
+  const limitParam = req.nextUrl.searchParams.get("limit") || "50";
+  const limitNum = Number(limitParam);
 
-  const cacheKey = `top-tracks:${auth.email}:${timeRange}`;
+  // Spotify URL 쿼리에 그대로 들어가는 값이므로 허용 값만 통과
+  if (
+    !VALID_TIME_RANGES.includes(timeRange) ||
+    !Number.isInteger(limitNum) || limitNum < 1 || limitNum > 50
+  ) {
+    return NextResponse.json({ error: "Invalid parameters" }, { status: 400 });
+  }
+  const limit = String(limitNum);
+
+  // limit이 다르면 결과도 다르므로 캐시 키에 포함
+  const cacheKey = `top-tracks:${auth.spotifyId}:${timeRange}:${limit}`;
   const cached = getCache<{ tracks: any[] }>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
@@ -37,7 +49,7 @@ export async function GET(req: NextRequest) {
 
     // 부족하면 플레이리스트에서 보충
     if (tracks.length < 10) {
-      const fallback = await getPlaylistFallback(auth.accessToken, auth.email);
+      const fallback = await getPlaylistFallback(auth.accessToken, auth.spotifyId);
       if (fallback) {
         const existingIds = new Set(tracks.map((t: any) => t.id));
         for (const t of fallback.tracks) {

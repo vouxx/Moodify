@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { clampString, clampStringArray, isPlainObject } from "@/lib/validate";
+
+const RATE_LIMIT = 20; // 유저당 분당 호출 수
+const RATE_WINDOW_MS = 60 * 1000;
+const MAX_MESSAGE_LENGTH = 1000;
+const MAX_ANSWER_LENGTH = 200;
+const VALID_MOODS = ["energetic", "calm", "happy", "sad", "romantic", "dreamy", "dark", "groovy", "epic", "nostalgic"];
+const VALID_FEELINGS = ["joyful", "melancholy", "focused", "relaxed", "workout", "lonely", "confident", "sleepy", "angry", "adventurous"];
+const VALID_SITUATIONS = ["studying", "driving", "cooking", "dating", "party", "morning", "latenight", "cafe", "travel", "gaming"];
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
@@ -29,17 +39,47 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Gemini API key not configured" }, { status: 500 });
   }
 
+  const limit = checkRateLimit(`moody-analyze:${auth.spotifyId}`, RATE_LIMIT, RATE_WINDOW_MS);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "요청이 너무 많아. 잠시 후 다시 시도해줘." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+    );
+  }
+
   try {
-    const body = await req.json();
-    const { answers, message, playlistContext } = body;
+    const body = await req.json().catch(() => null);
+    if (!isPlainObject(body)) {
+      return NextResponse.json({ error: "answers 또는 message 필요" }, { status: 400 });
+    }
+
+    // 프롬프트에 들어가는 모든 값은 문자열로 강제하고 길이를 제한한다 (비용·프롬프트 주입 완화)
+    const message = clampString(body.message, MAX_MESSAGE_LENGTH).trim();
+    const rawAnswers = isPlainObject(body.answers) ? body.answers : null;
+    const answers = rawAnswers
+      ? {
+          day: clampString(rawAnswers.day, MAX_ANSWER_LENGTH),
+          activity: clampString(rawAnswers.activity, MAX_ANSWER_LENGTH),
+          energy: clampString(rawAnswers.energy, MAX_ANSWER_LENGTH),
+          vibe: clampString(rawAnswers.vibe, MAX_ANSWER_LENGTH),
+          novelty: clampString(rawAnswers.novelty, MAX_ANSWER_LENGTH),
+        }
+      : null;
 
     // 플레이리스트 프로필이 있으면 컨텍스트에 추가
     let profileContext = "";
-    if (playlistContext?.topGenres?.length > 0) {
+    const playlistContext = isPlainObject(body.playlistContext) ? body.playlistContext : null;
+    const topGenres = clampStringArray(playlistContext?.topGenres, 10, 50);
+    if (topGenres.length > 0) {
+      const topArtistNames = clampStringArray(playlistContext?.topArtistNames, 5, 100);
+      const totalTracks =
+        typeof playlistContext?.totalTracks === "number" && Number.isFinite(playlistContext.totalTracks)
+          ? Math.max(0, Math.floor(playlistContext.totalTracks))
+          : 0;
       profileContext = `\n\n사용자의 플레이리스트 프로필:
-- 주요 장르: ${playlistContext.topGenres.join(", ")}
-- 자주 듣는 아티스트: ${(playlistContext.topArtistNames ?? []).slice(0, 5).join(", ")}
-- 총 ${playlistContext.totalTracks ?? 0}곡 보유
+- 주요 장르: ${topGenres.join(", ")}
+- 자주 듣는 아티스트: ${topArtistNames.join(", ")}
+- 총 ${totalTracks}곡 보유
 이 정보를 참고해서 사용자 취향에 맞는 추천을 해줘.`;
     }
 
@@ -86,16 +126,27 @@ export async function POST(req: NextRequest) {
 
     // JSON 파싱 (마크다운 코드블록 제거)
     const jsonStr = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-    const result = JSON.parse(jsonStr);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch {
+      parsed = null;
+    }
+    if (!isPlainObject(parsed)) {
+      console.error("[moody-analyze] Gemini 응답이 JSON 객체가 아님");
+      return NextResponse.json({ error: "AI 분석 실패" }, { status: 502 });
+    }
 
-    // 유효성 검증
-    const validMoods = ["energetic", "calm", "happy", "sad", "romantic", "dreamy", "dark", "groovy", "epic", "nostalgic"];
-    const validFeelings = ["joyful", "melancholy", "focused", "relaxed", "workout", "lonely", "confident", "sleepy", "angry", "adventurous"];
-
-    if (!validMoods.includes(result.mood)) result.mood = "calm";
-    if (!validFeelings.includes(result.feeling)) result.feeling = "relaxed";
-    if (!Array.isArray(result.genres)) result.genres = [];
-    result.genres = result.genres.slice(0, 3);
+    // 유효성 검증 — 모델 출력은 신뢰하지 않고 기대하는 필드만 골라서 반환
+    const result: { mood: string; feeling: string; situation?: string; genres: string[]; comment: string } = {
+      mood: VALID_MOODS.includes(parsed.mood as string) ? (parsed.mood as string) : "calm",
+      feeling: VALID_FEELINGS.includes(parsed.feeling as string) ? (parsed.feeling as string) : "relaxed",
+      genres: clampStringArray(parsed.genres, 3, 40),
+      comment: clampString(parsed.comment, 300),
+    };
+    if (VALID_SITUATIONS.includes(parsed.situation as string)) {
+      result.situation = parsed.situation as string;
+    }
 
     return NextResponse.json(result);
   } catch (err) {

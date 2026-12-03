@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { MdBarChart, MdTheaters, MdEmojiEvents, MdAccessTime } from "react-icons/md";
 import TasteOverview from "@/components/report/TasteOverview";
@@ -77,6 +77,9 @@ export default function ReportPage() {
 
   // 그룹 C: stats 데이터 (기간 필터)
   const [timeRange, setTimeRange] = useState<TimeRange>("long_term");
+  // 늦게 도착한 응답이 현재 선택된 기간의 데이터를 덮어쓰지 않도록 추적
+  const timeRangeRef = useRef<TimeRange>("long_term");
+  const statsRequestRef = useRef(0);
   const [tracks, setTracks] = useState<SpotifyTrack[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [statsLoading, setStatsLoading] = useState(true);
@@ -116,11 +119,15 @@ export default function ReportPage() {
   // 그룹 A: report fetch (SWR) — recentTracks + 초기 stats 데이터도 추출
   useEffect(() => {
     if (!session?.accessToken) return;
-    if (isClientCoolingDown()) { setReportLoading(false); return; }
     let cancelled = false;
 
-    fetch("/api/report")
-      .then((res) => { if (res.status === 429) { setClientCooldown(); return null; } return res.ok ? res.json() : null; })
+    // 쿨다운 중이면 요청 없이 캐시만 사용
+    const request: Promise<any> = isClientCoolingDown()
+      ? Promise.resolve(null)
+      : fetch("/api/report")
+          .then((res) => { if (res.status === 429) { setClientCooldown(); return null; } return res.ok ? res.json() : null; });
+
+    request
       .then((d) => {
         if (cancelled || !d) return;
         setReport(d);
@@ -133,8 +140,11 @@ export default function ReportPage() {
             images: a.image ? [{ url: a.image }] : [],
             genres: a.genres ?? [], popularity: 0,
           }));
-          setTracks(d.topTracks);
-          setArtists(mappedArtists);
+          // 그 사이 다른 기간을 선택했다면 화면은 건드리지 않고 캐시만 채운다
+          if (timeRangeRef.current === "long_term") {
+            setTracks(d.topTracks);
+            setArtists(mappedArtists);
+          }
           writeCache(CACHE_KEYS.stats("long_term"), { tracks: d.topTracks, artists: mappedArtists });
         }
       })
@@ -167,6 +177,7 @@ export default function ReportPage() {
 
   // 그룹 C: stats fetch (기간 변경 시만 lazy load)
   const fetchStats = useCallback(async (range: TimeRange) => {
+    const reqId = ++statsRequestRef.current;
     const cached = readCache<{ tracks: SpotifyTrack[]; artists: Artist[] }>(CACHE_KEYS.stats(range));
     if (cached) {
       setTracks(cached.tracks);
@@ -183,15 +194,20 @@ export default function ReportPage() {
       ]);
       const newTracks = tracksRes.ok ? (await tracksRes.json()).tracks ?? [] : [];
       const newArtists = artistsRes.ok ? (await artistsRes.json()).artists ?? [] : [];
+      if (tracksRes.ok && artistsRes.ok) {
+        writeCache(CACHE_KEYS.stats(range), { tracks: newTracks, artists: newArtists });
+      }
+      // 기간을 빠르게 바꾼 경우 이전 요청의 응답은 버린다
+      if (reqId !== statsRequestRef.current) return;
       setTracks(newTracks);
       setArtists(newArtists);
-      writeCache(CACHE_KEYS.stats(range), { tracks: newTracks, artists: newArtists });
     } catch {}
-    setStatsLoading(false);
+    if (reqId === statsRequestRef.current) setStatsLoading(false);
   }, []);
 
   const handleTimeRangeChange = useCallback((range: TimeRange) => {
     setTimeRange(range);
+    timeRangeRef.current = range;
     if (session?.accessToken) fetchStats(range);
   }, [session?.accessToken, fetchStats]);
 
@@ -253,7 +269,11 @@ export default function ReportPage() {
           />
         ) : reportLoading ? (
           <div className="h-24 rounded-2xl bg-white/5 animate-pulse" />
-        ) : null}
+        ) : (
+          <p className="p-4 rounded-2xl bg-lineblack text-sm text-lightgray">
+            취향 분석을 불러오지 못했어. 잠시 후 다시 들어와줘!
+          </p>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {report ? (

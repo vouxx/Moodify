@@ -13,6 +13,8 @@ import type { SpotifyTrack } from "@/lib/spotify";
 import { readCache, writeCache } from "@/lib/clientCache";
 import { shuffle } from "@/lib/utils";
 import { PlaylistSkeleton } from "@/components/common/Skeleton";
+import LoginRequired from "@/components/common/LoginRequired";
+import { useToast } from "@/components/common/Toast";
 
 interface PlaylistTrackItem extends SpotifyTrack {
   added_at?: string;
@@ -28,6 +30,8 @@ export default function PlaylistDetailPage() {
   const [tracks, setTracks] = useState<PlaylistTrackItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<"rate" | "notfound" | "forbidden" | "error" | null>(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (status !== "authenticated" || !id) return;
@@ -54,13 +58,21 @@ export default function PlaylistDetailPage() {
           if (retries > 0) {
             await new Promise((r) => setTimeout(r, 3000));
             if (!cancelled) return fetchPlaylist(retries - 1);
+            return;
           }
+          setLoadError("rate");
           return;
         }
-        if (!res.ok) return;
+        if (!res.ok) {
+          setLoadError(
+            res.status === 404 ? "notfound" : res.status === 401 || res.status === 403 ? "forbidden" : "error"
+          );
+          return;
+        }
         const data = await res.json();
         if (cancelled) return;
 
+        setLoadError(null);
         setPlaylist(data.playlist);
         setTracks(data.tracks ?? []);
         setLoading(false);
@@ -78,13 +90,16 @@ export default function PlaylistDetailPage() {
             setTracks(allTracks);
 
             // 전체 데이터 캐시
+            // state에 이미 들어간 data.playlist 객체를 직접 수정하지 않도록 복사
             const fullResult = {
-              playlist: data.playlist,
+              playlist: {
+                ...data.playlist,
+                totalDurationMs: allTracks.reduce(
+                  (sum: number, t: PlaylistTrackItem) => sum + t.duration_ms, 0,
+                ),
+              },
               tracks: allTracks,
             };
-            fullResult.playlist.totalDurationMs = allTracks.reduce(
-              (sum: number, t: PlaylistTrackItem) => sum + t.duration_ms, 0,
-            );
             writeCache(cacheKey, fullResult);
           } catch {
             // 추가 로딩 실패해도 첫 페이지는 유지
@@ -94,7 +109,9 @@ export default function PlaylistDetailPage() {
         } else {
           writeCache(cacheKey, data);
         }
-      } catch {}
+      } catch {
+        if (!cancelled) setLoadError("error");
+      }
     };
 
     fetchPlaylist().finally(() => { if (!cancelled) setLoading(false); });
@@ -131,16 +148,26 @@ export default function PlaylistDetailPage() {
       if (res.ok) {
         window.dispatchEvent(new CustomEvent("playlist-deleted", { detail: id }));
         router.push("/");
+      } else {
+        showToast("플레이리스트를 삭제하지 못했어요");
       }
-    } catch {}
+    } catch {
+      showToast("플레이리스트를 삭제하지 못했어요");
+    }
   };
 
+  if (status === "unauthenticated") return <LoginRequired message="플레이리스트를 보려면 Spotify 로그인이 필요해" />;
   if (loading) return <PlaylistSkeleton />;
 
   if (!playlist) {
+    const errorMessage =
+      loadError === "notfound" ? "플레이리스트를 찾을 수 없어요"
+      : loadError === "forbidden" ? "이 플레이리스트를 볼 수 있는 권한이 없어요. 다시 로그인해 보세요"
+      : loadError === "rate" ? "Spotify 요청이 너무 많아서 잠시 쉬고 있어요"
+      : "플레이리스트를 불러오지 못했어요";
     return (
       <div className="text-center mt-20">
-        <p className="text-lightgray mb-3">Spotify 요청이 너무 많아서 잠시 쉬고 있어요</p>
+        <p className="text-lightgray mb-3">{errorMessage}</p>
         <button
           onClick={() => window.location.reload()}
           className="px-4 py-2 rounded-full text-sm bg-white/10 hover:bg-white/20 transition-colors"
@@ -155,7 +182,7 @@ export default function PlaylistDetailPage() {
     <div className="pb-4">
       <PlaylistHeader playlist={playlist} />
       <PlaylistActionBar onPlayAll={handlePlayAll} onShuffle={handleShuffle} tracks={tracks} onDelete={handleDelete} />
-      <PlaylistTrackTable tracks={tracks} onPlay={handleTrackPlay} />
+      <PlaylistTrackTable key={id} tracks={tracks} onPlay={handleTrackPlay} />
       {loadingMore && (
         <div className="flex items-center justify-center py-4">
           <div className="w-5 h-5 border-2 border-lightgray border-t-white rounded-full animate-spin mr-2" />

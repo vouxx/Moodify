@@ -54,7 +54,7 @@ export default function MobileLibrary({ open, onClose }: Props) {
       <div className="relative mt-auto bg-[#1a1825] rounded-t-2xl max-h-[75vh] flex flex-col animate-slide-up">
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/5 shrink-0">
           <h2 className="text-base font-bold">내 플레이리스트</h2>
-          <button onClick={onClose} className="text-lightgray hover:text-white p-1">
+          <button onClick={onClose} aria-label="닫기" className="text-lightgray hover:text-white p-1">
             <LuX size={22} />
           </button>
         </div>

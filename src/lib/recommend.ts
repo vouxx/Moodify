@@ -418,6 +418,18 @@ const SITUATION_KEYWORDS: Record<string, string> = {
   latenight: "late night", cafe: "cafe", travel: "travel", gaming: "gaming hype",
 };
 
+/** 추천 옵션별 허용 값 목록 — API 라우트에서 쿼리 파라미터 검증에 사용 */
+export const RECOMMENDATION_OPTION_VALUES = {
+  mood: Object.keys(MOOD_MAP) as Mood[],
+  weather: Object.keys(WEATHER_MAP) as WeatherCondition[],
+  feeling: Object.keys(FEELING_MAP) as Feeling[],
+  situation: Object.keys(SITUATION_MAP) as Situation[],
+  genre: Object.keys(GENRE_MAP) as Genre[],
+  region: Object.keys(REGION_MAP) as Region[],
+  decade: Object.keys(DECADE_MAP) as Decade[],
+  tempo: Object.keys(TEMPO_MAP) as Tempo[],
+};
+
 export function buildRecommendationParams(options: {
   mood?: Mood;
   weather?: WeatherCondition;

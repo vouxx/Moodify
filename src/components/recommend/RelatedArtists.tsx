@@ -23,11 +23,12 @@ export default function RelatedArtists({ artists }: Props) {
     setHiddenIds((prev) => new Set(prev).add(artist.id));
 
     try {
-      await fetch("/api/user/blacklist", {
+      const res = await fetch("/api/user/blacklist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type: "artist", id: artist.id, name: artist.name }),
       });
+      if (!res.ok) throw new Error(`blacklist ${res.status}`);
       showToast(`${artist.name} 추천에서 제외됨`);
     } catch {
       // 롤백

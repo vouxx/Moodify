@@ -20,6 +20,11 @@ export default function SmartContinueToast() {
   const [visible, setVisible] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const dismiss = () => {
+    setVisible(false);
+    setTimeout(() => setSmartContinuePrompt(false), 300);
+  };
+
   useEffect(() => {
     if (smartContinuePrompt) {
       setVisible(true);
@@ -32,11 +37,6 @@ export default function SmartContinueToast() {
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [smartContinuePrompt]);
-
-  const dismiss = () => {
-    setVisible(false);
-    setTimeout(() => setSmartContinuePrompt(false), 300);
-  };
 
   const handleContinue = async () => {
     if (loading) return;

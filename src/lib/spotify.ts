@@ -49,14 +49,21 @@ async function _spotifyFetchInner(url: string, options: RequestInit): Promise<Re
   const isCorePath = shortUrl.startsWith("/me/");
   const cooldownRemaining = _cooldownUntil - Date.now();
 
+  // 403 블록은 조회(GET)에만 적용한다.
+  // 쓰기 요청의 403은 "남의 플레이리스트 수정" 같은 유저별 권한 문제라서,
+  // 전역으로 막으면 한 유저의 실패가 다른 유저(소유자)의 요청까지 차단하게 된다.
+  const isReadRequest = (options.method ?? "GET").toUpperCase() === "GET";
+
   // 403 블록된 경로 체크
   const pathPrefix = shortUrl.split("?")[0];
-  for (const [prefix, unblockAt] of _403blockedPaths) {
-    if (pathPrefix.startsWith(prefix)) {
-      if (Date.now() < unblockAt) {
-        return new Response(JSON.stringify({ error: "path_blocked_403" }), { status: 403 });
+  if (isReadRequest) {
+    for (const [prefix, unblockAt] of _403blockedPaths) {
+      if (pathPrefix.startsWith(prefix)) {
+        if (Date.now() < unblockAt) {
+          return new Response(JSON.stringify({ error: "path_blocked_403" }), { status: 403 });
+        }
+        _403blockedPaths.delete(prefix);
       }
-      _403blockedPaths.delete(prefix);
     }
   }
 
@@ -73,7 +80,7 @@ async function _spotifyFetchInner(url: string, options: RequestInit): Promise<Re
 
     // 403 처리: 해당 경로 prefix 5분간 블록
     if (res.status === 403 && !isCorePath) {
-      _403blockedPaths.set(pathPrefix, Date.now() + 5 * 60 * 1000);
+      if (isReadRequest) _403blockedPaths.set(pathPrefix, Date.now() + 5 * 60 * 1000);
       return res;
     }
 

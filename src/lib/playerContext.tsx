@@ -48,11 +48,11 @@ interface PlayerState {
   analysisData: SpotifyTrack[] | null;
   audioFeatures: AudioFeatures | null;
   isMobileExpanded: boolean;
-  isVisualizerOpen: boolean;
   crossfadeDuration: number;
   djMode: boolean;
   smartContinuePrompt: boolean;
   lastPlayedRestored: boolean;
+  playerError: string | null;
 }
 
 interface PlayerActions {
@@ -70,18 +70,18 @@ interface PlayerActions {
   toggleLeftSidebar: () => void;
   setLeftSidebarWidth: (width: number) => void;
   toggleFullscreen: () => void;
-  togglePip: () => void;
+  setPip: (open: boolean) => void;
   playQueueIndex: (index: number) => void;
   reorderQueue: (oldIndex: number, newIndex: number) => void;
   removeFromQueue: (index: number) => void;
   setRightPanelTab: (tab: "queue" | "lyrics" | "analysis") => void;
   setAnalysisData: (tracks: SpotifyTrack[] | null) => void;
   toggleMobileExpanded: () => void;
-  toggleVisualizer: () => void;
   setCrossfadeDuration: (duration: number) => void;
   toggleDjMode: () => void;
   setSmartContinuePrompt: (show: boolean) => void;
   appendToQueueAndPlay: (tracks: SpotifyTrack[]) => void;
+  clearPlayerError: () => void;
 }
 
 type PlayerContextValue = PlayerState & PlayerActions;
@@ -117,13 +117,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [isPip, setIsPip] = useState(false);
   const [rightPanelTab, setRightPanelTabState] = useState<"queue" | "lyrics" | "analysis">("queue");
   const [analysisData, setAnalysisDataState] = useState<SpotifyTrack[] | null>(null);
-  const [audioFeatures, setAudioFeatures] = useState<AudioFeatures | null>(null);
-  const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
+  const [audioFeaturesState, setAudioFeaturesState] = useState<(AudioFeatures & { trackId: string }) | null>(null);
   const [crossfadeDuration, setCrossfadeDurationState] = useState(0);
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
   const [djMode, setDjMode] = useState(false);
   const [smartContinuePrompt, setSmartContinuePrompt] = useState(false);
   const [lastPlayedRestored, setLastPlayedRestored] = useState(false);
+  const [playerError, setPlayerError] = useState<string | null>(null);
+  // 복원 직후 1회 재저장을 건너뛰기 위한 플래그 (UI용 lastPlayedRestored와 분리)
+  const skipNextSaveRef = useRef(false);
   const lastPlayedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const djFetchingRef = useRef(false);
   const previousVolumeRef = useRef(100);
@@ -131,7 +133,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const currentTrack = currentIndex >= 0 ? queue[currentIndex] ?? null : null;
   const accessToken = session?.accessToken;
+  const hasToken = !!accessToken;
   const accessTokenRef = useRef(accessToken);
+  const endHandledRef = useRef(false);
+  const durationRef = useRef(0);
+  const handleEndedRef = useRef<() => void>(() => {});
   const prefsLoadedRef = useRef(false);
   const prefsAppliedRef = useRef(false);
   const savePrefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -146,9 +152,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!session || prefsLoadedRef.current) return;
     prefsLoadedRef.current = true;
     fetchPreferences()
-      .then((data: any) => {
-        if (!data?.preferences) return;
-        const p = data.preferences;
+      .then((data) => {
+        if (!data?.preferences) {
+          // 로드 실패: 기본값으로 서버 설정을 덮어쓰지 않도록 저장은 막아 두고, 다음 세션 갱신 때 다시 시도
+          prefsLoadedRef.current = false;
+          return;
+        }
+        const p = data.preferences as Record<string, unknown>;
         if (typeof p.volume === "number") {
           setVolumeState(p.volume);
           volumeRef.current = p.volume;
@@ -161,8 +171,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (typeof p.djMode === "boolean") setDjMode(p.djMode);
         // 로드된 값이 적용된 후에만 저장 활성화 (초기값 덮어쓰기 방지)
         setTimeout(() => { prefsAppliedRef.current = true; }, 500);
-      })
-      .catch(() => { prefsAppliedRef.current = true; });
+      });
   }, [session]);
 
   // 셔플/반복/볼륨/크로스페이드 변경 시 MongoDB에 저장 (디바운스)
@@ -186,6 +195,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (last && last.queue.length > 0) {
       setQueue(last.queue);
       setCurrentIndex(last.index >= 0 ? last.index : 0);
+      skipNextSaveRef.current = true;
       setLastPlayedRestored(true);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,7 +205,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!currentTrack || !session) return;
     // 복원 직후 재저장 방지
-    if (lastPlayedRestored) { setLastPlayedRestored(false); return; }
+    if (skipNextSaveRef.current) { skipNextSaveRef.current = false; return; }
     if (lastPlayedTimerRef.current) clearTimeout(lastPlayedTimerRef.current);
     lastPlayedTimerRef.current = setTimeout(() => {
       saveLastPlayed({ track: currentTrack, queue, index: currentIndex });
@@ -204,8 +214,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [currentTrack?.id, session]);
 
   // SDK 스크립트 로드 + Player 초기화
+  // 토큰 값 자체가 아니라 유무에만 의존 (갱신 때마다 플레이어를 재생성하면 재생이 끊김)
   useEffect(() => {
-    if (!accessToken) return;
+    if (!hasToken) return;
 
     const initPlayer = () => {
       const player = new window.Spotify.Player({
@@ -227,31 +238,50 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       player.addListener("initialization_error", ({ message }) => {
         console.error("[SDK] Init error:", message);
+        setPlayerError("이 브라우저에서는 플레이어를 시작할 수 없어요.");
       });
 
       player.addListener("authentication_error", ({ message }) => {
         console.error("[SDK] Auth error:", message);
+        setPlayerError("Spotify 인증에 실패했어요. 다시 로그인해 주세요.");
       });
 
       player.addListener("account_error", ({ message }) => {
         console.error("[SDK] Account error (Premium required):", message);
+        setPlayerError("Spotify Premium 계정에서만 재생할 수 있어요.");
       });
 
       player.addListener("player_state_changed", (state) => {
         if (!state) {
           // SDK disconnected — attempt reconnect
-          player.connect();
+          player.connect().catch(() => {});
           return;
         }
+        // 곡이 자연 종료되면 SDK가 position 0 + paused 상태를 보낸다.
+        // 타이머가 종료 시점(백그라운드 탭 스로틀 등)을 놓친 경우 여기서 다음 곡으로 넘긴다.
+        const endedNaturally =
+          state.paused &&
+          state.position === 0 &&
+          durationRef.current > 0 &&
+          progressRef.current >= durationRef.current - 3 &&
+          !endHandledRef.current;
         setIsPlaying(!state.paused);
         progressRef.current = state.position / 1000;
         setProgress(progressRef.current);
+        durationRef.current = state.duration / 1000;
         setDuration(state.duration / 1000);
+        if (endedNaturally) {
+          endHandledRef.current = true;
+          handleEndedRef.current();
+        }
       });
 
       player.connect().then((success) => {
-        if (!success) console.error("[SDK] Failed to connect");
-      });
+        if (!success) {
+          console.error("[SDK] Failed to connect");
+          setPlayerError("플레이어 연결에 실패했어요.");
+        }
+      }).catch(() => {});
       playerRef.current = player;
     };
 
@@ -273,48 +303,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       deviceIdRef.current = null;
       setSdkReady(false);
     };
-  }, [accessToken]);
+  }, [hasToken]);
 
-  // Progress 업데이트: rAF 기반 로컬 카운터 (SDK 호출 최소화)
-  // ref로 실시간 추적, state는 250ms마다 동기화 (리렌더 최소화)
-  const endHandledRef = useRef(false);
-  const durationRef = useRef(duration);
-  durationRef.current = duration;
-
-  useEffect(() => {
-    endHandledRef.current = false;
-  }, [currentIndex]);
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    let raf: number;
-    let lastTime = performance.now();
-    let lastSync = 0;
-    const tick = () => {
-      const now = performance.now();
-      const delta = (now - lastTime) / 1000;
-      lastTime = now;
-      progressRef.current += delta;
-
-      // UI state는 250ms마다 동기화
-      if (now - lastSync > 250) {
-        lastSync = now;
-        setProgress(progressRef.current);
-      }
-
-      // 트랙 종료 감지 (ref 기반, state 의존 없음)
-      const dur = durationRef.current;
-      if (dur > 0 && progressRef.current >= dur - 0.5 && !endHandledRef.current) {
-        endHandledRef.current = true;
-        handleEnded();
-      }
-
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying]);
+  // 다음에 재생할 인덱스. 더 넘어갈 곡이 없으면 null
+  const getNextIndex = useCallback((): number | null => {
+    if (queue.length === 0) return null;
+    if (shuffle && queue.length > 1) {
+      // 셔플: 현재 곡을 제외하고 랜덤 선택
+      let nextIdx: number;
+      do {
+        nextIdx = Math.floor(Math.random() * queue.length);
+      } while (nextIdx === currentIndex);
+      return nextIdx;
+    }
+    const nextIdx = currentIndex + 1;
+    if (nextIdx < queue.length) return nextIdx;
+    return repeat === "all" ? 0 : null;
+  }, [queue.length, currentIndex, shuffle, repeat]);
 
   const handleEnded = useCallback(() => {
     if (repeat === "one") {
@@ -329,7 +334,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               Authorization: `Bearer ${accessTokenRef.current}`,
             },
             body: JSON.stringify({ uris: [track.uri] }),
-          });
+          }).catch((err) => console.error("[SDK] Play error:", err));
         }
       }
       progressRef.current = 0;
@@ -365,45 +370,87 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    setCurrentIndex((prev) => {
-      let nextIdx: number;
-      if (shuffle) {
-        // 셔플: 현재 곡을 제외하고 랜덤 선택
-        if (queue.length <= 1) return prev;
-        do {
-          nextIdx = Math.floor(Math.random() * queue.length);
-        } while (nextIdx === prev);
-      } else {
-        nextIdx = prev + 1;
+    const nextIdx = getNextIndex();
+    if (nextIdx === null) {
+      // 큐의 끝: 같은 곡을 다시 틀지 않도록 playId는 올리지 않는다
+      // 스마트 이어듣기: DJ 모드 OFF + 반복 OFF → 이어듣기 제안
+      if (!djMode && repeat === "off") {
+        setSmartContinuePrompt(true);
+      }
+      setIsPlaying(false);
+      return;
+    }
+    // 새 곡의 SDK 상태가 도착하기 전에 이전 곡의 진행 시간으로 종료가 다시 감지되지 않도록 리셋
+    progressRef.current = 0;
+    setProgress(0);
+    setCurrentIndex(nextIdx);
+    setPlayId((n) => n + 1);
+  }, [repeat, queue, currentIndex, djMode, getNextIndex]);
+
+  // 타이머/SDK 콜백에서 항상 최신 handleEnded(반복/셔플/DJ/큐 상태)를 쓰도록 ref로 보관
+  useEffect(() => {
+    handleEndedRef.current = handleEnded;
+  }, [handleEnded]);
+
+  // Progress 업데이트: rAF 기반 로컬 카운터 (SDK 호출 최소화)
+  // ref로 실시간 추적, state는 250ms마다 동기화 (리렌더 최소화)
+  useEffect(() => {
+    if (!isPlaying) return;
+    let raf: number;
+    let lastTime = performance.now();
+    let lastSync = 0;
+    const advance = () => {
+      const now = performance.now();
+      progressRef.current += (now - lastTime) / 1000;
+      lastTime = now;
+      return now;
+    };
+    const tick = () => {
+      const now = advance();
+
+      // UI state는 250ms마다 동기화
+      if (now - lastSync > 250) {
+        lastSync = now;
+        setProgress(progressRef.current);
       }
 
-      if (nextIdx >= queue.length) {
-        if (repeat === "all") return 0;
-        // 스마트 이어듣기: DJ 모드 OFF + 반복 OFF → 이어듣기 제안
-        if (!djMode && repeat === "off") {
-          setSmartContinuePrompt(true);
-        }
-        setIsPlaying(false);
-        return prev;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    // 트랙 종료 감지는 타이머로 (rAF는 백그라운드 탭에서 멈추므로 다음 곡으로 넘어가지 못함)
+    const endTimer = setInterval(() => {
+      advance();
+      const dur = durationRef.current;
+      if (dur > 0 && progressRef.current >= dur - 0.5 && !endHandledRef.current) {
+        endHandledRef.current = true;
+        handleEndedRef.current();
       }
-      return nextIdx;
-    });
-    setPlayId((n) => n + 1);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repeat, shuffle, queue, currentIndex, djMode]);
+    }, 250);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(endTimer);
+    };
+  }, [isPlaying]);
 
   // playId 변경 시 Spotify API로 재생 (playTrack/next/prev에서만 트리거)
   useEffect(() => {
-    if (playId === 0 || currentIndex < 0 || !accessToken || !sdkReady || !deviceIdRef.current) return;
+    const token = accessTokenRef.current;
+    if (playId === 0 || currentIndex < 0 || !token || !sdkReady || !deviceIdRef.current) return;
 
     const track = queue[currentIndex];
     if (!track) return;
+
+    // 새 재생 시작: 이전 곡의 진행 시간/종료 플래그가 남아 종료가 잘못 감지되지 않도록 초기화
+    progressRef.current = 0;
+    endHandledRef.current = false;
 
     fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceIdRef.current}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ uris: [track.uri] }),
     }).then((res) => {
@@ -411,10 +458,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setIsPlaying(true);
       } else {
         console.error("[SDK] Play failed:", res.status, res.statusText);
+        setPlayerError(
+          res.status === 401
+            ? "Spotify 세션이 만료됐어요. 다시 로그인해 주세요."
+            : res.status === 403
+              ? "이 곡을 재생할 수 없어요. Spotify Premium 계정인지 확인해 주세요."
+              : res.status === 429
+                ? "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."
+                : "재생에 실패했어요. 잠시 후 다시 시도해 주세요."
+        );
       }
-    }).catch((err) => console.error("[SDK] Play error:", err));
+    }).catch((err) => {
+      console.error("[SDK] Play error:", err);
+      setPlayerError("네트워크 문제로 재생하지 못했어요.");
+    });
+  // 토큰은 ref로 읽는다 (갱신될 때마다 현재 곡이 처음부터 다시 재생되는 것 방지)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playId, accessToken, sdkReady]);
+  }, [playId, sdkReady]);
 
   const loadQueue = useCallback((tracks: SpotifyTrack[]) => {
     setQueue(tracks);
@@ -422,6 +482,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const playTrack = useCallback(
     (track: SpotifyTrack, newQueue?: SpotifyTrack[]) => {
+      if (!accessTokenRef.current) setPlayerError("Spotify로 로그인하면 재생할 수 있어요.");
       if (newQueue) {
         // 클릭한 트랙부터 시작하도록 큐 회전: [13,14,...,20,1,2,...,12]
         const idx = newQueue.findIndex((t) => t.id === track.id);
@@ -446,6 +507,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const togglePlay = useCallback(() => {
+    // 복원된 '이전에 듣던 곡'은 아직 SDK에 로드된 적이 없으므로 표시된 곡을 직접 재생
+    if (playId === 0 && currentIndex >= 0 && !isPlaying) {
+      if (!accessTokenRef.current) setPlayerError("Spotify로 로그인하면 재생할 수 있어요.");
+      setPlayId((n) => n + 1);
+      return;
+    }
+
     const player = playerRef.current;
     if (!player) return;
 
@@ -471,7 +539,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }).catch(() => {});
 
         // Attempt SDK reconnect for future calls
-        player.connect();
+        player.connect().catch(() => {});
       }
     }).catch(() => {
       // getCurrentState failed — try REST API
@@ -490,30 +558,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (res.ok) setIsPlaying(!isPlaying);
       }).catch(() => {});
     });
-  }, [isPlaying]);
+  }, [isPlaying, playId, currentIndex]);
 
   const next = useCallback(() => {
-    if (queue.length === 0) return;
-
-    setCurrentIndex((prev) => {
-      let nextIdx: number;
-      if (shuffle) {
-        if (queue.length <= 1) return prev;
-        do {
-          nextIdx = Math.floor(Math.random() * queue.length);
-        } while (nextIdx === prev);
-      } else {
-        nextIdx = prev + 1;
-      }
-
-      if (nextIdx >= queue.length) {
-        if (repeat === "all") return 0;
-        return prev;
-      }
-      return nextIdx;
-    });
+    const nextIdx = getNextIndex();
+    // 마지막 곡(반복 OFF)에서는 현재 곡을 재시작하지 않는다
+    if (nextIdx === null) return;
+    setCurrentIndex(nextIdx);
     setPlayId((n) => n + 1);
-  }, [queue.length, shuffle, repeat]);
+  }, [getNextIndex]);
 
   const seek = useCallback((time: number) => {
     playerRef.current?.seek(time * 1000);
@@ -554,6 +607,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [volume, setVolume]);
 
   const playQueueIndex = useCallback((index: number) => {
+    if (!accessTokenRef.current) setPlayerError("Spotify로 로그인하면 재생할 수 있어요.");
     setCurrentIndex(index);
     setPlayId((n) => n + 1);
   }, []);
@@ -574,13 +628,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const removeFromQueue = useCallback((index: number) => {
+    if (index < 0 || index >= queue.length) return;
     setQueue((prev) => prev.filter((_, i) => i !== index));
-    setCurrentIndex((prevIdx) => {
-      if (index < prevIdx) return prevIdx - 1;
-      if (index === prevIdx) return prevIdx;
-      return prevIdx;
-    });
-  }, []);
+    if (index < currentIndex) {
+      setCurrentIndex(currentIndex - 1);
+    } else if (index === currentIndex) {
+      // 현재 곡을 삭제: 표시와 실제 재생이 어긋나지 않도록 그 자리에 온 곡을 재생
+      const remaining = queue.length - 1;
+      if (remaining === 0) {
+        playerRef.current?.pause().catch(() => {});
+        setCurrentIndex(-1);
+        setIsPlaying(false);
+      } else {
+        setCurrentIndex(Math.min(index, remaining - 1));
+        // 재생한 적 없는 복원 상태(playId 0)에서는 자동 재생하지 않는다
+        if (playId > 0) setPlayId((n) => n + 1);
+      }
+    }
+  }, [queue.length, currentIndex, playId]);
 
   const setRightPanelTab = useCallback((tab: "queue" | "lyrics" | "analysis") => {
     setRightPanelTabState(tab);
@@ -609,7 +674,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   const toggleMobileExpanded = useCallback(() => setIsMobileExpanded((s) => !s), []);
-  const toggleVisualizer = useCallback(() => setIsVisualizerOpen((s) => !s), []);
   const setCrossfadeDuration = useCallback((d: number) => setCrossfadeDurationState(d), []);
 
   const toggleShuffle = useCallback(() => setShuffle((s) => !s), []);
@@ -619,12 +683,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const setLeftSidebarWidth = useCallback((width: number) => setLeftSidebarWidthState(width), []);
 
   const toggleFullscreen = useCallback(() => {
+    // 실제 전환 결과는 fullscreenchange 리스너가 반영 (거부되면 상태를 되돌림)
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
       setIsFullscreen(true);
+      document.documentElement.requestFullscreen().catch(() => setIsFullscreen(false));
     } else {
-      document.exitFullscreen();
       setIsFullscreen(false);
+      document.exitFullscreen().catch(() => setIsFullscreen(!!document.fullscreenElement));
     }
   }, []);
 
@@ -637,38 +702,39 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
 
-  const togglePip = useCallback(() => setIsPip((s) => !s), []);
+  const setPip = useCallback((open: boolean) => setIsPip(open), []);
+  const clearPlayerError = useCallback(() => setPlayerError(null), []);
 
   // 트랙 변경 시 audio features fetch (sessionStorage 캐시)
+  const currentTrackId = currentTrack?.id;
   useEffect(() => {
-    if (!currentTrack?.id) {
-      setAudioFeatures(null);
-      return;
-    }
+    if (!currentTrackId) return;
     let cancelled = false;
-    const cacheKey = `af_${currentTrack.id}`;
+    const cacheKey = `af_${currentTrackId}`;
 
-    // 캐시 확인
-    const cached = readCache<{ tempo: number; energy: number }>(cacheKey);
-    if (cached) {
-      setAudioFeatures({ tempo: cached.tempo, energy: cached.energy });
-      return;
-    }
-
-    fetch(`/api/audio-features/${currentTrack.id}`)
-      .then((res) => res.ok ? res.json() : null)
+    Promise.resolve(readCache<{ tempo: number; energy: number }>(cacheKey))
+      .then((cached) => {
+        if (cached) return cached;
+        return fetch(`/api/audio-features/${currentTrackId}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data?.tempo != null) writeCache(cacheKey, data);
+            return data;
+          });
+      })
       .then((data) => {
-        if (cancelled) return;
-        if (data?.tempo != null) {
-          setAudioFeatures({ tempo: data.tempo, energy: data.energy });
-          writeCache(cacheKey, data);
-        } else {
-          setAudioFeatures(null);
-        }
+        if (cancelled || data?.tempo == null) return;
+        setAudioFeaturesState({ trackId: currentTrackId, tempo: data.tempo, energy: data.energy });
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [currentTrack?.id]);
+  }, [currentTrackId]);
+
+  // 다른 곡의 값이 남아 보이지 않도록 현재 곡의 것만 노출
+  const audioFeatures: AudioFeatures | null =
+    audioFeaturesState && audioFeaturesState.trackId === currentTrackId
+      ? { tempo: audioFeaturesState.tempo, energy: audioFeaturesState.energy }
+      : null;
 
   // 큐에 트랙이 추가되면 사이드바 자동 열기
   useEffect(() => {
@@ -707,11 +773,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         rightPanelTab,
         analysisData,
         audioFeatures,
-        isVisualizerOpen,
         crossfadeDuration,
         djMode,
         smartContinuePrompt,
-        lastPlayedRestored,
+        // 이번 세션에서 아직 아무것도 재생하지 않은 동안만 '복원됨'으로 표시
+        lastPlayedRestored: lastPlayedRestored && playId === 0,
+        playerError,
         playTrack,
         loadQueue,
         togglePlay,
@@ -726,18 +793,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         toggleLeftSidebar,
         setLeftSidebarWidth,
         toggleFullscreen,
-        togglePip,
+        setPip,
         toggleMobileExpanded,
         playQueueIndex,
         reorderQueue,
         removeFromQueue,
         setRightPanelTab,
         setAnalysisData,
-        toggleVisualizer,
         setCrossfadeDuration,
         toggleDjMode,
         setSmartContinuePrompt,
         appendToQueueAndPlay,
+        clearPlayerError,
       }}
     >
       {children}

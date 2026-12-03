@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c97282">
+<meta name="robots" content="noindex">
+<title>오프라인 | Moodify</title>
+<style>
+  :root { color-scheme: light dark; --bg: #e0d2e5; --fg: #1a1025; --sub: #7a6b8a; --btn-bg: #ffffff; --btn-fg: #c97282; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0d14; --fg: #ffffff; --sub: #a7a7a7; --btn-bg: #c97282; --btn-fg: #ffffff; }
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 16px; text-align: center; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .avatar {
+    width: 112px; height: 112px; border-radius: 50%; margin-bottom: 24px;
+    background: conic-gradient(#F7CAC9, #c97282, #92A8D1, #F7CAC9);
+    -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
+            mask: radial-gradient(circle, transparent 58%, #000 60%);
+    animation: spin 3s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .avatar { animation: none; } }
+  h1 { font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  p { font-size: 14px; color: var(--sub); margin: 0 0 16px; }
+  button {
+    padding: 10px 24px; border: 0; border-radius: 9999px; cursor: pointer;
+    background: var(--btn-bg); color: var(--btn-fg); font-size: 14px; font-weight: 600; font-family: inherit;
+  }
+</style>
+</head>
+<body>
+  <div class="avatar" aria-hidden="true"></div>
+  <h1>오프라인이야...</h1>
+  <p>인터넷 연결이 끊겼어. 다시 연결되면 음악 듣자!</p>
+  <button type="button" onclick="location.reload()">다시 시도</button>
+</body>
+</html>

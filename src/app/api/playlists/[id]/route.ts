@@ -1,10 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { getCache, setCache } from "@/lib/cache";
+import { isSpotifyId } from "@/lib/validate";
 import type { SpotifyTrack } from "@/lib/spotify";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 15 * 60 * 1000; // 15분
+const MAX_EXTRA_PAGES = 100; // 추가 페이지 루프 상한 (next가 끝나지 않는 경우 방지)
+
+/**
+ * 페이지네이션 URL이 해당 플레이리스트의 Spotify API 경로인지 확인.
+ * 이 URL로 유저의 access token이 전송되므로 다른 호스트/경로는 절대 허용하지 않는다.
+ */
+function toPlaylistPageUrl(raw: unknown, playlistId: string): string | null {
+  if (typeof raw !== "string" || raw.length > 2000) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.host !== "api.spotify.com") return null;
+    if (url.username || url.password) return null;
+    // pathname은 URL 파서가 "../"를 정규화한 뒤의 값
+    if (!url.pathname.startsWith(`/v1/playlists/${playlistId}/`)) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
 
 function extractTrack(item: any): (SpotifyTrack & { added_at?: string }) | null {
   const track = item?.track ?? item?.item ?? item;
@@ -50,15 +70,23 @@ export async function GET(
   }
 
   const { id } = await params;
+  if (!isSpotifyId(id)) {
+    return NextResponse.json({ error: "Invalid playlist id" }, { status: 400 });
+  }
   const after = request.nextUrl.searchParams.get("after");
 
   // after 파라미터가 있으면 추가 트랙만 반환 (2차 요청)
   if (after) {
-    return fetchRemainingTracks(after, auth.accessToken);
+    const startUrl = toPlaylistPageUrl(after, id);
+    if (!startUrl) {
+      return NextResponse.json({ error: "Invalid after" }, { status: 400 });
+    }
+    return fetchRemainingTracks(startUrl, id, auth.accessToken);
   }
 
   // 전체 캐시가 있으면 바로 반환
-  const cacheKey = `playlist:${id}`;
+  // 비공개 플레이리스트가 다른 유저에게 캐시로 노출되지 않도록 유저별 키 사용
+  const cacheKey = `playlist:${auth.spotifyId}:${id}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
@@ -119,12 +147,14 @@ export async function GET(
 }
 
 /** 나머지 트랙 페이지네이션 (2차 요청) */
-async function fetchRemainingTracks(startUrl: string, accessToken: string) {
+async function fetchRemainingTracks(startUrl: string, playlistId: string, accessToken: string) {
   const headers = { Authorization: `Bearer ${accessToken}` };
   const allTracks: (SpotifyTrack & { added_at?: string })[] = [];
 
   let nextUrl: string | null = startUrl;
-  while (nextUrl) {
+  let pages = 0;
+  while (nextUrl && pages < MAX_EXTRA_PAGES) {
+    pages++;
     const res = await fetchWithRetry(nextUrl, headers);
     if (!res.ok) break;
     const page = await res.json();
@@ -135,7 +165,8 @@ async function fetchRemainingTracks(startUrl: string, accessToken: string) {
       .map(extractTrack)
       .filter((t: any): t is SpotifyTrack & { added_at?: string } => t !== null);
     allTracks.push(...tracks);
-    nextUrl = page.next ?? null;
+    // 응답의 next도 같은 기준으로 검증한 뒤에만 따라간다
+    nextUrl = toPlaylistPageUrl(page.next, playlistId);
   }
 
   return NextResponse.json({ tracks: allTracks });

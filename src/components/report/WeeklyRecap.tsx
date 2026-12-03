@@ -20,10 +20,7 @@ export default function WeeklyRecap() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!session?.accessToken) {
-      setLoading(false);
-      return;
-    }
+    if (!session?.accessToken) return;
 
     fetch("/api/weekly-recap")
       .then((res) => (res.ok ? res.json() : null))
@@ -36,7 +33,7 @@ export default function WeeklyRecap() {
 
   if (!session) return null;
 
-  if (loading) {
+  if (loading && session.accessToken) {
     return (
       <div className="w-full animate-pulse mb-4">
         <div className="rounded-xl bg-lineblack p-4 space-y-3">

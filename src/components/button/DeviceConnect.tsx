@@ -50,12 +50,14 @@ export default function DeviceConnectButton() {
   const [thisDeviceActive, setThisDeviceActive] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const accessToken = session?.accessToken;
+
   const fetchDevices = useCallback(async () => {
-    if (!session?.accessToken) return;
+    if (!accessToken) return;
     setLoading(true);
     try {
       const res = await fetch("https://api.spotify.com/v1/me/player/devices", {
-        headers: { Authorization: `Bearer ${session.accessToken}` },
+        headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (res.ok) {
         const data = await res.json();
@@ -70,24 +72,24 @@ export default function DeviceConnectButton() {
     } finally {
       setLoading(false);
     }
-  }, [session?.accessToken]);
+  }, [accessToken]);
 
   // 마운트 시 + 30초마다 기기 상태 확인
   useEffect(() => {
-    if (!session?.accessToken) return;
+    if (!accessToken) return;
     fetchDevices();
     const id = setInterval(fetchDevices, 30000);
     return () => clearInterval(id);
-  }, [session?.accessToken, fetchDevices]);
+  }, [accessToken, fetchDevices]);
 
   const transferPlayback = async (deviceId: string) => {
-    if (!session?.accessToken) return;
+    if (!accessToken) return;
     try {
       await fetch("https://api.spotify.com/v1/me/player", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ device_ids: [deviceId], play: true }),
       });
@@ -101,7 +103,7 @@ export default function DeviceConnectButton() {
 
   const setDeviceVolume = useCallback(
     (deviceId: string, volume: number) => {
-      if (!session?.accessToken) return;
+      if (!accessToken) return;
       // 로컬 즉시 업데이트
       setDevices((prev) =>
         prev.map((d) => (d.id === deviceId ? { ...d, volume_percent: volume } : d))
@@ -113,12 +115,12 @@ export default function DeviceConnectButton() {
           `https://api.spotify.com/v1/me/player/volume?volume_percent=${Math.round(volume)}&device_id=${deviceId}`,
           {
             method: "PUT",
-            headers: { Authorization: `Bearer ${session.accessToken}` },
+            headers: { Authorization: `Bearer ${accessToken}` },
           }
         ).catch(() => {});
       }, 200);
     },
-    [session?.accessToken]
+    [accessToken]
   );
 
   const handleClick = () => {

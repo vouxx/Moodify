@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing query" }, { status: 400 });
   }
 
-  const cacheKey = `genre-rec:${auth.email}:${query}`;
+  const cacheKey = `genre-rec:${auth.spotifyId}:${query}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 

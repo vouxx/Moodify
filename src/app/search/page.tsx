@@ -58,8 +58,14 @@ function SearchPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const q = searchParams.get("q") || "";
-  const { results, loading, search } = useSearch();
+  const { results, loading, error, search } = useSearch();
   const [inputValue, setInputValue] = useState(q);
+  // URL 쿼리가 바뀌면 입력창도 맞춘다 (effect 대신 렌더 중 조정)
+  const [prevQ, setPrevQ] = useState(q);
+  if (prevQ !== q) {
+    setPrevQ(q);
+    if (q) setInputValue(q);
+  }
   const [history, setHistory] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -68,7 +74,6 @@ function SearchPageContent() {
     if (q) {
       addSearchHistory(q);
       search(q);
-      setInputValue(q);
     }
   }, [q, search]);
 
@@ -115,7 +120,7 @@ function SearchPageContent() {
             autoFocus={!q}
           />
           {inputValue && (
-            <button onClick={handleClear} className="text-lightgray hover:text-white transition-colors">
+            <button onClick={handleClear} aria-label="검색어 지우기" className="text-lightgray hover:text-white transition-colors">
               <IoClose size={20} />
             </button>
           )}
@@ -128,7 +133,7 @@ function SearchPageContent() {
           <h1 className="text-xl sm:text-2xl font-bold mb-1">
             &ldquo;{q}&rdquo; 검색 결과
           </h1>
-          <SearchResults results={results} loading={loading} />
+          <SearchResults results={results} loading={loading} error={error} />
         </>
       )}
 

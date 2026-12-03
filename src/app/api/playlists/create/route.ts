@@ -13,14 +13,17 @@ export async function POST(req: NextRequest) {
   try {
     const { name, description, isPublic } = await req.json();
 
-    if (!name?.trim()) {
+    if (typeof name !== "string" || !name.trim() || name.length > 200) {
       return NextResponse.json({ error: "Name required" }, { status: 400 });
+    }
+    if (description !== undefined && description !== null && (typeof description !== "string" || description.length > 1000)) {
+      return NextResponse.json({ error: "Invalid description" }, { status: 400 });
     }
 
     const body = JSON.stringify({
       name: name.trim(),
       description: description?.trim() || "",
-      public: isPublic ?? false,
+      public: isPublic === true,
     });
     const headers = {
       Authorization: `Bearer ${auth.accessToken}`,
@@ -48,7 +51,7 @@ export async function POST(req: NextRequest) {
     }
 
     const playlist = await res.json();
-    invalidateCache(`playlists:${auth.email}`);
+    invalidateCache(`playlists:${auth.spotifyId}`);
     return NextResponse.json({
       id: playlist.id,
       name: playlist.name,

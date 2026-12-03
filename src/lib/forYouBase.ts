@@ -24,8 +24,8 @@ export interface ForYouBaseData {
 // in-flight 요청 중복 방지
 const inflightMap = new Map<string, Promise<ForYouBaseData>>();
 
-export async function getForYouBase(accessToken: string, email: string): Promise<ForYouBaseData> {
-  const cacheKey = `for-you-base:${email}`;
+export async function getForYouBase(accessToken: string, userId: string): Promise<ForYouBaseData> {
+  const cacheKey = `for-you-base:${userId}`;
   const cached = getCache<ForYouBaseData>(cacheKey);
   if (cached) return cached;
 
@@ -33,7 +33,7 @@ export async function getForYouBase(accessToken: string, email: string): Promise
   const inflight = inflightMap.get(cacheKey);
   if (inflight) return inflight;
 
-  const promise = fetchBase(accessToken, email);
+  const promise = fetchBase(accessToken, userId);
   inflightMap.set(cacheKey, promise);
 
   try {
@@ -45,7 +45,7 @@ export async function getForYouBase(accessToken: string, email: string): Promise
   }
 }
 
-async function fetchBase(accessToken: string, email: string): Promise<ForYouBaseData> {
+async function fetchBase(accessToken: string, userId: string): Promise<ForYouBaseData> {
   const headers = { Authorization: `Bearer ${accessToken}` };
 
   const [recentRes, topArtistsRes] = await Promise.all([
@@ -92,7 +92,7 @@ async function fetchBase(accessToken: string, email: string): Promise<ForYouBase
 
   // 플레이리스트에서 항상 보충 (primary source로 승격)
   let playlistProfile: PlaylistProfile | undefined;
-  const fallback = await getPlaylistFallback(accessToken, email);
+  const fallback = await getPlaylistFallback(accessToken, userId);
   if (fallback) {
     // 플레이리스트 프로필 생성
     playlistProfile = {
@@ -156,8 +156,8 @@ async function fetchBase(accessToken: string, email: string): Promise<ForYouBase
 }
 
 // topTracksLong은 별도 캐시
-export async function getTopTracksLong(accessToken: string, email: string): Promise<SpotifyTrack[]> {
-  const cacheKey = `for-you-toptracks:${email}`;
+export async function getTopTracksLong(accessToken: string, userId: string): Promise<SpotifyTrack[]> {
+  const cacheKey = `for-you-toptracks:${userId}`;
   const cached = getCache<SpotifyTrack[]>(cacheKey);
   if (cached) return cached;
 
@@ -174,7 +174,7 @@ export async function getTopTracksLong(accessToken: string, email: string): Prom
 
   // 부족하면 플레이리스트에서 보충
   if (tracks.length < 10) {
-    const fallback = await getPlaylistFallback(accessToken, email);
+    const fallback = await getPlaylistFallback(accessToken, userId);
     if (fallback) {
       const existingIds = new Set(tracks.map((t) => t.id));
       for (const t of fallback.tracks) {

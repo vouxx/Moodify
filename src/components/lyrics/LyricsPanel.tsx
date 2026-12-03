@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { usePlayer } from "@/lib/playerContext";
 import { useAlbumColor } from "@/lib/useAlbumColor";
 import { parseSyncedLyrics, type LyricLine } from "@/lib/lyrics";
@@ -50,9 +50,7 @@ export default function LyricsPanel() {
   const { currentTrack, progress, seek, rightPanelTab, setRightPanelTab } = usePlayer();
   const [lyrics, setLyrics] = useState<LyricsData>({ synced: null, plain: null });
   const [loading, setLoading] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
   const activeRef = useRef<HTMLParagraphElement>(null);
-  const cancelledRef = useRef(false);
 
   const imageUrl = currentTrack?.album.images[0]?.url ?? null;
   const color = useAlbumColor(imageUrl);
@@ -63,9 +61,11 @@ export default function LyricsPanel() {
   const durationSec = currentTrack ? Math.round(currentTrack.duration_ms / 1000) : 0;
   const isOpen = rightPanelTab === "lyrics";
 
-  const fetchLyrics = useCallback(async () => {
+  // isCancelled: 요청별 취소 여부 (곡이 바뀌거나 패널이 닫히면 이전 응답을 버린다)
+  const fetchLyrics = useCallback(async (isCancelled: () => boolean) => {
     if (!trackId || !trackName || !artistName) {
       setLyrics({ synced: null, plain: null });
+      setLoading(false);
       return;
     }
 
@@ -73,13 +73,9 @@ export default function LyricsPanel() {
     const cached = loadCachedLyrics(trackId);
     if (cached) {
       setLyrics(cached);
+      setLoading(false);
       return;
     }
-
-    // 이전 요청 무시 표시
-    cancelledRef.current = true;
-    cancelledRef.current = false;
-    const cancelled = cancelledRef;
 
     setLoading(true);
     try {
@@ -90,9 +86,14 @@ export default function LyricsPanel() {
       });
 
       const res = await fetch(`/api/lyrics?${params}`);
-      if (cancelled.current) return;
+      if (isCancelled()) return;
+      if (!res.ok) {
+        // 일시적 오류(429/5xx)를 '가사 없음'으로 캐시하지 않는다
+        setLyrics({ synced: null, plain: null });
+        return;
+      }
       const data = await res.json();
-      if (cancelled.current) return;
+      if (isCancelled()) return;
 
       const result: LyricsData = {
         synced: data.syncedLyrics ? parseSyncedLyrics(data.syncedLyrics) : null,
@@ -100,33 +101,35 @@ export default function LyricsPanel() {
       };
 
       // localStorage에 캐시
-      saveCachedLyrics(trackId, data.syncedLyrics, data.plainLyrics);
+      saveCachedLyrics(trackId, data.syncedLyrics ?? null, data.plainLyrics ?? null);
       setLyrics(result);
     } catch {
-      if (cancelled.current) return;
+      if (isCancelled()) return;
       setLyrics({ synced: null, plain: null });
+    } finally {
+      if (!isCancelled()) setLoading(false);
     }
-    if (!cancelled.current) setLoading(false);
   }, [trackId, trackName, artistName, durationSec]);
 
   useEffect(() => {
-    cancelledRef.current = false;
-    if (isOpen) fetchLyrics();
-    return () => { cancelledRef.current = true; };
+    if (!isOpen) return;
+    let cancelled = false;
+    fetchLyrics(() => cancelled);
+    return () => { cancelled = true; };
   }, [isOpen, fetchLyrics]);
 
   // 가사를 약간 앞당겨서 보여줌 (초 단위)
   const LYRICS_AHEAD = 0.8;
 
-  useEffect(() => {
-    if (!lyrics.synced) return;
+  const activeIndex = useMemo(() => {
+    if (!lyrics.synced) return -1;
     const adjusted = progress + LYRICS_AHEAD;
     let idx = -1;
     for (let i = 0; i < lyrics.synced.length; i++) {
       if (lyrics.synced[i].time <= adjusted) idx = i;
       else break;
     }
-    setActiveIndex(idx);
+    return idx;
   }, [progress, lyrics.synced]);
 
   useEffect(() => {
@@ -168,6 +171,14 @@ export default function LyricsPanel() {
               key={i}
               ref={i === activeIndex ? activeRef : undefined}
               onClick={() => seek(line.time)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  seek(line.time);
+                }
+              }}
               className={`py-2 leading-8 transition-all duration-300 cursor-pointer hover:text-white/80 ${
                 i === activeIndex
                   ? "text-white font-bold text-2xl"
@@ -226,6 +237,7 @@ export default function LyricsPanel() {
         </div>
         <button
           onClick={() => setRightPanelTab("queue")}
+          aria-label="가사 닫기"
           className="text-white/60 hover:text-white transition-colors shrink-0 ml-3"
         >
           <IoClose size={24} />

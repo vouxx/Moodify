@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { getCache, setCache } from "@/lib/cache";
+import { isSpotifyId } from "@/lib/validate";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 60 * 1000; // 1분
@@ -13,13 +14,24 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { seedTrackIds, seedArtistIds } = body;
-
-    if (!Array.isArray(seedTrackIds) && !Array.isArray(seedArtistIds)) {
+    if (!Array.isArray(body?.seedTrackIds) && !Array.isArray(body?.seedArtistIds)) {
       return NextResponse.json({ error: "seedTrackIds 또는 seedArtistIds 필요" }, { status: 400 });
     }
 
-    const cacheKey = `dj:${(seedTrackIds || []).join(",")}:${(seedArtistIds || []).join(",")}`;
+    // Spotify URL 경로에 들어가는 값이므로 유효한 ID만 남긴다
+    // (로컬 파일처럼 ID가 없는 트랙이 섞여 올 수 있어 400 대신 걸러냄)
+    const seedTrackIds: string[] = (Array.isArray(body.seedTrackIds) ? body.seedTrackIds : [])
+      .filter(isSpotifyId)
+      .slice(0, 50);
+    const seedArtistIds: string[] = (Array.isArray(body.seedArtistIds) ? body.seedArtistIds : [])
+      .filter(isSpotifyId)
+      .slice(0, 10);
+
+    if (seedTrackIds.length === 0 && seedArtistIds.length === 0) {
+      return NextResponse.json({ error: "유효한 seed ID 필요" }, { status: 400 });
+    }
+
+    const cacheKey = `dj:${seedTrackIds.join(",")}:${seedArtistIds.join(",")}`;
     const cached = getCache<any>(cacheKey);
     if (cached) return NextResponse.json(cached);
 
@@ -30,7 +42,7 @@ export async function POST(req: NextRequest) {
     const seenIds = new Set<string>();
 
     // 전략 1: 시드 트랙 기반 — 동일 아티스트의 다른 트랙 검색
-    if (seedArtistIds?.length > 0) {
+    if (seedArtistIds.length > 0) {
       for (const artistId of seedArtistIds.slice(0, 2)) {
         try {
           const res = await fetch(
@@ -40,7 +52,7 @@ export async function POST(req: NextRequest) {
           if (res.ok) {
             const data = await res.json();
             for (const t of data.tracks ?? []) {
-              if (!seenIds.has(t.id) && !(seedTrackIds || []).includes(t.id)) {
+              if (!seenIds.has(t.id) && !seedTrackIds.includes(t.id)) {
                 seenIds.add(t.id);
                 tracks.push(mapTrack(t));
               }
@@ -52,7 +64,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 전략 2: 관련 아티스트의 인기 트랙
-    if (tracks.length < 10 && seedArtistIds?.length > 0) {
+    if (tracks.length < 10 && seedArtistIds.length > 0) {
       try {
         const res = await fetch(
           `${SPOTIFY_API}/artists/${seedArtistIds[0]}/related-artists`,

@@ -9,6 +9,7 @@ import { usePlayer } from "@/lib/playerContext";
 import { getAlbumImage } from "@/lib/utils";
 import { useToast } from "@/components/common/Toast";
 import { MdBlock, MdMoreVert } from "react-icons/md";
+import { activateOnKey } from "@/lib/a11y";
 
 interface Props {
   tracks: SpotifyTrack[];
@@ -35,11 +36,12 @@ export default function TrackList({ tracks, loading, onPlay }: Props) {
   const handleBlock = async (type: "track" | "artist", id: string, name: string) => {
     setMenuOpen(null);
     try {
-      await fetch("/api/user/blacklist", {
+      const res = await fetch("/api/user/blacklist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, id, name }),
       });
+      if (!res.ok) throw new Error(`blacklist ${res.status}`);
       if (type === "track") {
         setHiddenTracks((prev) => new Set(prev).add(id));
         showToast(`"${name}" 차단됨`);
@@ -91,8 +93,12 @@ export default function TrackList({ tracks, loading, onPlay }: Props) {
           const isMenuOpen = menuOpen === track.id;
           return (
             <div key={track.id} className="relative">
-              <button
+              {/* 안쪽에 링크/더보기 버튼이 있어 <button> 대신 role="button" 사용 */}
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => onPlay?.(track)}
+                onKeyDown={activateOnKey(() => onPlay?.(track))}
                 className={`w-full flex items-center gap-2 sm:gap-3 p-2.5 rounded-xl transition-all group text-left cursor-pointer ${
                   isCurrent
                     ? "bg-accent/10 border border-accent/20"
@@ -145,13 +151,16 @@ export default function TrackList({ tracks, loading, onPlay }: Props) {
                 </span>
 
                 {/* 더보기 버튼 */}
-                <span
+                <button
+                  type="button"
+                  aria-label="더보기"
+                  aria-expanded={isMenuOpen}
                   onClick={(e) => { e.stopPropagation(); setMenuOpen(isMenuOpen ? null : track.id); }}
-                  className="hidden sm:flex items-center justify-center w-6 h-6 rounded-full text-lightgray hover:text-white hover:bg-white/10 transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
+                  className="hidden sm:flex items-center justify-center w-6 h-6 rounded-full text-lightgray hover:text-white hover:bg-white/10 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 flex-shrink-0"
                 >
                   <MdMoreVert size={16} />
-                </span>
-              </button>
+                </button>
+              </div>
 
               {/* 드롭다운 메뉴 */}
               {isMenuOpen && (

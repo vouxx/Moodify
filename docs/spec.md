@@ -21,7 +21,7 @@ PRD(Product Requirements Document) 수준으로 작성하며, 기술적인 세�
 - **날씨 데이터**: OpenWeatherMap API (현재 위치 기반 날씨)
 - **인증**: Spotify OAuth (NextAuth v4)
 - **DB**: MongoDB (유저 설정, 리스닝 룸)
-- **AI**: Google Gemini 2.0 Flash (퀴즈 무드 분석)
+- **AI**: Google Gemini 2.5 Flash (퀴즈 무드 분석, 채팅 무드 추출, 가사 분석)
 
 ### 장르-조건 매핑
 
@@ -40,7 +40,7 @@ PRD(Product Requirements Document) 수준으로 작성하며, 기술적인 세�
 - **취향 리포트 (`/report`)**: 이번 주 요약 + 감정 기록(타임라인 + 지난주 비교) + 나의 취향(장르 분포 + 무드 프로필) + 리스닝 패턴 + 뱃지 + Top 아티스트&트랙
 - **About (`/about`)**: 프로젝트 소개 + 기능 목록 + 기술 스택 + 데이터 출처
 - **검색 (`/search`)**: 카테고리별 검색 결과
-- **통계 (`/stats`)**: 탑 트랙/아티스트/장르 대시보드
+- **통계**: 탑 트랙/아티스트/장르 대시보드는 취향 리포트(`/report`)에 통합 — `/stats`는 `/report`로 리다이렉트만 수행
 - **같이 듣기 (`/listen-together`)**: 방 생성/참여/동기화
 - **왼쪽 사이드바**: 네비게이션 (홈, 검색, Moody Pick, Moody 노트) + 라이브러리
 - **하단 플레이어**: 재생 컨트롤 + 크로스페이드 설정
@@ -144,7 +144,7 @@ Scenario 2: **플레이리스트 삭제**
 ### 플랫폼
 
 - FR-17: MUST 모바일 UI — 하단 네비(4탭) + 미니 플레이어 + 확장 플레이어 + 보관함 모달
-- FR-18: MUST PWA — manifest.json + Service Worker + 오프라인 폴백 + 스플래시 스크린 36개
+- FR-18: MUST PWA — manifest.json + Service Worker + 정적 오프라인 폴백(`public/offline.html`) + 스플래시 스크린 36개
 - FR-19: MUST 게스트 모드 — 비로그인 앱 UI 탐색 + 기능별 로그인 유도
 - FR-20: SHOULD 비주얼라이저 — 전체 화면 오버레이 + 탭 오디오 캡처
 - FR-21: MUST 디바이스 패널 — 활성 기기 강조/볼륨 슬라이더/새로고침/Moody 코멘트
@@ -152,11 +152,11 @@ Scenario 2: **플레이리스트 삭제**
 ### 데이터/성능
 
 - FR-22: MUST 데이터 영속성 — localStorage + MongoDB 이중 저장 (핀, 온보딩, Preferences)
-- FR-23: MUST 재생 통계 (`/stats`) — 탑 트랙/아티스트 기간별 랭킹 + 장르 분포
-- FR-24: MUST 로딩 최적화 — Dynamic import 7개 + Preconnect + Console 제거 + 패키지 최적화
+- FR-23: MUST 재생 통계 — 탑 트랙/아티스트 기간별 랭킹 + 장르 분포 (`/report`에 통합, `/stats` → `/report` 리다이렉트)
+- FR-24: MUST 로딩 최적화 — Dynamic import 9개 (`layout.tsx`) + Preconnect + Console 제거 + 패키지 최적화
 - FR-25: MUST About 페이지 — 프로젝트 소개 + 기능 목록 + 기술 스택 (PUBLIC_PATHS)
-- FR-26: MUST 보안 헤더 — X-Content-Type-Options, X-Frame-Options, CSP 등
-- FR-27: MUST E2E 테스트 — Playwright 빌드 검증 + 라우트 스모크 테스트
+- FR-26: MUST 보안 헤더 — X-Content-Type-Options, Referrer-Policy, Permissions-Policy, CSP `frame-ancestors` (X-Frame-Options 대신 사용, localhost는 개발 환경에서만 허용)
+- FR-27: MUST E2E 테스트 — Playwright 빌드 검증 + 라우트 스모크 테스트 + 오프라인 폴백 검증 (`e2e/smoke.spec.ts` 14개, `e2e/api-reduction.spec.ts` 17개)
 
 ## Constraints (mandatory)
 
@@ -168,7 +168,7 @@ Scenario 2: **플레이리스트 삭제**
 - CON-6: MUST Spotify Web API + OpenWeatherMap API
 - CON-7: MUST NextAuth v4 (Spotify Provider) + Bearer 토큰 폴백 (모바일 앱 지원)
 - CON-8: MUST Playwright (E2E 테스트)
-- CON-9: MUST OAuth Scopes: `user-read-email`, `user-read-private`, `streaming`, `user-read-playback-state`, `user-modify-playback-state`, `user-read-recently-played`, `user-top-read`, `user-library-read`, `user-library-modify`, `playlist-read-private`, `playlist-modify-public`, `playlist-modify-private`
+- CON-9: MUST OAuth Scopes: `user-read-email`, `user-read-private`, `streaming`, `user-read-playback-state`, `user-modify-playback-state`, `user-read-recently-played`, `user-top-read`, `playlist-read-private`, `playlist-modify-public`, `playlist-modify-private`
 - CON-10: MUST Spotify 개발 모드 rate limit 대응 (spotifyFetch 세마포어 큐 + 쿨다운)
 - CON-11: MUST Spotify 2026.02 API 엔드포인트 변경 대응 (`/me/playlists`, `/playlists/{id}/items`)
 
