@@ -22,7 +22,8 @@ export async function getWeatherByCoords(
   const apiKey = process.env.OPENWEATHERMAP_API_KEY;
   if (!apiKey) throw new Error("OPENWEATHERMAP_API_KEY not configured");
   const res = await fetch(
-    `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&lang=kr`
+    `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&lang=kr`,
+    { signal: AbortSignal.timeout(5000) }
   );
 
   if (!res.ok) throw new Error("Failed to fetch weather");

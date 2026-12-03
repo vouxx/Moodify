@@ -21,15 +21,16 @@ export default function Header() {
         <>
           {/* 왼쪽: 뒤로가기 + (모바일)검색아이콘 / (데스크탑)앞으로가기 */}
           <div className='flex gap-2 md:gap-4 flex-shrink-0 items-center'>
-            <button onClick={() => router.back()} title="뒤로 가기" className='flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer'>
+            <button onClick={() => router.back()} title="뒤로 가기" aria-label="뒤로 가기" className='flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer'>
               <SlArrowLeft className="text-white" size={11}/>
             </button>
-            <button onClick={() => router.forward()} title="앞으로 가기" className='hidden sm:flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer'>
+            <button onClick={() => router.forward()} title="앞으로 가기" aria-label="앞으로 가기" className='hidden sm:flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer'>
               <SlArrowRight className="text-white" size={11}/>
             </button>
             {/* 모바일 검색 아이콘 */}
             <button
               onClick={() => setSearchOpen(true)}
+              aria-label="검색"
               className="sm:hidden flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer"
             >
               <IoSearch className="text-white" size={14} />

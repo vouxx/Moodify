@@ -13,7 +13,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `recent-recs:${auth.email}`;
+  const cacheKey = `recent-recs:${auth.spotifyId}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 

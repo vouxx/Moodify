@@ -11,7 +11,7 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 | Language | TypeScript 5 |
 | Auth | NextAuth v4 (Spotify OAuth) |
 | DB | MongoDB |
-| AI | Google Gemini 2.0 Flash |
+| AI | Google Gemini 2.5 Flash |
 | API | Spotify Web API, OpenWeatherMap API |
 | Test | Playwright |
 
@@ -48,27 +48,29 @@ Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트. 시간대, 날�
 - **플레이어**: 셔플/반복, 크로스페이드, PiP, 전체화면 비주얼라이저, 디바이스 볼륨 제어
 - **무드 플로우**: 시작→끝 무드 지정 시 3단계 보간 큐 자동 생성
 - **스마트 이어듣기**: 큐 종료 시 Moody가 이어듣기 제안
-- **Like**: Spotify 라이브러리 저장/제거
 - **모바일**: 하단 네비 (홈/Pick/노트/보관함), 미니 플레이어, 풀스크린 확장 플레이어
 - **다크/라이트 테마**: Apple Liquid Glass 디자인
 - **Moody 개인화**: 닉네임 + 시간대/취향 기반 인사말
-- **PWA**: 설치 가능한 앱 + 오프라인 폴백
+- **PWA**: 설치 가능한 앱 + 정적 오프라인 폴백 (`public/offline.html`)
 
 ## 시작하기
 
 ### 환경변수
 
-`.env` 파일을 프로젝트 루트에 생성:
+`.env.example`을 복사해 `.env`를 만들고 값을 채웁니다 (`.env`는 커밋하지 않습니다):
 
-```env
-SPOTIFY_CLIENT_ID=
-SPOTIFY_CLIENT_SECRET=
-NEXTAUTH_URL=http://127.0.0.1:3000
-NEXTAUTH_SECRET=
-MONGODB_URI=
-OPENWEATHERMAP_API_KEY=
-GEMINI_API_KEY=
+```bash
+cp .env.example .env
 ```
+
+| 변수 | 용도 |
+|------|------|
+| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Spotify OAuth 앱 |
+| `NEXTAUTH_URL` | 앱 주소 (로컬: `http://127.0.0.1:3000`) |
+| `NEXTAUTH_SECRET` | 세션 JWT 암호화 키 (`openssl rand -base64 32`) |
+| `MONGODB_URI` | MongoDB 연결 문자열 |
+| `OPENWEATHERMAP_API_KEY` | 날씨 조회 |
+| `GEMINI_API_KEY` | Gemini AI 분석 |
 
 ### 설치 및 실행
 
@@ -90,7 +92,7 @@ npm start
 
 ## 테스트
 
-Playwright 기반 E2E 스모크 테스트 (14개):
+Playwright 기반 E2E 테스트 (31개 — `smoke.spec.ts` 14개 + `api-reduction.spec.ts` 17개). `playwright.config.ts`가 개발 서버(`127.0.0.1:3000`)를 자동으로 띄웁니다:
 
 ```bash
 npm run test:e2e            # 헤드리스 실행
@@ -100,15 +102,23 @@ npm run test:e2e:headed     # 브라우저 표시
 
 테스트 범위:
 - `next build` 빌드 검증
-- 전체 페이지 라우트 로딩 (9개 라우트)
+- 비로그인 페이지 라우트 로딩 (8개 라우트 + `/stats` 리다이렉트)
+- PWA 오프라인 폴백 (`/offline.html`이 세션/Next 청크에 의존하지 않는지)
 - DOM 구조 검증 (타이틀, lang, 에러 없음)
+- API 호출 수 감축(Phase 49) 회귀 검사 — 소스 문자열 검사 12개 + 비로그인 스모크 5개
+
+로그인 상태의 흐름(OAuth, 추천, 플레이리스트, 재생)은 아직 자동 테스트가 없습니다.
+
+### CI
+
+`.github/workflows/ci.yml`이 PR과 `main` push에서 `npm ci` → lint → `npm run typecheck`(`next typegen` + `tsc --noEmit`) → build → `npm audit --audit-level=high`를 실행합니다. E2E는 CI에서 돌지 않습니다.
 
 ## 프로젝트 구조
 
 ```
 src/
 ├── app/                    # Next.js App Router
-│   ├── api/                # 35+ API 라우트
+│   ├── api/                # 40개 API 라우트
 │   ├── for-you/            # 나를 위한 추천
 │   ├── search/             # 검색
 │   ├── (moody-note)/       # Moody 노트 (공유 레이아웃)
@@ -118,7 +128,7 @@ src/
 │   ├── artist/[id]/        # 아티스트 상세
 │   ├── album/[id]/         # 앨범 상세
 │   ├── blend/              # 취향 블렌드
-│   ├── offline/            # PWA 오프라인 페이지
+│   ├── offline/            # 오프라인 안내 페이지 (SW 폴백은 public/offline.html)
 │   └── listen-together/    # 같이 듣기
 ├── components/             # React 컴포넌트 (~100개)
 │   ├── recommend/          # 추천 UI (25개)
@@ -129,7 +139,7 @@ src/
 │   ├── blend/              # 취향 블렌드
 │   ├── lyrics/             # 가사 (LyricsPanel, LyricsAnalysis)
 │   ├── player/             # 플레이어 (SmartContinueToast)
-│   └── common/             # 공통 (Toast, MoodyAvatar, MoodyMessage, Carousel, AppGate, LandingScreen)
+│   └── common/             # 공통 (Toast, MoodyAvatar, MoodyMessage, Carousel, AppGate)
 ├── layout/                 # 레이아웃 (Header, LeftSide, Player, RightSide)
 ├── lib/                    # 유틸리티 + Context + 훅
 │   ├── playerContext.tsx    # 플레이어 전역 상태
@@ -147,7 +157,12 @@ src/
 │   └── useMoodyNickname.ts # 닉네임 관리
 ├── types/                  # TypeScript 타입 정의
 e2e/
-└── smoke.spec.ts           # Playwright 스모크 테스트
+├── smoke.spec.ts           # 빌드 + 라우트 스모크 + 오프라인 폴백
+└── api-reduction.spec.ts   # API 호출 수 감축 회귀 검사
+public/
+├── sw.js                   # Service Worker (오프라인 네비게이션 폴백만)
+├── offline.html            # 정적 오프라인 폴백
+└── manifest.json           # PWA 매니페스트
 docs/                       # 프로젝트 문서
 ├── spec.md                 # 기능 명세
 ├── plan.md                 # 구현 계획

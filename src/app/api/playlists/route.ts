@@ -20,7 +20,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cacheKey = `playlists:${auth.email}`;
+  const cacheKey = `playlists:${auth.spotifyId}`;
   const cached = getCache<any>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
@@ -31,11 +31,18 @@ export async function GET() {
     const res = await fetchOnce(`${SPOTIFY_API}/me/playlists?limit=50`, fetchOpts);
 
     if (!res.ok) {
-      // 429 시 Retry-After 기반 캐시 (불필요한 재호출 방지)
-      const retryAfter = parseInt(res.headers.get("Retry-After") || "60", 10);
-      const cacheTTL = Math.min(retryAfter * 1000, 10 * 60 * 1000); // 최대 10분
+      // 토큰 만료/권한 문제는 빈 목록으로 숨기지 않고 그대로 알린다 (캐시도 하지 않음)
+      if (res.status === 401) {
+        return NextResponse.json({ error: "Unauthorized", playlists: [] }, { status: 401 });
+      }
       const empty = { playlists: [], retry: true };
-      setCache(cacheKey, empty, cacheTTL);
+      // 429일 때만 Retry-After 기반 캐시 (불필요한 재호출 방지)
+      if (res.status === 429) {
+        const retryAfter = Number(res.headers.get("Retry-After"));
+        // 헤더가 없거나 숫자가 아니면 60초 (NaN TTL이면 캐시가 영원히 만료되지 않음)
+        const retrySec = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 60;
+        setCache(cacheKey, empty, Math.min(retrySec * 1000, 10 * 60 * 1000)); // 최대 10분
+      }
       return NextResponse.json(empty);
     }
 

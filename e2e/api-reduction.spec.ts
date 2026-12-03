@@ -2,8 +2,6 @@ import { test, expect } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 
-test.use({ baseURL: "http://127.0.0.1:3001" });
-
 const SRC = path.resolve(__dirname, "../src");
 
 // ── 1. Static Code Verification ─────────────────────────────────────
@@ -120,7 +118,7 @@ test.describe("Phase 49: Code verification", () => {
     const code = fs.readFileSync(path.join(SRC, "app/page.tsx"), "utf-8");
 
     // Should check for cache before prefetch
-    expect(code).toContain('readCache("fy_core")');
+    expect(code).toMatch(/if \(!readCache\("fy_core"[^)]*\)\) fetch\("\/api\/for-you\/core"\)/);
   });
 });
 

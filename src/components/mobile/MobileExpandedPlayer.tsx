@@ -107,6 +107,7 @@ export default function MobileExpandedPlayer() {
       <div className="relative z-10 flex justify-center pt-3 pb-1">
         <button
           onClick={toggleMobileExpanded}
+          aria-label="플레이어 접기"
           className="p-2 text-white/60 active:text-white"
         >
           <LuChevronDown size={26} />
@@ -156,6 +157,7 @@ export default function MobileExpandedPlayer() {
             step={0.1}
             value={progress}
             onChange={(e) => seek(Number(e.target.value))}
+            aria-label="재생 위치"
             className="input_range w-full"
           />
           <div className="flex justify-between text-xs text-lightgray mt-1">
@@ -168,6 +170,8 @@ export default function MobileExpandedPlayer() {
         <div className="flex items-center gap-6">
           <button
             onClick={toggleShuffle}
+            aria-label="셔플"
+            aria-pressed={shuffle}
             className={`p-2 transition-colors ${
               shuffle ? "text-pink" : "text-white/60 active:text-white"
             }`}
@@ -177,6 +181,7 @@ export default function MobileExpandedPlayer() {
 
           <button
             onClick={prev}
+            aria-label="이전 곡"
             className="p-2 text-white/70 active:text-white transition-colors"
           >
             <LuSkipBack size={32} />
@@ -184,6 +189,7 @@ export default function MobileExpandedPlayer() {
 
           <button
             onClick={togglePlay}
+            aria-label={isPlaying ? "일시정지" : "재생"}
             className="w-16 h-16 rounded-full bg-pink flex items-center justify-center active:scale-95 transition-transform"
           >
             {isPlaying ? (
@@ -195,6 +201,7 @@ export default function MobileExpandedPlayer() {
 
           <button
             onClick={next}
+            aria-label="다음 곡"
             className="p-2 text-white/70 active:text-white transition-colors"
           >
             <LuSkipForward size={32} />
@@ -202,6 +209,7 @@ export default function MobileExpandedPlayer() {
 
           <button
             onClick={toggleRepeat}
+            aria-label={repeat === "one" ? "한 곡 반복" : repeat === "all" ? "전체 반복" : "반복 끔"}
             className={`p-2 transition-colors ${
               repeat !== "off" ? "text-pink" : "text-white/60 active:text-white"
             }`}
@@ -221,7 +229,7 @@ export default function MobileExpandedPlayer() {
           onTouchMove={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}
         >
-          <button onClick={toggleMute} className="text-white/60 active:text-white p-1">
+          <button onClick={toggleMute} aria-label={volume === 0 ? "음소거 해제" : "음소거"} className="text-white/60 active:text-white p-1">
             {volume === 0 ? <LuVolumeX size={18} /> : <LuVolume2 size={18} />}
           </button>
           <input
@@ -231,6 +239,7 @@ export default function MobileExpandedPlayer() {
             step={1}
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
+            aria-label="볼륨"
             className="input_range flex-1"
           />
         </div>

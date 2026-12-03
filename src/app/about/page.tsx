@@ -35,7 +35,7 @@ const TECH_STACK = [
   { label: "DB", value: "MongoDB" },
   { label: "Music API", value: "Spotify Web API" },
   { label: "Weather", value: "OpenWeatherMap API" },
-  { label: "AI", value: "Google Gemini 2.0 Flash" },
+  { label: "AI", value: "Google Gemini 2.5 Flash" },
   { label: "Test", value: "Playwright (E2E)" },
 ];
 

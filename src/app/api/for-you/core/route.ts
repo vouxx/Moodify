@@ -5,6 +5,7 @@ import { getForYouBase, getTopTracksLong } from "@/lib/forYouBase";
 import { analyzeListeningPatterns } from "@/lib/listeningPatterns";
 import { shuffle } from "@/lib/utils";
 import clientPromise from "@/lib/mongodb";
+import { ensureIndexes } from "@/lib/mongoIndexes";
 import type { ForYouCore } from "@/types/forYou";
 
 const CACHE_TTL = 30 * 60 * 1000;
@@ -35,14 +36,14 @@ async function saveListeningHistory(
 
     if (docs.length === 0) return;
 
+    // unique 인덱스는 insert 전에 보장 (없는 상태로 insert하면 중복이 쌓여 인덱스 생성이 실패함)
+    await ensureIndexes();
+
     // played_at 기준 중복 방지 (ordered: false로 에러 무시)
     await col.insertMany(docs, { ordered: false }).catch((err) => {
       // duplicate key errors are expected, ignore them
       if (err?.code !== 11000) console.error("[listening_history] insert error:", err);
     });
-
-    // 인덱스 보장 (최초 1회)
-    await col.createIndex({ spotifyId: 1, played_at: 1 }, { unique: true }).catch(() => {});
   } catch {
     // MongoDB 연결 실패 시 무시
   }
@@ -75,15 +76,15 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { accessToken, email, spotifyId } = auth;
-  const cacheKey = `for-you-core:${email}`;
+  const { accessToken, spotifyId } = auth;
+  const cacheKey = `for-you-core:${spotifyId}`;
   const cached = getCache<ForYouCore>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
     const [base, topTracksLong] = await Promise.all([
-      getForYouBase(accessToken, email),
-      getTopTracksLong(accessToken, email),
+      getForYouBase(accessToken, spotifyId),
+      getTopTracksLong(accessToken, spotifyId),
     ]);
 
     // recently-played를 MongoDB에 누적 저장 (비동기, 응답 대기 안 함)

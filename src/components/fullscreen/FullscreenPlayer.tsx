@@ -67,6 +67,7 @@ export default function FullscreenPlayer() {
       {/* 종료 버튼 */}
       <button
         onClick={toggleFullscreen}
+        aria-label="전체화면 종료"
         className="absolute top-6 right-6 text-white/70 hover:text-white transition-colors z-10"
       >
         <LuMinimize size={24} />
@@ -110,6 +111,7 @@ export default function FullscreenPlayer() {
             step={0.1}
             value={progress}
             onChange={(e) => seek(Number(e.target.value))}
+            aria-label="재생 위치"
             className="input_range w-full"
           />
           <div className="flex justify-between text-xs text-lightgray mt-1">
@@ -122,17 +124,20 @@ export default function FullscreenPlayer() {
         <div className="flex items-center gap-6">
           <button
             onClick={toggleShuffle}
+            aria-label="셔플"
+            aria-pressed={shuffle}
             className={`transition-colors ${shuffle ? "text-accent" : "text-white/70 hover:text-white"}`}
           >
             <LuShuffle size={20} />
           </button>
 
-          <button onClick={prev} className="text-white/70 hover:text-white transition-colors">
+          <button onClick={prev} aria-label="이전 곡" className="text-white/70 hover:text-white transition-colors">
             <LuSkipBack size={32} />
           </button>
 
           <button
             onClick={togglePlay}
+            aria-label={isPlaying ? "일시정지" : "재생"}
             className="w-14 h-14 rounded-full bg-pink flex items-center justify-center hover:scale-105 transition-transform"
           >
             {isPlaying ? (
@@ -142,12 +147,13 @@ export default function FullscreenPlayer() {
             )}
           </button>
 
-          <button onClick={next} className="text-white/70 hover:text-white transition-colors">
+          <button onClick={next} aria-label="다음 곡" className="text-white/70 hover:text-white transition-colors">
             <LuSkipForward size={32} />
           </button>
 
           <button
             onClick={toggleRepeat}
+            aria-label={repeat === "one" ? "한 곡 반복" : repeat === "all" ? "전체 반복" : "반복 끔"}
             className={`transition-colors ${repeat !== "off" ? "text-accent" : "text-white/70 hover:text-white"}`}
           >
             {repeat === "one" ? <LuRepeat1 size={20} /> : <LuRepeat size={20} />}

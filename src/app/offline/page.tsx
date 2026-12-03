@@ -1,3 +1,5 @@
+"use client";
+
 import MoodyAvatar from "@/components/common/MoodyAvatar";
 
 export default function OfflinePage() {

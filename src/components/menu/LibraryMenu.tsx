@@ -117,25 +117,28 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
     if (status !== "authenticated") return;
 
     let cancelled = false;
-    setFetchError(false);
 
     fetch("/api/playlists")
       .then((res) => {
         if (res.status === 429) { setClientCooldown(); }
+        if (!res.ok) throw new Error(`playlists ${res.status}`);
         return res.json();
       })
       .then((data) => {
         if (cancelled) return;
         const list: Playlist[] = data.playlists ?? [];
-        if (list.length > 0) {
-          setPlaylists(list);
+        if (data.retry) {
+          // 서버가 Spotify 호출 실패를 빈 목록(retry)으로 알린 경우: 기존 데이터 유지
+          setFetchError(true);
           setFetched(true);
-          writeCache(CACHE_KEY, list);
-          saveLocalPlaylists(list);
-        } else {
-          // API 실패해도 localStorage 데이터가 있으면 그대로 유지
-          setFetched(true);
+          return;
         }
+        // 성공 응답은 빈 목록이어도 그대로 반영 (다른 계정의 캐시가 남지 않도록)
+        setFetchError(false);
+        setPlaylists(list);
+        setFetched(true);
+        writeCache(CACHE_KEY, list);
+        saveLocalPlaylists(list);
       })
       .catch(() => {
         if (cancelled) return;
@@ -189,6 +192,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
             <div className="w-full h-px bg-white/10 mb-1" />
             <button
               onClick={toggleLeftSidebar}
+              aria-label="사이드바 펼치기"
               className="w-10 h-10 flex items-center justify-center rounded-lg text-lightgray hover:text-white hover:bg-white/5 transition-all"
             >
               <LuPanelLeftOpen className="text-xl" />
@@ -216,6 +220,7 @@ export default function LibraryMenu({ collapsed }: { collapsed: boolean }) {
               <div className="max-w-0 overflow-hidden group-hover/sidebar:max-w-[32px] transition-all duration-300 ease-in-out flex items-center">
                 <button
                   onClick={toggleLeftSidebar}
+                  aria-label="사이드바 접기"
                   className="text-lightgray hover:text-white p-1 transition-colors"
                 >
                   <LuPanelLeftClose className="text-xl" />

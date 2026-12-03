@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { invalidateCache } from "@/lib/cache";
+import { isSpotifyId } from "@/lib/validate";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 
@@ -14,6 +15,9 @@ export async function DELETE(
   }
 
   const { id } = await params;
+  if (!isSpotifyId(id)) {
+    return NextResponse.json({ error: "Invalid playlist id" }, { status: 400 });
+  }
 
   try {
     // spotifyFetch 대신 직접 fetch (쿨다운에 의한 차단 방지)
@@ -37,7 +41,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Failed" }, { status: res.status });
     }
 
-    invalidateCache(`playlists:${auth.email}`);
+    invalidateCache(`playlists:${auth.spotifyId}`);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[playlists/unfollow] Error:", err);

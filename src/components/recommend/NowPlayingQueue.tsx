@@ -23,6 +23,7 @@ import { RxDragHandleDots2 } from "react-icons/rx";
 import { IoClose } from "react-icons/io5";
 import type { SpotifyTrack } from "@/lib/spotify";
 import { getAlbumImage } from "@/lib/utils";
+import { activateOnKey } from "@/lib/a11y";
 
 interface SortableItemProps {
   track: SpotifyTrack;
@@ -60,6 +61,7 @@ const SortableQueueItem = memo(function SortableQueueItem({ track, index, isCurr
       <button
         {...attributes}
         {...listeners}
+        aria-label={`${track.name} 순서 변경`}
         className="text-lightgray/30 hover:text-lightgray cursor-grab active:cursor-grabbing shrink-0 touch-none"
       >
         <RxDragHandleDots2 size={14} />
@@ -92,7 +94,14 @@ const SortableQueueItem = memo(function SortableQueueItem({ track, index, isCurr
       </div>
 
       {/* 트랙 정보 */}
-      <div className="min-w-0 flex-1 cursor-pointer" onClick={onPlay}>
+      <div
+        className="min-w-0 flex-1 cursor-pointer"
+        onClick={onPlay}
+        role="button"
+        tabIndex={0}
+        aria-label={`${track.name} 재생`}
+        onKeyDown={activateOnKey(onPlay)}
+      >
         <p className={`text-xs leading-4 truncate ${isCurrent ? "text-pink font-semibold" : "text-white"}`}>
           {track.name}
         </p>
@@ -102,12 +111,13 @@ const SortableQueueItem = memo(function SortableQueueItem({ track, index, isCurr
       </div>
 
       {/* 시간 / 삭제 */}
-      <span className="text-xs text-lightgray/50 shrink-0 tabular-nums group-hover/item:hidden">
+      <span className="text-xs text-lightgray/50 shrink-0 tabular-nums group-hover/item:hidden group-focus-within/item:hidden">
         {formatDuration(track.duration_ms)}
       </span>
       <button
         onClick={(e) => { e.stopPropagation(); onRemove(); }}
-        className="hidden group-hover/item:block text-lightgray/50 hover:text-white shrink-0 transition-colors"
+        aria-label={`${track.name} 재생 목록에서 삭제`}
+        className="hidden group-hover/item:block group-focus-within/item:block text-lightgray/50 hover:text-white shrink-0 transition-colors"
       >
         <IoClose size={14} />
       </button>

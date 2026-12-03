@@ -8,6 +8,7 @@ import { formatDuration } from "@/lib/spotify";
 import type { SpotifyTrack } from "@/lib/spotify";
 import { IoAdd, IoRefresh } from "react-icons/io5";
 import { MdMusicNote } from "react-icons/md";
+import { activateOnKey } from "@/lib/a11y";
 
 interface Props {
   playlistId: string;
@@ -114,12 +115,13 @@ export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
   const handleAdd = async (track: SpotifyTrack) => {
     setAddingId(track.id);
     try {
-      await fetch(`/api/playlists/${playlistId}/tracks`, {
+      const res = await fetch(`/api/playlists/${playlistId}/tracks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ uris: [track.uri] }),
       });
-      setAddedIds((prev) => new Set([...prev, track.id]));
+      // 실패(권한 없음 등)했는데 '추가됨'으로 표시되지 않도록
+      if (res.ok) setAddedIds((prev) => new Set([...prev, track.id]));
     } catch {}
     setAddingId(null);
   };
@@ -184,6 +186,9 @@ export default function PlaylistRecommendations({ playlistId, tracks }: Props) {
             <div
               key={track.id}
               onClick={() => playTrack(track, recs)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={activateOnKey(() => playTrack(track, recs))}
               className="grid grid-cols-[32px_1fr_60px] md:grid-cols-[32px_1fr_1fr_60px] gap-3 px-4 py-2 rounded-md hover:bg-white/5 group transition-colors cursor-pointer"
             >
               {/* # */}

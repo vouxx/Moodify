@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { getRecommendations } from "@/lib/spotify";
-import { buildRecommendationParams } from "@/lib/recommend";
+import { buildRecommendationParams, RECOMMENDATION_OPTION_VALUES } from "@/lib/recommend";
 import { getCache, setCache } from "@/lib/cache";
 import type { Mood, Feeling } from "@/lib/recommend";
 import type { WeatherCondition } from "@/lib/weather";
@@ -17,6 +17,14 @@ export async function GET(req: NextRequest) {
   const mood = req.nextUrl.searchParams.get("mood") as Mood | null;
   const feeling = req.nextUrl.searchParams.get("feeling") as Feeling | null;
   const weather = req.nextUrl.searchParams.get("weather") as WeatherCondition | null;
+
+  if (
+    (mood !== null && !(RECOMMENDATION_OPTION_VALUES.mood as string[]).includes(mood)) ||
+    (feeling !== null && !(RECOMMENDATION_OPTION_VALUES.feeling as string[]).includes(feeling)) ||
+    (weather !== null && !(RECOMMENDATION_OPTION_VALUES.weather as string[]).includes(weather))
+  ) {
+    return NextResponse.json({ error: "Invalid parameters" }, { status: 400 });
+  }
 
   const cacheKey = `auto-rec:${mood}:${feeling}:${weather}`;
   const cached = getCache<any>(cacheKey);

@@ -13,6 +13,8 @@ import Link from "next/link";
 import { FaPlay } from "react-icons/fa";
 import { IoMdShuffle } from "react-icons/io";
 import { AlbumSkeleton } from "@/components/common/Skeleton";
+import LoginRequired from "@/components/common/LoginRequired";
+import { activateOnKey } from "@/lib/a11y";
 
 export default function AlbumPage() {
   const { id } = useParams<{ id: string }>();
@@ -60,6 +62,7 @@ export default function AlbumPage() {
     return () => { cancelled = true; };
   }, [status, id]);
 
+  if (status === "unauthenticated") return <LoginRequired message="앨범을 보려면 Spotify 로그인이 필요해" />;
   if (loading) return <AlbumSkeleton />;
 
   if (!album) {
@@ -86,10 +89,10 @@ export default function AlbumPage() {
       <AlbumHeader album={album} />
 
       <div className="flex items-center gap-4 mb-6">
-        <button onClick={handlePlayAll} className="w-14 h-14 rounded-full bg-accent flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
+        <button onClick={handlePlayAll} aria-label="앨범 재생" className="w-14 h-14 rounded-full bg-accent flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
           <FaPlay size={20} className="text-black ml-1" />
         </button>
-        <button onClick={handleShuffle} className="text-lightgray hover:text-white transition-colors">
+        <button onClick={handleShuffle} aria-label="셔플 재생" className="text-lightgray hover:text-white transition-colors">
           <IoMdShuffle size={28} />
         </button>
       </div>
@@ -101,6 +104,9 @@ export default function AlbumPage() {
             <div
               key={track.id}
               onClick={() => playTrack(track, tracks)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={activateOnKey(() => playTrack(track, tracks))}
               className={`grid grid-cols-[32px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
             >
               <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>

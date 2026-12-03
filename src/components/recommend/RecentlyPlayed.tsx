@@ -26,12 +26,12 @@ export default function RecentlyPlayed({ tracks, className }: Props) {
       <h2 className="text-lg font-bold mb-1">방금 들은 곡들이야</h2>
       <p className="text-xs text-lightgray mb-3">최근 재생 기록이야</p>
       <Carousel>
-        {tracks.map((track) => {
+        {tracks.map((track, i) => {
           const img = track.album.images[0]?.url;
           const isCurrent = currentTrack?.id === track.id;
           return (
             <button
-              key={track.id}
+              key={`${track.id}-${i}`}
               onClick={() => handlePlay(track)}
               className="flex-shrink-0 w-[120px] group text-left"
             >

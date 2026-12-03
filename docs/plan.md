@@ -4,9 +4,9 @@
 
 ## Summary
 
-Next.js 14(→16) App Router + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
-Spotify Web API로 음악 데이터, OpenWeatherMap으로 날씨, Gemini Flash로 AI 분석.
-Outside-In 방식으로 UI → API → 도메인 순서로 확장해왔으며, 56개 Phase를 거쳐 현재 상태에 도달.
+Next.js 16 App Router + Tailwind CSS v4 + TypeScript 기반 스트리밍 사이트.
+Spotify Web API로 음악 데이터, OpenWeatherMap으로 날씨, Gemini 2.5 Flash로 AI 분석.
+Outside-In 방식으로 UI → API → 도메인 순서로 확장해왔으며, 60개가 넘는 Phase(전체 목록은 tasks.md)를 거쳐 현재 상태에 도달.
 
 ## Requirements
 
@@ -145,7 +145,7 @@ Client Storage:
 - Moody 개인화 (Voice, 닉네임, MoodyMessage, estimateMood)
 - For-You 4섹션 (Rediscover, SimilarTracks, NewReleases, Seasonal)
 - 플레이리스트 분석/추천, 통계 확장
-- Playwright E2E 14개 테스트
+- Playwright E2E 31개 테스트 (smoke 14 + api-reduction 17)
 - 문서화 업데이트
 
 ### Phase 23~28: 고급 기능 ✅

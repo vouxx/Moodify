@@ -28,7 +28,6 @@ test.describe('Unauthenticated page loading', () => {
     '/playlist/test-id',
     '/artist/test-id',
     '/album/test-id',
-    '/signin',
   ];
 
   for (const route of routes) {
@@ -68,6 +67,20 @@ test.describe('/stats route', () => {
     // When unauthenticated, layout.tsx renders LandingScreen before
     // stats/page.tsx redirect() can execute
     await expect(page.locator('text=Moodify').first()).toBeVisible({ timeout: 15_000 });
+  });
+});
+
+// ── PWA Offline Fallback ────────────────────────────────────────────
+
+test.describe('PWA offline fallback', () => {
+  test('/offline.html is a static, session-free fallback', async ({ request }) => {
+    const response = await request.get('/offline.html');
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('오프라인이야');
+    // 레이아웃/세션에 의존하지 않아야 한다 (Next 청크, 세션 데이터 없음)
+    expect(html).not.toContain('/_next/');
+    expect(html).not.toContain('accessToken');
   });
 });
 

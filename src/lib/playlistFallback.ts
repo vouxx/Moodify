@@ -16,9 +16,9 @@ export interface PlaylistFallbackData {
 
 export async function getPlaylistFallback(
   accessToken: string,
-  email: string,
+  userId: string,
 ): Promise<PlaylistFallbackData | null> {
-  const cacheKey = `playlist-fallback:${email}`;
+  const cacheKey = `playlist-fallback:${userId}`;
   const cached = getCache<PlaylistFallbackData>(cacheKey);
   if (cached) return cached;
 

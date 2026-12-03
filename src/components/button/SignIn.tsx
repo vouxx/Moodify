@@ -33,6 +33,8 @@ export default function SignIn() {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setMenuOpen(!menuOpen)}
+        aria-label="계정 메뉴"
+        aria-expanded={menuOpen}
         className="flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer"
       >
         <BiUser size="16" className="text-lightgray" />

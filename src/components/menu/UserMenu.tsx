@@ -3,6 +3,7 @@ import { signOut } from "next-auth/react";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { LuUser, LuExternalLink, LuPencil, LuCheck, LuX, LuInfo } from "react-icons/lu";
+import { clearUserStorage } from "@/lib/clientStorage";
 
 export default function UserMenu({ session }: { session: any }) {
   const router = useRouter();
@@ -68,11 +69,13 @@ export default function UserMenu({ session }: { session: any }) {
     setSaving(true);
     try {
       const newNickname = editValue.trim() || undefined;
-      await fetch("/api/user/preferences", {
+      const res = await fetch("/api/user/preferences", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ moodyProfile: { nickname: newNickname || null } }),
       });
+      // 저장 실패 시 편집 상태를 유지 (성공한 것처럼 보이지 않도록)
+      if (!res.ok) return;
       setNickname(newNickname);
       setEditing(false);
       // 다른 컴포넌트에도 반영
@@ -86,6 +89,8 @@ export default function UserMenu({ session }: { session: any }) {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setMenuToggle(!menuToggle)}
+        aria-label="사용자 메뉴"
+        aria-expanded={menuToggle}
         className="flex justify-center items-center w-8 h-8 rounded-full bg-lineblack hover:bg-border transition-colors cursor-pointer"
       >
         <LuUser size={16} className='text-lightgray'/>
@@ -118,12 +123,14 @@ export default function UserMenu({ session }: { session: any }) {
               <button
                 onClick={saveNickname}
                 disabled={saving}
+                aria-label="닉네임 저장"
                 className="p-1.5 rounded-lg text-pink hover:bg-white/5 transition-colors"
               >
                 <LuCheck size={16} />
               </button>
               <button
                 onClick={cancelEditing}
+                aria-label="닉네임 편집 취소"
                 className="p-1.5 rounded-lg text-lightgray hover:bg-white/5 transition-colors"
               >
                 <LuX size={16} />
@@ -153,7 +160,8 @@ export default function UserMenu({ session }: { session: any }) {
 
         <button
           onClick={() => {
-            localStorage.removeItem("moodify_guest");
+            // 이전 계정의 플레이리스트/재생 큐/검색 기록이 다음 계정에 보이지 않도록 정리 (테마는 유지)
+            clearUserStorage();
             signOut();
           }}
           className="flex justify-between items-center w-full h-9 px-3 text-sm text-lightgray hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer"

@@ -1,10 +1,10 @@
 # Streaming Site Project
 
-Next.js 14 + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
+Next.js 16 + Tailwind CSS + TypeScript 기반 스트리밍 사이트.
 
 ## Tech Stack
 
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 16 (App Router)
 - **Styling**: Tailwind CSS
 - **Auth**: NextAuth v4
 - **DB**: MongoDB
@@ -57,7 +57,7 @@ Phase 상태: ⏸️ 대기 → 🔄 진행 중 → ✅ 완료
 - `npm run ship` 실행 시 `standard-version`이 `.versionrc`의 `bumpFiles` 설정을 통해 자동으로 버전 업데이트:
   - `package.json` / `package-lock.json` (json)
   - `src/lib/version.ts` (plain-text, `scripts/version-updater.js`)
-- `layout.tsx` footer에서 `APP_VERSION`을 import하여 `© 2026 zei · v{APP_VERSION}` 형태로 표시
+- `layout.tsx` footer에서 `APP_VERSION`을 import하여 `© 2026 zei. All rights reserved. · v{APP_VERSION}` 형태로 표시
 - **절대 수동으로 `version.ts`를 수정하지 않는다** — `npm run ship`이 자동 처리
 
 ## 네이밍 규칙

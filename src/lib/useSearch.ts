@@ -57,12 +57,14 @@ export function useSearch() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   const search = useCallback(async (q: string) => {
     if (!q.trim()) {
       setResults(null);
+      setError(false);
       return;
     }
 
@@ -71,6 +73,7 @@ export function useSearch() {
     controllerRef.current = controller;
 
     setLoading(true);
+    setError(false);
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}`, {
         signal: controller.signal,
@@ -79,11 +82,13 @@ export function useSearch() {
       const data = await res.json();
       setResults(data);
     } catch (err) {
-      if (err instanceof Error && err.name !== "AbortError") {
+      if (!(err instanceof Error && err.name === "AbortError")) {
         setResults(null);
+        setError(true);
       }
     } finally {
-      setLoading(false);
+      // 새 검색으로 교체(abort)된 요청이 진행 중인 검색의 로딩 표시를 끄지 않도록
+      if (controllerRef.current === controller) setLoading(false);
     }
   }, []);
 
@@ -103,10 +108,13 @@ export function useSearch() {
   const clear = useCallback(() => {
     setQuery("");
     setResults(null);
+    setError(false);
     controllerRef.current?.abort();
+    controllerRef.current = null;
+    setLoading(false);
   }, []);
 
-  return { query, results, loading, debouncedSearch, clear, search };
+  return { query, results, loading, error, debouncedSearch, clear, search };
 }
 
 export function getSearchHistory(): string[] {

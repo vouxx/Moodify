@@ -35,6 +35,7 @@ export default function PlaylistActionBar({ onPlayAll, onShuffle, tracks, onDele
     <div className="flex items-center gap-4 mb-6">
       <button
         onClick={isThisPlaying ? togglePlay : onPlayAll}
+        aria-label={isThisPlaying ? "일시정지" : "플레이리스트 재생"}
         className="w-14 h-14 rounded-full bg-accent flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
       >
         {isThisPlaying ? (
@@ -46,6 +47,7 @@ export default function PlaylistActionBar({ onPlayAll, onShuffle, tracks, onDele
 
       <button
         onClick={onShuffle}
+        aria-label="셔플 재생"
         className="text-lightgray hover:text-white transition-colors cursor-pointer"
       >
         <IoMdShuffle size={28} />
@@ -69,6 +71,7 @@ export default function PlaylistActionBar({ onPlayAll, onShuffle, tracks, onDele
           onClick={onDelete}
           className="ml-auto text-lightgray hover:text-red-400 transition-colors cursor-pointer"
           title="플레이리스트 삭제"
+          aria-label="플레이리스트 삭제"
         >
           <IoTrashOutline size={22} />
         </button>

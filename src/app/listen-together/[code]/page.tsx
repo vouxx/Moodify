@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { usePlayer } from "@/lib/playerContext";
 import { useListeningRoom } from "@/lib/useListeningRoom";
@@ -13,37 +13,39 @@ import { MdContentCopy, MdClose } from "react-icons/md";
 
 export default function RoomPage() {
   const { code } = useParams<{ code: string }>();
+  const router = useRouter();
   const { data: session } = useSession();
   const { currentTrack, isPlaying, progress } = usePlayer();
   const { room, loading, error, syncState, closeRoom } = useListeningRoom(code);
   const { showToast } = useToast();
-  const syncIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isHost = room?.hostSpotifyId === session?.user?.id;
 
   // 호스트: 3초마다 상태 동기화
-  const syncCurrentState = useCallback(() => {
-    if (!isHost || !currentTrack) return;
-
-    syncState({
-      uri: currentTrack.uri,
-      name: currentTrack.name,
-      artist: currentTrack.artists.map((a) => a.name).join(", "),
-      albumImage: currentTrack.album.images[0]?.url || "",
-      position: progress,
-      isPlaying,
-      updatedAt: Date.now(),
-    });
-  }, [isHost, currentTrack, progress, isPlaying, syncState]);
+  // progress는 250ms마다 바뀌므로 interval의 의존성으로 두면 타이머가 매번 리셋되어 실행되지 않는다 → ref로 최신 값만 읽는다
+  const latestRef = useRef({ currentTrack, isPlaying, progress, syncState });
+  useEffect(() => {
+    latestRef.current = { currentTrack, isPlaying, progress, syncState };
+  });
 
   useEffect(() => {
     if (!isHost) return;
 
-    syncIntervalRef.current = setInterval(syncCurrentState, 3000);
-    return () => {
-      if (syncIntervalRef.current) clearInterval(syncIntervalRef.current);
-    };
-  }, [isHost, syncCurrentState]);
+    const timer = setInterval(() => {
+      const { currentTrack: track, isPlaying: playing, progress: position, syncState: sync } = latestRef.current;
+      if (!track) return;
+      sync({
+        uri: track.uri,
+        name: track.name,
+        artist: track.artists.map((a) => a.name).join(", "),
+        albumImage: track.album.images[0]?.url || "",
+        position,
+        isPlaying: playing,
+        updatedAt: Date.now(),
+      });
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [isHost]);
 
   const handleCopyCode = async () => {
     try {
@@ -56,7 +58,7 @@ export default function RoomPage() {
 
   const handleClose = async () => {
     await closeRoom();
-    window.location.href = "/listen-together";
+    router.push("/listen-together");
   };
 
   if (loading) {
@@ -86,7 +88,7 @@ export default function RoomPage() {
           <h1 className="text-2xl sm:text-3xl font-bold">같이 듣기</h1>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-sm font-mono tracking-[0.2em] text-pink">{code}</span>
-            <button onClick={handleCopyCode} className="text-lightgray hover:text-white transition-colors">
+            <button onClick={handleCopyCode} aria-label="방 코드 복사" className="text-lightgray hover:text-white transition-colors">
               <MdContentCopy size={14} />
             </button>
           </div>
@@ -126,7 +128,7 @@ export default function RoomPage() {
       ) : (
         <div className="bg-lineblack rounded-lg p-8 mb-4 text-center">
           <p className="text-lightgray text-sm">
-            {isHost ? "음악을 재생하면 참여자들과 공유됩니다" : "호스트가 음악을 재생하길 기다리는 중..."}
+            {isHost ? "음악을 재생하면 참여자 화면에 표시됩니다" : "호스트가 음악을 재생하길 기다리는 중..."}
           </p>
         </div>
       )}
@@ -137,8 +139,8 @@ export default function RoomPage() {
       {/* 안내 */}
       <div className="mt-4 p-3 rounded-lg bg-lineblack border border-border text-xs text-lightgray">
         {isHost
-          ? "음악을 재생하면 자동으로 참여자들에게 공유됩니다. 이 코드를 친구에게 공유하세요!"
-          : "호스트의 재생 상태가 5초마다 동기화됩니다. Spotify Premium이 필요합니다."}
+          ? "재생 중인 곡 정보가 참여자 화면에 자동으로 표시됩니다. 이 코드를 친구에게 공유하세요!"
+          : "호스트가 듣고 있는 곡이 5초마다 이 화면에 표시됩니다. 내 기기에서 함께 재생되지는 않아요."}
       </div>
     </div>
   );

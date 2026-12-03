@@ -1414,6 +1414,7 @@
 | 2026-02-26 | rAF state 무한루프 | 1 | useRef + 250ms sync |
 | 2026-03-19 | CSP frame-ancestors localhost 미포함 | 1 | localhost:3000 추가 |
 | 2026-03-20 | React #418 hydration mismatch (AppGate) | 1 | useState 초기값 통일 + useEffect |
+| 2026-12-03 | CI typecheck 실패 (`@/static/img/logo.svg` 모듈 없음) | 1 | gitignore된 `next-env.d.ts`가 없어서 발생 → `next typegen` 후 tsc 실행 |
 
 ## Phase 60: handlebars 보안 취약점 패치 ✅
 
@@ -1461,6 +1462,45 @@
 - Next 16에서 `next lint`가 제거되어 ESLint CLI 직접 호출로 변경
 - eslint-plugin-react-hooks v7의 React Compiler 계열 규칙 4종은 기존 코드에 44건 걸려 warn으로 낮춤 (점진 정리 대상)
 
+## Phase 62: 전수조사 후속 조치 ✅
+
+### 2026-12-03 - 보안·재생 버그·설정·문서 일괄 수정
+
+**신규 파일:**
+- `src/lib/validate.ts`, `src/lib/rateLimit.ts`, `src/lib/mongoIndexes.ts` — 서버 입력 검증 / 인메모리 호출 제한 / 인덱스 보장
+- `src/lib/clientStorage.ts`, `src/lib/a11y.ts` — 로그아웃 시 저장소 정리 / 키보드 활성화 헬퍼
+- `src/components/common/SessionGuard.tsx`, `LoginRequired.tsx`, `src/components/player/PlayerErrorToast.tsx`
+- `src/app/error.tsx`, `global-error.tsx`, `not-found.tsx`
+- `public/offline.html`, `.env.example`, `.github/workflows/ci.yml`, `.github/dependabot.yml`
+
+**주요 수정 파일:**
+- `src/app/api/**` (라우트 다수) — ID/enum/길이 검증, spotifyId 기반 캐시 키, 호출 제한, 오류 상태 코드 정리
+- `src/lib/auth.ts`, `getAuthToken.ts`, `spotify.ts`, `weather.ts`, `recommend.ts`, `forYouBase.ts`, `playlistFallback.ts`
+- `src/lib/playerContext.tsx` — 종료 감지/다음 곡 로직, 토큰 갱신 시 재생 유지, 오류 노출
+- `src/app/page.tsx`, `for-you`, `report`, `playlist/[id]`, `album/[id]`, `artist/[id]`, `blend/[code]`, `listen-together/[code]`
+- `src/components/**` — Pip, LyricsPanel, LibraryMenu, UserMenu, Volume, MoodyQuiz, 플레이어 컴포넌트 aria-label 등
+- `public/sw.js`, `public/manifest.json`, `next.config.mjs`, `package.json`, `e2e/*.spec.ts`
+- `README.md`, `docs/spec.md`, `docs/plan.md`, `CLAUDE.md`
+
+**삭제:**
+- 미사용 컴포넌트 11개(Rotate, Toggle, Click, ToggleCover, GenreChart, VisualizerOverlay, AddToPlaylistMenu, AutoMoodToggle, WeatherBadge, LandingScreen, CrossfadeSlider), `src/app/signin`, `playwright.e2e.config.ts`, 미사용 이미지 4개
+
+**Test Results:**
+- `npx tsc --noEmit` → 통과
+- `npm run lint` → 0 errors, 21 warnings (이전 49)
+- `npm run build` → 성공
+- `npm audit` → 0 vulnerabilities
+- 프로덕션 빌드를 임시 포트로 기동: 주요 페이지 200, `/signin` 404, 잘못된 좌표 `/api/weather` 400, 비로그인 `/api/playlists/*` 401, `/offline.html`에 Next 청크·토큰 없음, CSP에 localhost 미포함 확인
+- e2e: 소스 검사 14개 통과, 브라우저 테스트 17개는 Playwright 1.65.2용 브라우저 미설치로 미실행
+- 재생 로직 시뮬레이션(가짜 Spotify SDK + 네트워크 모킹, 실제 Chrome, 프로덕션 빌드): 15/15 통과
+  - 연속 재생이 한 곡씩 넘어가고 마지막 곡 뒤 멈춤 / 복원된 곡이 재생 버튼으로 시작
+  - rAF가 돌지 않는 상태(숨겨진 탭 모사)에서도 곡 넘김
+  - SDK 종료 이벤트로 정확히 한 곡 넘김, 곡 중간 정지는 종료로 오인하지 않음
+  - 재생 중 반복 모드 변경 반영, 전체 반복 1곡, 마지막 곡에서 '다음' 무동작
+  - 토큰 갱신 시 플레이어 재생성·곡 재시작 없음 + 이후 요청은 새 토큰 사용
+  - 재생 실패(403) 시 안내 문구 표시
+- 실제 Spotify 계정 재생은 미검증 (로컬에 env 없음, 콜백 포트 3000은 다른 프로젝트가 사용 중)
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1469,8 +1509,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 61 완료 (전체 의존성 최신화 + 취약점 0건) |
-| 2. 다음에 할 일은? | ship, React Compiler lint 경고 44건 점진 정리, 새 기능 요청 대기 |
+| 1. 현재 어느 단계인가? | Phase 62 완료 (전수조사 후속 조치) — 실기기 재생 검증 대기 |
+| 2. 다음에 할 일은? | Spotify secret 재발급, 실기기 재생 검증, e2e 브라우저 테스트 재실행, 보류 항목 결정 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
-| 5. 완료한 작업은? | Phase 1~61 완료 (위 내용 참고) |
+| 5. 완료한 작업은? | Phase 1~62 완료 (위 내용 참고) |

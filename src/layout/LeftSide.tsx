@@ -49,6 +49,22 @@ export default function LeftSide() {
 
   const width = leftSidebarCollapsed ? 72 : leftSidebarWidth;
 
+  // 키보드로 사이드바 너비 조절 (←/→)
+  const onResizerKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    // 전역 단축키(←/→ 탐색)로 전달되지 않도록
+    e.stopPropagation();
+    const step = e.key === 'ArrowRight' ? 16 : -16;
+    if (leftSidebarCollapsed) {
+      if (step > 0) toggleLeftSidebar();
+      return;
+    }
+    const newWidth = leftSidebarWidth + step;
+    if (newWidth < MIN_WIDTH) toggleLeftSidebar();
+    else setLeftSidebarWidth(Math.min(newWidth, MAX_WIDTH));
+  };
+
   return (
     <div className="relative h-full flex" style={{ width }}>
       <div className={`group/sidebar h-full glass-panel box-border flex flex-col flex-1 min-w-0 ${leftSidebarCollapsed ? '' : 'pl-3 pr-3 py-4'} ${dragging ? '' : 'transition-all duration-300'}`}>
@@ -57,6 +73,14 @@ export default function LeftSide() {
       </div>
       <div
         onMouseDown={onMouseDown}
+        onKeyDown={onResizerKeyDown}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="사이드바 너비 조절"
+        aria-valuemin={MIN_WIDTH}
+        aria-valuemax={MAX_WIDTH}
+        aria-valuenow={width}
+        tabIndex={0}
         className={`absolute top-5 bottom-5 right-0 w-1 cursor-col-resize z-10 rounded-full hover:bg-white/20 active:bg-white/30 transition-colors ${dragging ? 'bg-white/30' : ''}`}
       />
     </div>

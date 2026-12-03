@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
+import { randomInt } from "crypto";
 import clientPromise from "@/lib/mongodb";
+import { ensureIndexes } from "@/lib/mongoIndexes";
+
+const MAX_CODE_ATTEMPTS = 5;
 import { spotifyFetch } from "@/lib/spotify";
 import { buildMoodFromGenres } from "@/lib/estimateMood";
 import type { BlendUserData } from "@/types/blend";
@@ -13,7 +17,8 @@ function generateCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let code = "";
   for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+    // 코드가 곧 입장 권한이므로 예측 가능한 Math.random 대신 CSPRNG 사용
+    code += chars[randomInt(chars.length)];
   }
   return code;
 }
@@ -92,15 +97,7 @@ export async function POST() {
     const db = client.db(DB_NAME);
     const collection = db.collection(COLLECTION);
 
-    // 유니크 코드 생성
-    let code = generateCode();
-    let exists = await collection.findOne({ code });
-    let attempts = 0;
-    while (exists && attempts < 10) {
-      code = generateCode();
-      exists = await collection.findOne({ code });
-      attempts++;
-    }
+    await ensureIndexes();
 
     // 유저 데이터 수집
     const userData = await collectUserData(
@@ -109,16 +106,30 @@ export async function POST() {
       auth.name || "유저"
     );
 
-    const blend = {
-      code,
-      userA: userData,
-      userB: null,
-      result: null,
-      createdAt: new Date(),
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24시간 TTL
-    };
+    // 유니크 코드 생성: code unique 인덱스에 맡기고, 충돌(11000)이면 새 코드로 재시도
+    let code: string | null = null;
+    for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS && !code; attempt++) {
+      const candidate = generateCode();
+      // unique 인덱스 생성이 실패한 환경을 대비해 사전 확인도 유지
+      if (await collection.findOne({ code: candidate }, { projection: { _id: 1 } })) continue;
+      try {
+        await collection.insertOne({
+          code: candidate,
+          userA: userData,
+          userB: null,
+          result: null,
+          createdAt: new Date(),
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24시간 TTL
+        });
+        code = candidate;
+      } catch (err) {
+        if ((err as { code?: number })?.code !== 11000) throw err;
+      }
+    }
+    if (!code) {
+      return NextResponse.json({ error: "Failed" }, { status: 500 });
+    }
 
-    await collection.insertOne(blend);
     await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch(() => {});
 
     return NextResponse.json({ code });

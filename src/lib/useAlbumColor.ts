@@ -23,6 +23,8 @@ export function useAlbumColor(imageUrl: string | null): string | null {
       return;
     }
 
+    // 곡을 빠르게 넘길 때 이전 이미지의 색이 나중에 덮어쓰지 않도록 취소 플래그 사용
+    let cancelled = false;
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
@@ -44,10 +46,11 @@ export function useAlbumColor(imageUrl: string | null): string | null {
         if (firstKey) colorCache.delete(firstKey);
       }
       colorCache.set(imageUrl, result);
-      setColor(result);
+      if (!cancelled) setColor(result);
     };
-    img.onerror = () => setColor(null);
+    img.onerror = () => { if (!cancelled) setColor(null); };
     img.src = imageUrl;
+    return () => { cancelled = true; };
   }, [imageUrl]);
 
   return color;

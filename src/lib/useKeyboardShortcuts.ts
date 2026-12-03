@@ -7,11 +7,14 @@ export function useKeyboardShortcuts() {
   const { togglePlay, seek, setVolume, volume, next, prev, progress, duration, toggleMute } = usePlayer();
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement).isContentEditable) return;
+    const target = e.target as HTMLElement;
+    const tag = target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) return;
 
     switch (e.key) {
       case " ":
+        // 포커스된 버튼/링크의 Space 활성화를 가로채지 않는다
+        if (target.closest?.("button, a, summary, [role='button'], [role='slider']")) return;
         e.preventDefault();
         togglePlay();
         break;

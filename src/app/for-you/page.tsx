@@ -47,6 +47,9 @@ export default function ForYouPage() {
   const [sections, setSections] = useState<ForYouSections | null>(null);
   const [artists, setArtists] = useState<ForYouArtists | null>(null);
   const [coreLoading, setCoreLoading] = useState(true);
+  // 섹션별 요청 완료 여부 (실패/쿨다운 시 스켈레톤이 영원히 남지 않도록)
+  const [sectionsDone, setSectionsDone] = useState(false);
+  const [artistsDone, setArtistsDone] = useState(false);
   const [greeting, setGreeting] = useState({ message: "", sub: "" });
   useEffect(() => {
     setGreeting(getForYouGreeting(nickname));
@@ -62,8 +65,8 @@ export default function ForYouPage() {
   // 3개 API 병렬 fetch (stale-while-revalidate)
   useEffect(() => {
     if (!session?.accessToken) return;
-    // 쿨다운 중이면 캐시만 사용
-    if (isClientCoolingDown()) { setCoreLoading(false); return; }
+    // 쿨다운 중이면 캐시만 사용 (요청 없이 완료 처리)
+    const coolingDown = isClientCoolingDown();
 
     let cancelled = false;
 
@@ -71,10 +74,11 @@ export default function ForYouPage() {
       if (r.status === 429) { setClientCooldown(); return null; }
       return r.ok ? r.json() : null;
     };
+    const load = (url: string) =>
+      coolingDown ? Promise.resolve(null) : fetch(url).then(handleResponse);
 
     // core (빠름)
-    fetch("/api/for-you/core")
-      .then(handleResponse)
+    load("/api/for-you/core")
       .then((d) => {
         if (cancelled || !d) return;
         setCore(d);
@@ -84,24 +88,24 @@ export default function ForYouPage() {
       .finally(() => { if (!cancelled) setCoreLoading(false); });
 
     // sections (중간)
-    fetch("/api/for-you/sections")
-      .then(handleResponse)
+    load("/api/for-you/sections")
       .then((d) => {
         if (cancelled || !d) return;
         setSections(d);
         writeCache(CACHE_KEYS.sections, d);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setSectionsDone(true); });
 
     // artists (느림)
-    fetch("/api/for-you/artists")
-      .then(handleResponse)
+    load("/api/for-you/artists")
       .then((d) => {
         if (cancelled || !d) return;
         setArtists(d);
         writeCache(CACHE_KEYS.artists, d);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setArtistsDone(true); });
 
     return () => { cancelled = true; };
   }, [session?.accessToken]);
@@ -195,6 +199,10 @@ export default function ForYouPage() {
           <GenreRecommendations sections={sections.genreSections} />
           <RecentlyPlayedRecommendations tracks={sections.recommendations} />
         </>
+      ) : sectionsDone ? (
+        <p className="mb-6 p-4 rounded-xl bg-lineblack text-sm text-lightgray">
+          추천을 불러오지 못했어. 잠시 후 다시 들어와줘!
+        </p>
       ) : (
         <>
           <SectionSkeleton />
@@ -209,7 +217,7 @@ export default function ForYouPage() {
           <NewReleases releases={artists.newReleases} />
           <RelatedArtists artists={artists.relatedArtists} />
         </>
-      ) : (
+      ) : artistsDone ? null : (
         <SectionSkeleton />
       )}
     </div>

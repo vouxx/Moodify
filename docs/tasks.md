@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 61 완료
+✅ Phase 62 완료 (실기기 재생 검증 대기)
 
 ## Phases
 
@@ -831,6 +831,23 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] `npm run lint` 복구 — `.eslintrc.json` → `eslint.config.mjs` (flat config), 스크립트 `next lint` → `eslint .`
 - [x] lint 실제 오류 3건 수정 (for-you 조건부 훅 호출 2건, listen-together `<a>` → `<Link>`)
 - [ ] 후속: React Compiler 계열 규칙 경고 44건 정리 (set-state-in-effect 33, immutability 5, preserve-manual-memoization 5, refs 1) — 현재 warn
+
+### Phase 62: 전수조사 후속 조치 (보안·재생 버그·설정·문서) ✅
+- [x] 보안: `playlists/[id]` `after` 파라미터 호스트/경로 검증 (토큰 유출·SSRF 차단), Spotify ID 형식 검증, 유저별 캐시 키(spotifyId)
+- [x] 보안: Bearer fallback 보강(id 필수, 타임아웃, 해시 키 캐시), Gemini 라우트 유저별 호출 제한 + 입력 길이 제한, weather/lyrics 입력 검증 + IP 호출 제한
+- [x] 인증: 토큰 갱신 로직 정비(`expires_in` 사용, 실패 시 `session.error`), `SessionGuard` 재로그인 유도, `refetchInterval` 50분, 미사용 scope(`user-library-*`) 제거
+- [x] DB: mood-history / preferences / blacklist 입력 검증, `ensureIndexes()` 추가, rooms/blend 코드 생성·참여 원자적 처리
+- [x] 재생: 종료 감지를 타이머 기반으로 변경(백그라운드 탭), 연쇄 스킵·마지막 곡 재재생·stale 설정·복원 곡 재생·현재 곡 삭제 수정, 재생 오류 토스트
+- [x] 클라이언트: 퀴즈 추천 반영, 같이 듣기 호스트 동기화, PiP innerHTML 제거, 가사 캐시/취소, 로그아웃 시 저장소 정리, 로딩/에러 상태 보강, `error.tsx`/`not-found.tsx` 추가
+- [x] 접근성: 확대 차단 제거, 아이콘 버튼 aria-label, 키보드 조작 지원
+- [x] PWA: 정적 `public/offline.html` 폴백 + SW 캐시 버전 관리
+- [x] 설정/CI: CSP localhost는 개발 전용, `X-XSS-Protection` 제거, `.github/workflows/ci.yml` + Dependabot, `.env.example`, `typecheck` 스크립트, `autoprefixer` 제거, `sharp` devDependency 명시
+- [x] 정리: 미사용 컴포넌트 11개·`/signin` 스텁·미사용 에셋 삭제, 문서 불일치 수정(README, spec, plan, CLAUDE.md)
+- [x] 검증: `tsc --noEmit`, `npm run lint`(0 errors / 21 warnings), `npm run build`, `npm audit` 0건, 프로덕션 빌드 기동 후 주요 경로 응답 확인
+- [x] 재생 로직 시뮬레이션 검증 (가짜 SDK, 15/15 통과): 연속 재생 / rAF 없는 상태 곡 넘김 / 한 곡 반복 / 큐 마지막 곡 / 토큰 갱신 후 재생
+- [ ] 실제 Spotify 계정으로 재생 확인 (실 SDK 이벤트 순서, 실제 백그라운드 탭 스로틀)
+- [ ] e2e 브라우저 테스트 재실행 (`npx playwright install chromium` 필요 — Playwright 1.65.2용 브라우저 미설치)
+- [ ] 보류(결정 필요): Git 히스토리의 Spotify secret 재발급, Bearer fallback 설계 변경(타 앱 토큰 구분 불가), CSP `script-src`, `mood_history`/`listening_history` 보관 기한, 같이 듣기 참여자 재생, `/blend`·`/listen-together` 진입 링크, maskable 아이콘 에셋
 
 ## Notes
 

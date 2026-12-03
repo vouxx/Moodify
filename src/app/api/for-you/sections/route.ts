@@ -27,13 +27,13 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { accessToken, email } = auth;
-  const cacheKey = `for-you-sections:${email}`;
+  const { accessToken, spotifyId } = auth;
+  const cacheKey = `for-you-sections:${spotifyId}`;
   const cached = getCache<ForYouSections>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
-    const base = await getForYouBase(accessToken, email);
+    const base = await getForYouBase(accessToken, spotifyId);
     const headers = { Authorization: `Bearer ${accessToken}` };
     const recentIdSet = new Set(base.recentIds);
 

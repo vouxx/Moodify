@@ -35,6 +35,7 @@ export default function ShareButton({ url, title, size = 16 }: Props) {
     <button
       onClick={handleShare}
       title="공유"
+      aria-label="공유"
       className="text-lightgray hover:text-white transition-colors p-1"
     >
       <LuShare2 size={size} />

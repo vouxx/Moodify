@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthToken } from "@/lib/getAuthToken";
 import { spotifyFetch } from "@/lib/spotify";
 import { getCache, setCache } from "@/lib/cache";
+import { isSpotifyId } from "@/lib/validate";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
 const CACHE_TTL = 10 * 60 * 1000; // 10분
@@ -16,6 +17,9 @@ export async function GET(
   }
 
   const { id } = await params;
+  if (!isSpotifyId(id)) {
+    return NextResponse.json({ error: "Invalid track id" }, { status: 400 });
+  }
 
   const cacheKey = `af:${id}`;
   const cached = getCache<any>(cacheKey);

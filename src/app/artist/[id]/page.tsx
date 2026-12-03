@@ -14,6 +14,8 @@ import Image from "next/image";
 import { MdMusicNote } from "react-icons/md";
 import Link from "next/link";
 import { ArtistSkeleton } from "@/components/common/Skeleton";
+import LoginRequired from "@/components/common/LoginRequired";
+import { activateOnKey } from "@/lib/a11y";
 
 export default function ArtistPage() {
   const { id } = useParams<{ id: string }>();
@@ -66,6 +68,7 @@ export default function ArtistPage() {
     return () => { cancelled = true; };
   }, [status, id]);
 
+  if (status === "unauthenticated") return <LoginRequired message="아티스트를 보려면 Spotify 로그인이 필요해" />;
   if (loading) return <ArtistSkeleton />;
 
   if (!artist) {
@@ -88,6 +91,9 @@ export default function ArtistPage() {
                 <div
                   key={track.id}
                   onClick={() => playTrack(track, topTracks)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={activateOnKey(() => playTrack(track, topTracks))}
                   className={`grid grid-cols-[32px_40px_1fr_60px] items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-colors ${isCurrent ? "bg-white/10" : ""}`}
                 >
                   <span className={`text-sm text-center ${isCurrent ? "text-pink" : "text-lightgray"}`}>
