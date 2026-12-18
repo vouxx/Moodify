@@ -25,6 +25,10 @@
         "./src/*"
       ]
     },
+    "types": [
+      "node",
+      "spotify-web-playback-sdk"
+    ],
     "target": "ES2022",
     "allowJs": true
   },

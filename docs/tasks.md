@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 68 — Dependabot PR 3건 정리 완료 · 🔄 Phase 67 — 프로덕션 확인·수정 완료, 미적용 화면(통계·플레이리스트 상세·재생 중 패널)만 남음 · Phase 66은 캐시 테이블 SQL 실행 대기
+✅ Phase 69 — TypeScript 6 업데이트 완료 · 🔄 Phase 67 — 프로덕션 확인·수정 완료, 미적용 화면(통계·플레이리스트 상세·재생 중 패널)만 남음 · Phase 66은 캐시 테이블 SQL 실행 대기
 
 ## Phases
 
@@ -917,6 +917,11 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] PR #17 (@types/node 26) 검토: 런타임이 Node 24라 타입이 앞서감 → 보류
 - [x] `.github/dependabot.yml`에 위 두 건 ignore 규칙 추가
 - [x] PR #16 병합(d10dc36), PR #14·#17 닫기
+
+### Phase 69: TypeScript 6 업데이트 ✅
+- [x] PR #19 (@types/node 25.9.13, @types/react 19.3.4) 병합
+- [x] PR #20 (typescript 5.9.3 → 6.0.3): `tsconfig.json`에 `types` 명시해 Spotify SDK 타입 누락 해결
+- [x] 검증: lint 0 errors, typecheck, build, audit(high) 통과
 
 ## Notes
 
