@@ -439,6 +439,7 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 ### 의존성 (2026-12-18)
 
 - typescript는 `<6.1.0`까지만 올린다 — typescript-eslint 8.76.0의 peer 범위. TS 7을 설치하면 `npm run lint`가 바로 오류로 종료된다. 지원되면 `.github/dependabot.yml`의 ignore 제거
+- TypeScript 6은 `@types/*`를 자동으로 불러오지 않는다(`types` 기본값이 빈 목록). 전역 타입 패키지를 추가하면 `tsconfig.json`의 `types`에도 적어야 한다 — 현재 `node`, `spotify-web-playback-sdk`
 - `@types/node` 메이저는 런타임(Vercel·CI 모두 Node 24)보다 앞서 올리지 않는다 — 런타임에 없는 API가 타입 검사를 통과할 수 있음
 
 ### 캐시 전략

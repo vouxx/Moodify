@@ -1641,6 +1641,15 @@
 - PR #17 (@types/node 26): CI는 통과하지만 런타임이 Node 24 → 닫음
 - 수정: `.github/dependabot.yml`, `docs/tasks.md`, `docs/findings.md`, `docs/progress.md`
 
+### 2026-12-18 - TypeScript 6.0.3 업데이트
+
+- PR #16 배포 후 프로덕션 확인(로그인된 Chrome): 세션 유지, DB 조회 API 3개 200, 플레이리스트 목록·상세, 재생·다음 곡·일시정지 정상. 새 로그인과 DB 저장은 확인 안 함
+- PR #19 병합(ce0e919): @types/node 25.9.13, @types/react 19.3.4
+- PR #20: TS 6에서 `playerContext.tsx`의 `Spotify` 타입을 찾지 못해 typecheck 실패 → `tsconfig.json` `types`에 `node`, `spotify-web-playback-sdk` 명시
+- `0002_api_cache.sql`은 보류 — 연결된 Supabase 프로젝트 2개에서 `moodify` 테이블이 보이지 않아 대상 확인 필요
+- 검증: lint 0 errors / 21 warnings, typecheck, build, `npm audit --audit-level=high` 통과
+- 수정: `package.json`, `package-lock.json`, `tsconfig.json`, `docs/tasks.md`, `docs/findings.md`, `docs/progress.md`
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1649,8 +1658,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 68 완료 / Phase 67 프로덕션 확인·수정 완료 (미적용 화면만 남음) / Phase 66은 SQL 실행 대기 |
-| 2. 다음에 할 일은? | PR #16 배포 후 로그인·플레이리스트 확인, 통계·플레이리스트 상세·재생 중 패널에 추가 버튼, `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
+| 1. 현재 어느 단계인가? | Phase 69 완료 / Phase 67 프로덕션 확인·수정 완료 (미적용 화면만 남음) / Phase 66은 SQL 실행 대기 |
+| 2. 다음에 할 일은? | 통계·플레이리스트 상세·재생 중 패널에 추가 버튼, `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
 | 5. 완료한 작업은? | Phase 1~65 완료, Phase 66·67 코드 조치 완료 (위 내용 참고) |
