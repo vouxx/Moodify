@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-✅ Phase 69 — TypeScript 6 업데이트 완료 · 🔄 Phase 67 — 프로덕션 확인·수정 완료, 미적용 화면(통계·플레이리스트 상세·재생 중 패널)만 남음 · Phase 66은 캐시 테이블 SQL 실행 대기
+✅ Phase 69 — TypeScript 6 업데이트 완료 · 🔄 Phase 67 — 프로덕션 확인·수정 완료, 미적용 화면(통계·플레이리스트 상세·재생 중 패널)만 남음 · Phase 66은 캐시 테이블 적용 완료, 첫 응답 시간 확인만 남음
 
 ## Phases
 
@@ -884,7 +884,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] `src/lib/db/apiCache.ts` + `src/lib/cache.ts`의 `getSharedCache`/`setSharedCache` (메모리 → DB 순 조회, DB 실패 시 5분간 메모리 캐시만 사용)
 - [x] 적용: `for-you/core`·`artists`·`sections`, `report`, `forYouBase`(base, top tracks), `playlistFallback`
 - [x] 검증: PGlite에서 DB 캐시 모듈 검사(테이블 없음 → 예외, 저장/덮어쓰기/조회, 만료/정리), `typecheck`, `lint`(0 errors / 21 warnings), `build`
-- [ ] (사용자) Supabase SQL Editor에서 `0002_api_cache.sql` 실행 — 실행 전에는 기존처럼 메모리 캐시로만 동작
+- [x] (사용자) Supabase SQL Editor에서 `0002_api_cache.sql` 실행 (2026-12-18) — 추천 API 캐시 6건 저장 확인
 - [ ] 배포 후 새 인스턴스에서 추천 API 첫 응답 시간 확인
 
 ### Phase 67: 아티스트 페이지 앨범 누락 수정 + 플레이리스트에 추가 🔄
