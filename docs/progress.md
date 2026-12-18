@@ -1650,6 +1650,13 @@
 - 검증: lint 0 errors / 21 warnings, typecheck, build, `npm audit --audit-level=high` 통과
 - 수정: `package.json`, `package-lock.json`, `tsconfig.json`, `docs/tasks.md`, `docs/findings.md`, `docs/progress.md`
 
+### 2026-12-18 - 추천 API DB 캐시 테이블 적용 (Phase 66)
+
+- 사용자가 프로덕션 DB에 `0002_api_cache.sql` 실행
+- 확인: 추천 페이지를 연 뒤 `moodify.api_cache`에 6건 저장(for-you artists·sections·core·base·toptracks, playlist-fallback), 실행 이후 `relation "moodify.api_cache" does not exist` 오류 없음
+- 남음: 새 인스턴스에서 추천 API 첫 응답 시간 확인
+- 수정: `docs/tasks.md`, `docs/progress.md`
+
 ## 5-Question Reboot Check
 
 <!-- 5개 모두 답할 수 있으면 작업 재개 가능. -->
@@ -1658,8 +1665,8 @@
 
 | Question | Answer |
 | -------- | ------ |
-| 1. 현재 어느 단계인가? | Phase 69 완료 / Phase 67 프로덕션 확인·수정 완료 (미적용 화면만 남음) / Phase 66은 SQL 실행 대기 |
-| 2. 다음에 할 일은? | 통계·플레이리스트 상세·재생 중 패널에 추가 버튼, `0002_api_cache.sql` 실행, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
+| 1. 현재 어느 단계인가? | Phase 69 완료 / Phase 67 프로덕션 확인·수정 완료 (미적용 화면만 남음) / Phase 66은 첫 응답 시간 확인만 남음 |
+| 2. 다음에 할 일은? | 통계·플레이리스트 상세·재생 중 패널에 추가 버튼, for-you/core 콜드 지연 원인 추적, e2e 브라우저 테스트 재실행 |
 | 3. 목표는? | Moody AI 캐릭터 기반 음악 추천 스트리밍 사이트 |
 | 4. 지금까지 배운 것? | findings.md 참고 |
 | 5. 완료한 작업은? | Phase 1~65 완료, Phase 66·67 코드 조치 완료 (위 내용 참고) |
