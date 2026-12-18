@@ -10,7 +10,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 
 <!-- 현재 진행 중인 단계를 표시합니다. 이모지: 🔄 진행 중, ✅ 완료, ⏸️ 대기 -->
 
-🔄 Phase 67 — 프로덕션 확인·수정 완료, 미적용 화면(통계·플레이리스트 상세·재생 중 패널)만 남음 · Phase 66은 캐시 테이블 SQL 실행 대기
+✅ Phase 68 — Dependabot PR 3건 정리 완료 · 🔄 Phase 67 — 프로덕션 확인·수정 완료, 미적용 화면(통계·플레이리스트 상세·재생 중 패널)만 남음 · Phase 66은 캐시 테이블 SQL 실행 대기
 
 ## Phases
 
@@ -827,7 +827,7 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] `npm audit fix`로 전이 의존성 패치 (lodash, nanoid, minimatch, sharp, source-map-js, uuid, zod 등)
 - [x] npm audit 25건(critical 4 / high 8 / moderate 12 / low 1) → 0 vulnerabilities 확인
 - [x] `tsc --noEmit` + `next build` 성공 확인
-- [ ] 보류: typescript 7.x (typescript-eslint peer `<6.1.0`), @types/node 26.x (런타임 Node 25와 맞춤)
+- [ ] 보류: typescript 7.x (typescript-eslint peer `<6.1.0`), @types/node 26.x (런타임은 Node 24 — Phase 68에서 확인)
 - [x] `npm run lint` 복구 — `.eslintrc.json` → `eslint.config.mjs` (flat config), 스크립트 `next lint` → `eslint .`
 - [x] lint 실제 오류 3건 수정 (for-you 조건부 훅 호출 2건, listen-together `<a>` → `<Link>`)
 - [ ] 후속: React Compiler 계열 규칙 경고 44건 정리 (set-state-in-effect 33, immutability 5, preserve-manual-memoization 5, refs 1) — 현재 warn
@@ -910,6 +910,13 @@ Moody AI 캐릭터가 시간대/날씨/기분을 분석하여 맞춤 음악을 �
 - [x] 재확인에서 추가 발견: 새로고침하면 사이드바 곡 수가 다시 2곡 — Spotify 목록 API(`/me/playlists`)의 곡 수가 추가 후 1분 넘게 옛 값 → 최근 곡 수가 바뀐 플레이리스트 id를 쿠키에 함께 남기고 그 플레이리스트만 개별 조회 값으로 덮어씀
 - [x] 곡 수 수정분(PR #12) 배포 후 재확인: Love wins all 추가 → 사이드바 4곡, `/api/playlists` 6회 모두 4, 페이지 이동·새로고침 2회 후에도 4곡
 - [ ] 미적용: 통계 페이지 톱 트랙 목록(행 전체가 `<button>`이라 버튼 중첩 불가), 플레이리스트 상세·재생 중 패널
+
+### Phase 68: Dependabot PR 정리 ✅
+- [x] PR #16 (next 16.5.1 등 minor/patch 6개) 로컬 검증: lint 0 errors, typecheck, build, audit(high) 통과, 프로덕션 빌드 주요 경로 응답 확인
+- [x] PR #14 (typescript 7.0.2) 실패 원인 확인: typescript-eslint가 TS 7 미지원 → 보류
+- [x] PR #17 (@types/node 26) 검토: 런타임이 Node 24라 타입이 앞서감 → 보류
+- [x] `.github/dependabot.yml`에 위 두 건 ignore 규칙 추가
+- [x] PR #16 병합(d10dc36), PR #14·#17 닫기
 
 ## Notes
 

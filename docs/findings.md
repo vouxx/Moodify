@@ -436,6 +436,11 @@ onComplete(quizToMoodFeeling(updated as QuizAnswer));
 - 런타임 로그의 `region=icn1`은 요청을 받은 엣지 리전이지 함수 실행 리전이 아니다 (2026-12-03)
 - 루트 레이아웃이 세션을 읽어 모든 라우트가 동적이므로, `<Link>` 기본 프리페치는 링크마다 함수 호출을 만든다. 목록형 상세 링크는 `prefetch={false}` (2026-12-03)
 
+### 의존성 (2026-12-18)
+
+- typescript는 `<6.1.0`까지만 올린다 — typescript-eslint 8.76.0의 peer 범위. TS 7을 설치하면 `npm run lint`가 바로 오류로 종료된다. 지원되면 `.github/dependabot.yml`의 ignore 제거
+- `@types/node` 메이저는 런타임(Vercel·CI 모두 Node 24)보다 앞서 올리지 않는다 — 런타임에 없는 API가 타입 검사를 통과할 수 있음
+
 ### 캐시 전략
 
 - 서버 메모리 캐시는 인스턴스별·배포 시 초기화 — Spotify 호출이 많은 결과는 `moodify.api_cache`에도 저장(`getSharedCache`/`setSharedCache`). DB 캐시는 실패해도 요청을 막지 않게 한다 (2026-12-03)
