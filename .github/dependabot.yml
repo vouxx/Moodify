@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint의 peer 범위가 typescript <6.1.0 — 지원 범위가 넓어지면 제거
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      # 타입은 런타임(Vercel·CI 모두 Node 24)보다 앞서가지 않게 메이저는 수동으로 올린다
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types:
